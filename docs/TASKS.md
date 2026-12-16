@@ -23,3 +23,4 @@ T01I 返修后配置与文档审查通过，Docker 运行验收阻塞。T02W/T02
 T00–T03 通过。T02W、T02A 返修与 T02E 真实浏览器复验通过。T01I 运行时验证跟踪至 T11。T04、T05W、T05R、T05I 已解锁，各自所有权和验收见 jobs。T06 等待 T04 和 T05 集成通过。
 ## 第二阶段执行中
 T04 server · T05W apps/web · T05R packages/markdown · T05I packages/art，四名 dsh Worker 独立写入。T06 依赖上述任务审查和集成。
+T06 拆分为 T06A（T04、T05 集成通过后，由后台 Worker 开发 apps/admin）与 T06E（T06A 通过后，由测试 Worker 进行真实发布、阅读、撤回）。任务包已就绪，均未派发。按 PHASE2-CHECKS 执行，不使用初始 404 作草稿隔离证据。

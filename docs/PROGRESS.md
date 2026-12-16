@@ -9,3 +9,4 @@ T02E 首次发现代理跨域授权，关闭后复测三个端口两来源 GET �
 最终 T02E ctx_0890f9de4b4f 严格复跑新增 4 项来源检查，12 基线 + 64 浏览器流程全部通过。检查清单已更新。
 ## 2026-12-16 第二阶段执行中
 Orca run_36b19315bc64 四项 worker-start 退出 0，均 ready。验收目标为后台发布后可在访客端中文搜索和阅读，草稿及撤回内容不可见。
+2026-12-16 第二阶段基线。node --check scripts/check-core-readiness.mjs 退出 0。在仍运行 V1 的 8080、5173、5174 执行 node scripts/check-core-readiness.mjs 退出 1，6 项访客请求 404，管理端未认证返回 401。T04 切换到新服务后再运行。
