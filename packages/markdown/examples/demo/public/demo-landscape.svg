@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-label="紫暮海边示例插画">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2c6b"/>
+      <stop offset="0.55" stop-color="#8a6fb8"/>
+      <stop offset="1" stop-color="#f0b7c9"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6c5a9e"/>
+      <stop offset="1" stop-color="#2c2350"/>
+    </linearGradient>
+    <radialGradient id="moonGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff6d8" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#fff6d8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="500" cy="86" r="70" fill="url(#moonGlow)"/>
+  <circle cx="500" cy="86" r="24" fill="#fff4d2"/>
+  <path d="M0 210 C90 160 150 170 230 198 C300 222 360 190 430 186 C500 182 570 200 640 188 L640 250 L0 250 Z" fill="#4a3a78" opacity="0.75"/>
+  <path d="M0 232 C110 200 200 214 300 222 C400 230 520 212 640 224 L640 280 L0 280 Z" fill="#2d2454"/>
+  <rect y="252" width="640" height="108" fill="url(#sea)"/>
+  <path d="M480 252 L520 252 L505 360 L470 360 Z" fill="#fff0c9" opacity="0.25"/>
+  <g opacity="0.85">
+    <rect x="60" y="238" width="300" height="8" rx="4" fill="#241d43"/>
+    <rect x="80" y="246" width="8" height="52" fill="#241d43"/>
+    <rect x="332" y="246" width="8" height="52" fill="#241d43"/>
+    <rect x="70" y="220" width="280" height="10" rx="5" fill="#c7b6f0"/>
+    <circle cx="110" cy="236" r="7" fill="#ffe6a8"/>
+    <circle cx="210" cy="236" r="7" fill="#ffe6a8"/>
+    <circle cx="310" cy="236" r="7" fill="#ffe6a8"/>
+  </g>
+  <path d="M0 306 C70 298 120 312 200 308 C280 304 340 314 420 310 C500 306 570 314 640 308 L640 360 L0 360 Z" fill="#191334"/>
+</svg>

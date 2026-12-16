@@ -1,32 +1,332 @@
 <script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import {
+  listArchives,
+  listArticles,
+  listCategories,
+  type ArchiveMonth,
+  type CountedTerm,
+  type Summary,
+} from '@/api/articles';
 import AppIcon from '@/components/AppIcon.vue';
+import ArticleCard from '@/components/ArticleCard.vue';
 import HealthPanel from '@/components/HealthPanel.vue';
+import StatePanel from '@/components/StatePanel.vue';
 import { useI18n } from '@/i18n';
+import { monthLabel } from '@/lib/articles';
+import { describeApiError } from '@/lib/errors';
 
-const { t } = useI18n();
+type Phase = 'loading' | 'ready' | 'error';
+
+const LATEST_SIZE = 5;
+const HOME_CATEGORY_LIMIT = 5;
+const HOME_ARCHIVE_LIMIT = 4;
+
+const { t, locale } = useI18n();
+
+const latestPhase = ref<Phase>('loading');
+const latestError = ref('');
+const latest = ref<Summary[]>([]);
+
+const categoriesPhase = ref<Phase>('loading');
+const categoriesError = ref('');
+const categories = ref<CountedTerm[]>([]);
+
+const archivesPhase = ref<Phase>('loading');
+const archivesError = ref('');
+const archives = ref<ArchiveMonth[]>([]);
+
+let latestToken = 0;
+let categoriesToken = 0;
+let archivesToken = 0;
+
+async function loadLatest(): Promise<void> {
+  const token = ++latestToken;
+  latestPhase.value = 'loading';
+  latestError.value = '';
+  try {
+    const page = await listArticles({ page: 1, size: LATEST_SIZE });
+    if (token !== latestToken) return;
+    latest.value = page.items.slice(0, LATEST_SIZE);
+    latestPhase.value = 'ready';
+  } catch (error) {
+    if (token !== latestToken) return;
+    latestError.value = describeApiError(error, t);
+    latestPhase.value = 'error';
+  }
+}
+
+async function loadCategories(): Promise<void> {
+  const token = ++categoriesToken;
+  categoriesPhase.value = 'loading';
+  categoriesError.value = '';
+  try {
+    const list = await listCategories();
+    if (token !== categoriesToken) return;
+    categories.value = list;
+    categoriesPhase.value = 'ready';
+  } catch (error) {
+    if (token !== categoriesToken) return;
+    categoriesError.value = describeApiError(error, t);
+    categoriesPhase.value = 'error';
+  }
+}
+
+async function loadArchives(): Promise<void> {
+  const token = ++archivesToken;
+  archivesPhase.value = 'loading';
+  archivesError.value = '';
+  try {
+    const list = await listArchives();
+    if (token !== archivesToken) return;
+    archives.value = list;
+    archivesPhase.value = 'ready';
+  } catch (error) {
+    if (token !== archivesToken) return;
+    archivesError.value = describeApiError(error, t);
+    archivesPhase.value = 'error';
+  }
+}
+
+const topCategories = computed(() =>
+  [...categories.value]
+    .sort((a, b) => b.articleCount - a.articleCount || a.name.localeCompare(b.name, locale.value))
+    .slice(0, HOME_CATEGORY_LIMIT),
+);
+
+const recentArchives = computed(() => archives.value.slice(0, HOME_ARCHIVE_LIMIT));
+
+function bentoClass(index: number, total: number): string[] {
+  if (index === 0) {
+    return total === 1 ? ['bento-card--feature', 'bento-card--full'] : ['bento-card--feature'];
+  }
+  if (index === 1) {
+    return total === 2 ? ['bento-card--secondary', 'bento-card--tall'] : ['bento-card--secondary'];
+  }
+  if (index === 2) return ['bento-card--secondary'];
+  if (index === 3) return total >= 5 ? ['bento-card--half'] : ['bento-card--full'];
+  return ['bento-card--half'];
+}
+
+onMounted(() => {
+  void loadLatest();
+  void loadCategories();
+  void loadArchives();
+});
+
+onBeforeUnmount(() => {
+  latestToken += 1;
+  categoriesToken += 1;
+  archivesToken += 1;
+});
 </script>
 
 <template>
-  <div class="space-y-10 md:space-y-14">
-    <section class="hero" aria-labelledby="hero-heading">
-      <div class="reveal max-w-2xl">
-        <p class="hero-mark" aria-hidden="true">
-          <AppIcon name="sparkles" :size="18" />
-        </p>
-        <h1 id="hero-heading" class="hero-title reveal reveal-delay-1">
-          {{ t('hero.title') }}
-        </h1>
-        <p class="hero-lead reveal reveal-delay-2">{{ t('hero.lead') }}</p>
+  <div class="home-view">
+    <section class="home-hero" aria-labelledby="hero-heading">
+      <div class="home-hero-scrim" aria-hidden="true"></div>
+      <div class="home-hero-inner">
+        <div class="home-signature">
+          <p class="hero-kicker reveal">
+            <AppIcon name="sparkles" :size="16" />
+            <span>{{ t('hero.kicker') }}</span>
+          </p>
+          <h1 id="hero-heading" class="hero-title reveal reveal-delay-1">
+            {{ t('hero.title') }}
+          </h1>
+          <p class="hero-lead reveal reveal-delay-2">{{ t('hero.lead') }}</p>
+          <p class="hero-signature-line reveal reveal-delay-2">
+            <span class="hero-signature-rule" aria-hidden="true"></span>
+            <span>{{ t('hero.signature') }}</span>
+          </p>
+        </div>
       </div>
+      <a class="hero-scroll" href="#latest" :aria-label="t('hero.scroll')">
+        <span>{{ t('hero.scroll') }}</span>
+        <AppIcon name="chevron-down" :size="18" />
+      </a>
     </section>
 
-    <section
-      id="status"
-      class="reveal reveal-delay-2 scroll-mt-28"
-      aria-labelledby="status-heading"
-    >
-      <h2 id="status-heading" class="sr-only">{{ t('status.heading') }}</h2>
-      <HealthPanel />
-    </section>
+    <div class="home-body">
+      <section id="latest" class="home-section" aria-labelledby="latest-heading">
+        <header class="section-head">
+          <div>
+            <p class="section-eyebrow">{{ t('home.latest.eyebrow') }}</p>
+            <h2 id="latest-heading" class="section-title">{{ t('home.latest.title') }}</h2>
+            <p class="section-lead">{{ t('home.latest.description') }}</p>
+          </div>
+          <RouterLink :to="{ name: 'articles' }" class="section-more">
+            <span>{{ t('home.latest.viewAll') }}</span>
+            <AppIcon name="arrow-right" :size="16" />
+          </RouterLink>
+        </header>
+
+        <p v-if="latestPhase === 'loading'" class="sr-only" role="status">
+          {{ t('home.latest.loading') }}
+        </p>
+        <div v-if="latestPhase === 'loading'" class="bento-grid" aria-hidden="true">
+          <div class="skeleton-card bento-card--feature">
+            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+            <div class="skeleton skeleton-line skeleton-line--xl"></div>
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line skeleton-line--md"></div>
+          </div>
+          <div class="skeleton-card bento-card--secondary">
+            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+            <div class="skeleton skeleton-line skeleton-line--lg"></div>
+            <div class="skeleton skeleton-line skeleton-line--md"></div>
+          </div>
+          <div class="skeleton-card bento-card--secondary">
+            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+            <div class="skeleton skeleton-line skeleton-line--lg"></div>
+            <div class="skeleton skeleton-line skeleton-line--md"></div>
+          </div>
+        </div>
+
+        <StatePanel
+          v-else-if="latestPhase === 'error'"
+          tone="error"
+          icon="alert-circle"
+          :title="t('home.latest.errorTitle')"
+          :description="latestError"
+          :retry-label="t('common.retry')"
+          @retry="loadLatest"
+        />
+
+        <StatePanel
+          v-else-if="latest.length === 0"
+          tone="empty"
+          icon="book-open"
+          :title="t('home.latest.emptyTitle')"
+          :description="t('home.latest.emptyDescription')"
+        />
+
+        <div v-else class="bento-grid">
+          <ArticleCard
+            v-for="(article, index) in latest"
+            :key="article.id"
+            v-reveal
+            :article="article"
+            variant="bento"
+            :class="bentoClass(index, latest.length)"
+          />
+        </div>
+      </section>
+
+      <section class="home-taxonomy" :aria-label="t('home.taxonomy.ariaLabel')">
+        <div v-reveal class="home-panel">
+          <header class="panel-head">
+            <div>
+              <h2 class="section-title section-title--sm">{{ t('home.categories.title') }}</h2>
+              <p class="section-lead">{{ t('home.categories.description') }}</p>
+            </div>
+            <RouterLink :to="{ name: 'categories' }" class="section-more">
+              <span>{{ t('home.categories.viewAll') }}</span>
+              <AppIcon name="arrow-right" :size="16" />
+            </RouterLink>
+          </header>
+
+          <p v-if="categoriesPhase === 'loading'" class="sr-only" role="status">
+            {{ t('categories.loading') }}
+          </p>
+          <div v-if="categoriesPhase === 'loading'" class="panel-skeleton" aria-hidden="true">
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line skeleton-line--md"></div>
+            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+          </div>
+          <StatePanel
+            v-else-if="categoriesPhase === 'error'"
+            compact
+            tone="error"
+            icon="alert-circle"
+            :title="t('home.categories.errorTitle')"
+            :description="categoriesError"
+            :retry-label="t('common.retry')"
+            @retry="loadCategories"
+          />
+          <StatePanel
+            v-else-if="topCategories.length === 0"
+            compact
+            tone="empty"
+            icon="folder"
+            :title="t('home.categories.empty')"
+          />
+          <ul v-else class="tax-list">
+            <li v-for="item in topCategories" :key="item.id">
+              <RouterLink
+                :to="{ name: 'articles', query: { categoryId: item.id } }"
+                class="tax-link"
+                :aria-label="t('categories.openAria', { name: item.name, count: item.articleCount })"
+              >
+                <span class="tax-link-name">{{ item.name }}</span>
+                <span class="tax-link-count">{{ t('categories.articleCount', { count: item.articleCount }) }}</span>
+                <AppIcon name="arrow-right" :size="15" />
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+
+        <div v-reveal class="home-panel">
+          <header class="panel-head">
+            <div>
+              <h2 class="section-title section-title--sm">{{ t('home.archives.title') }}</h2>
+              <p class="section-lead">{{ t('home.archives.description') }}</p>
+            </div>
+            <RouterLink :to="{ name: 'archives' }" class="section-more">
+              <span>{{ t('home.archives.viewAll') }}</span>
+              <AppIcon name="arrow-right" :size="16" />
+            </RouterLink>
+          </header>
+
+          <p v-if="archivesPhase === 'loading'" class="sr-only" role="status">
+            {{ t('archives.loading') }}
+          </p>
+          <div v-if="archivesPhase === 'loading'" class="panel-skeleton" aria-hidden="true">
+            <div class="skeleton skeleton-line"></div>
+            <div class="skeleton skeleton-line skeleton-line--md"></div>
+            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+          </div>
+          <StatePanel
+            v-else-if="archivesPhase === 'error'"
+            compact
+            tone="error"
+            icon="alert-circle"
+            :title="t('home.archives.errorTitle')"
+            :description="archivesError"
+            :retry-label="t('common.retry')"
+            @retry="loadArchives"
+          />
+          <StatePanel
+            v-else-if="recentArchives.length === 0"
+            compact
+            tone="empty"
+            icon="archive"
+            :title="t('home.archives.empty')"
+          />
+          <ul v-else class="tax-list tax-list--months">
+            <li v-for="item in recentArchives" :key="item.month">
+              <RouterLink
+                :to="{ name: 'articles', query: { month: item.month } }"
+                class="tax-link"
+                :aria-label="t('archives.openAria', { month: monthLabel(item.month, locale), count: item.articleCount })"
+              >
+                <span class="tax-link-name">{{ monthLabel(item.month, locale) }}</span>
+                <span class="tax-link-count">{{ t('archives.monthCount', { count: item.articleCount }) }}</span>
+                <AppIcon name="arrow-right" :size="15" />
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="status" class="home-section home-status" aria-labelledby="status-heading">
+        <header class="section-head">
+          <div>
+            <h2 id="status-heading" class="section-title section-title--sm">{{ t('status.heading') }}</h2>
+          </div>
+        </header>
+        <HealthPanel />
+      </section>
+    </div>
   </div>
 </template>

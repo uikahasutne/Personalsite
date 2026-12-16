@@ -6,6 +6,7 @@ import NotFoundView from '@/views/NotFoundView.vue';
 declare module 'vue-router' {
   interface RouteMeta {
     titleKey?: MessageKey;
+    quiet?: boolean;
   }
 }
 
@@ -17,6 +18,36 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
       meta: { titleKey: 'meta.titleHome' },
+    },
+    {
+      path: '/articles',
+      name: 'articles',
+      component: () => import('@/views/ArticlesView.vue'),
+      meta: { titleKey: 'meta.titleArticles' },
+    },
+    {
+      path: '/articles/:slug',
+      name: 'article-detail',
+      component: () => import('@/views/ArticleDetailView.vue'),
+      meta: { titleKey: 'meta.titleArticle', quiet: true },
+    },
+    {
+      path: '/categories',
+      name: 'categories',
+      component: () => import('@/views/CategoriesView.vue'),
+      meta: { titleKey: 'meta.titleCategories' },
+    },
+    {
+      path: '/tags',
+      name: 'tags',
+      component: () => import('@/views/TagsView.vue'),
+      meta: { titleKey: 'meta.titleTags' },
+    },
+    {
+      path: '/archives',
+      name: 'archives',
+      component: () => import('@/views/ArchivesView.vue'),
+      meta: { titleKey: 'meta.titleArchives' },
     },
     {
       path: '/:pathMatch(.*)*',

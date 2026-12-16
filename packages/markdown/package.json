@@ -1,0 +1,49 @@
+{
+  "name": "@blog/markdown",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable, safety-focused Vue 3 Markdown reader for the personal blog.",
+  "engines": {
+    "node": ">=24.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    },
+    "./style.css": "./src/styles/markdown.css",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:browser": "node tests/browser/verify.mjs",
+    "build": "vite build && vue-tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "demo": "vite --config examples/demo/vite.config.ts"
+  },
+  "peerDependencies": {
+    "vue": "3.5.47"
+  },
+  "dependencies": {
+    "highlight.js": "11.12.0",
+    "katex": "0.18.11",
+    "markdown-it": "15.1.0",
+    "mermaid": "12.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.13.0",
+    "@vitejs/plugin-vue": "6.1.1",
+    "@vue/test-utils": "2.6.0",
+    "jsdom": "31.3.0",
+    "playwright-core": "1.66.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "vue": "3.5.47",
+    "vue-tsc": "3.4.2"
+  }
+}

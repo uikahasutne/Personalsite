@@ -5,6 +5,10 @@ import zhCN, { type MessageKey } from './messages/zh-CN';
 
 export type { MessageKey };
 export type Locale = 'zh-CN' | 'en' | 'ja';
+export type Translator = (
+  key: MessageKey,
+  params?: Record<string, string | number>,
+) => string;
 
 const catalogs: Record<Locale, Record<MessageKey, string>> = {
   'zh-CN': zhCN,
