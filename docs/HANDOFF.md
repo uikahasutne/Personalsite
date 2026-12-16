@@ -27,3 +27,4 @@ T07U 仅测试，见 jobs/T07U.md。V3 独立副本 .local/t07-media-review/serv
 T07U 已复核并关闭专用 18083 PID 24068，原 8080 健康 UP。V4 已在隔离库应用，T07I 须用新服务复测。
 2026-12-16 20:23 旧 T04 已关闭，.local/t07-v4.jar PID 20344 服务 8080，媒体 .local/media，隔离 13316。新验收在 T07CB、T07CA、T07A、T07W 合入后换新 jar，检查 T07I 脚本后执行并核实配置恢复。T07CB 与 T07I 分别 ctx_5dfbbdce8501、ctx_32fff44f3b77。T07A 已要求去除业务桩。用户要求第三阶段验收通过即启动第四阶段，契约草案 FEATURES.md。
 T07W 续修 ctx_b4e0e475cf58。T07I 还需补非默认图片、文章详情的真实展示。T07A 仍需确认设置及媒体桩清除后再合入。
+T07CA 与 T07A 文件范围已拆分。两者交付后 Coordinator 必须接线 /taxonomy 到 TaxonomyView.vue、管理导航与三语 meta，补真实内容管理 UI 验收。
