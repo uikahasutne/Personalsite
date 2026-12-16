@@ -16,12 +16,17 @@ import {
 import { ApiError } from '@/api/http'
 import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import AutosaveStatus from '@/components/editor/AutosaveStatus.vue'
+import MarkdownWorkbench from '@/components/editor/MarkdownWorkbench.vue'
+import { MAX_MARKDOWN_CHARS, type AutosaveState } from '@/components/editor/constants'
 import { useI18n } from '@/i18n'
+import { useEditorI18n } from '@/i18n/editor'
 import { useAuthStore } from '@/stores/auth'
 import { isRetryableError } from '@/utils/errors'
 import { publicArticleUrl } from '@/utils/public-site'
 
 type SubmitAction = 'save' | 'publish' | 'withdraw'
+type DraftIssue = 'title' | 'slug' | 'markdown' | 'excerpt' | 'category' | 'tags'
 
 interface ArticleForm {
   title: string
@@ -35,13 +40,17 @@ interface ArticleForm {
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const MAX_TITLE = 150
 const MAX_SLUG = 120
-const MAX_MARKDOWN = 500_000
+const MAX_MARKDOWN = MAX_MARKDOWN_CHARS
 const MAX_EXCERPT = 300
 const MAX_CATEGORY = 40
 const MAX_TAGS = 12
 const MAX_TAG_NAME = 40
 
+const AUTOSAVE_DELAY_MS = 1200
+const AUTOSAVE_FOLLOW_UP_MS = 250
+
 const { t, formatDateTime } = useI18n()
+const { te } = useEditorI18n()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -75,6 +84,15 @@ let requestSeq = 0
 let skipNextRouteInit = false
 let submitLocked = false
 
+const autosaveState = ref<AutosaveState>('idle')
+const autosaveSavedAt = ref<string | null>(null)
+const autosaveError = ref<unknown>(null)
+let autosaveTimer: number | null = null
+let autosaveEpoch = 0
+let autosaveToken = 0
+let autosaveInFlight: Promise<void> | null = null
+let disposed = false
+
 const currentStatus = computed<ArticleStatus>(() => article.value?.status ?? 'DRAFT')
 
 const publishedUrl = computed(() =>
@@ -82,13 +100,12 @@ const publishedUrl = computed(() =>
 )
 
 const parsedTags = computed(() => parseTagNames(form.tagsText))
-const markdownCount = computed(() => codePointLength(form.markdown))
 
 const metaHint = computed(() => {
-  if (!article.value) return t('articles.editor.meta.newHint')
+  if (!article.value) return te('meta.newHint')
   return currentStatus.value === 'PUBLISHED'
-    ? t('articles.editor.meta.publishedHint')
-    : t('articles.editor.meta.draftHint')
+    ? te('meta.publishedHint')
+    : te('meta.draftHint')
 })
 
 function codePointLength(value: string): number {
@@ -119,6 +136,22 @@ function formSignature(): string {
 }
 
 const isDirty = computed(() => loaded.value && baseline.value !== formSignature())
+
+const draftIssue = computed<DraftIssue | null>(() => {
+  const title = form.title.trim()
+  if (title === '' || codePointLength(title) > MAX_TITLE) return 'title'
+  if (form.slug === '' || form.slug.length > MAX_SLUG || !SLUG_PATTERN.test(form.slug)) {
+    return 'slug'
+  }
+  if (codePointLength(form.markdown) > MAX_MARKDOWN) return 'markdown'
+  if (codePointLength(form.excerpt.trim()) > MAX_EXCERPT) return 'excerpt'
+  if (codePointLength(form.categoryName.trim()) > MAX_CATEGORY) return 'category'
+  const tags = parseTagNames(form.tagsText)
+  if (tags.length > MAX_TAGS || tags.some((tag) => codePointLength(tag) > MAX_TAG_NAME)) {
+    return 'tags'
+  }
+  return null
+})
 
 function resetBaseline(): void {
   baseline.value = formSignature()
@@ -276,6 +309,122 @@ function buildInput(status: ArticleStatus): ArticleEditInput {
   }
 }
 
+function clearAutosaveTimer(): void {
+  if (autosaveTimer !== null) {
+    window.clearTimeout(autosaveTimer)
+    autosaveTimer = null
+  }
+}
+
+function invalidateAutosave(): void {
+  clearAutosaveTimer()
+  autosaveEpoch += 1
+  autosaveInFlight = null
+  autosaveState.value = 'idle'
+  autosaveSavedAt.value = null
+  autosaveError.value = null
+}
+
+function autosaveEligible(): boolean {
+  return (
+    !disposed &&
+    loaded.value &&
+    !loading.value &&
+    !notFound.value &&
+    !loadError.value &&
+    currentStatus.value === 'DRAFT' &&
+    isDirty.value &&
+    draftIssue.value === null &&
+    submitting.value === null &&
+    !submitLocked
+  )
+}
+
+function scheduleAutosave(delay = AUTOSAVE_DELAY_MS): void {
+  clearAutosaveTimer()
+  if (!autosaveEligible()) return
+  if (autosaveState.value !== 'saving') {
+    autosaveState.value = 'waiting'
+    autosaveError.value = null
+  }
+  const epoch = autosaveEpoch
+  autosaveTimer = window.setTimeout(() => {
+    autosaveTimer = null
+    if (epoch !== autosaveEpoch) return
+    void runAutosave()
+  }, delay)
+}
+
+async function runAutosave(): Promise<void> {
+  if (!autosaveEligible()) return
+  if (autosaveInFlight) return
+
+  const token = auth.token
+  if (!token) return
+
+  clearAutosaveTimer()
+  const epoch = autosaveEpoch
+  const targetId = article.value?.id ?? null
+  const snapshotInput = buildInput('DRAFT')
+  const snapshotSignature = formSignature()
+  const reqToken = ++autosaveToken
+  autosaveError.value = null
+  autosaveState.value = 'saving'
+
+  const request = (async () => {
+    try {
+      const saved = targetId
+        ? await updateAdminArticle(targetId, snapshotInput, token)
+        : await createAdminArticle(snapshotInput, token)
+      if (disposed || epoch !== autosaveEpoch) return
+      if (saved.status !== 'DRAFT') return
+
+      if (targetId === null) {
+        article.value = saved
+        baseline.value = snapshotSignature
+        autosaveSavedAt.value = saved.updatedAt ?? new Date().toISOString()
+        autosaveState.value = 'saved'
+        skipNextRouteInit = true
+        try {
+          await router.replace({ name: 'article-edit', params: { id: saved.id } })
+        } catch {
+          skipNextRouteInit = false
+        }
+        if (disposed || epoch !== autosaveEpoch) return
+      } else {
+        // Refresh persisted metadata only; never overwrite input edited after the snapshot.
+        if (article.value && article.value.id === saved.id) {
+          article.value = { ...article.value, ...saved }
+        }
+        baseline.value = snapshotSignature
+        autosaveSavedAt.value = saved.updatedAt ?? new Date().toISOString()
+        autosaveState.value = 'saved'
+      }
+
+      if (epoch === autosaveEpoch && !disposed && autosaveEligible()) {
+        scheduleAutosave(AUTOSAVE_FOLLOW_UP_MS)
+      }
+    } catch (error) {
+      if (disposed || epoch !== autosaveEpoch) return
+      if (error instanceof ApiError && error.status === 401) return
+      autosaveError.value = error
+      autosaveState.value = 'error'
+    } finally {
+      if (reqToken === autosaveToken) autosaveInFlight = null
+    }
+  })()
+
+  autosaveInFlight = request
+  await request
+}
+
+function retryAutosave(): void {
+  if (submitting.value !== null || submitLocked) return
+  clearAutosaveTimer()
+  autosaveError.value = null
+  void runAutosave()
+}
+
 async function focusHeading(): Promise<void> {
   await nextTick()
   headingRef.value?.focus({ preventScroll: true })
@@ -283,6 +432,7 @@ async function focusHeading(): Promise<void> {
 
 async function initialize(): Promise<void> {
   const seq = ++requestSeq
+  invalidateAutosave()
   loading.value = false
   loadError.value = null
   notFound.value = false
@@ -350,6 +500,32 @@ watch(isDirty, (dirty) => {
   if (dirty) successMessage.value = null
 })
 
+watch(
+  () => [form.title, form.slug, form.markdown, form.excerpt, form.categoryName, form.tagsText],
+  () => {
+    if (!loaded.value || disposed) return
+    if (currentStatus.value === 'PUBLISHED') {
+      clearAutosaveTimer()
+      return
+    }
+    if (!isDirty.value) {
+      clearAutosaveTimer()
+      if (autosaveState.value === 'waiting' || autosaveState.value === 'error') {
+        autosaveState.value = autosaveSavedAt.value ? 'saved' : 'idle'
+        autosaveError.value = null
+      }
+      return
+    }
+    if (draftIssue.value !== null) {
+      clearAutosaveTimer()
+      if (autosaveState.value === 'waiting') autosaveState.value = 'idle'
+      return
+    }
+    if (submitting.value !== null || submitLocked) return
+    scheduleAutosave()
+  },
+)
+
 function confirmWithdraw(): Promise<boolean> {
   return ElMessageBox.confirm(
     t('articles.editor.withdrawConfirm.message'),
@@ -400,6 +576,12 @@ function handleRetry(): void {
   if (submitting.value === null) void submit(lastAction.value, true)
 }
 
+function handleMarkdownBlur(): void {
+  const formElement = formRef.value
+  if (!formElement) return
+  void Promise.resolve(formElement.validateField('markdown')).catch(() => {})
+}
+
 async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<void> {
   if (submitLocked || submitting.value !== null) return
   submitLocked = true
@@ -421,21 +603,44 @@ async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<
       if (!valid) return
     }
 
-    const token = auth.token
+    let token = auth.token
+    if (!token) return
+
+    lastAction.value = action
+    clearAutosaveTimer()
+    const pendingAutosave = autosaveInFlight
+    submitting.value = action
+    if (pendingAutosave) {
+      try {
+        await pendingAutosave
+      } catch {
+        // Autosave failures are surfaced through the autosave status; manual submit continues.
+      }
+    }
+    if (disposed) return
+    token = auth.token
     if (!token) return
 
     const current = article.value
     const wasEditing = current !== null
     const status = targetStatus(action)
     const input = buildInput(status)
-    lastAction.value = action
-    submitting.value = action
 
     try {
       const saved = current
         ? await updateAdminArticle(current.id, input, token)
         : await createAdminArticle(input, token)
+      if (disposed) return
       applySaved(saved, input.excerpt === '')
+      clearAutosaveTimer()
+      autosaveError.value = null
+      if (saved.status === 'DRAFT') {
+        autosaveSavedAt.value = saved.updatedAt
+        autosaveState.value = 'saved'
+      } else {
+        autosaveSavedAt.value = null
+        autosaveState.value = 'idle'
+      }
       successMessage.value = successMessageFor(action, saved)
 
       if (!wasEditing) {
@@ -449,6 +654,9 @@ async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return
       submitting.value = null
+      clearAutosaveTimer()
+      autosaveState.value = 'idle'
+      autosaveError.value = null
       submitError.value = error
       if (error instanceof ApiError && error.code === 'SLUG_CONFLICT') {
         serverSlugError.value = t('articles.editor.slugConflict')
@@ -485,9 +693,18 @@ onBeforeRouteUpdate(async (to, from) => {
     ElMessage.warning(t('articles.editor.busyNavigation'))
     return false
   }
-  if (!isDirty.value) return true
-  if (!auth.hasSession || auth.isExpired()) return true
-  return await confirmDiscardChanges()
+  if (!isDirty.value) {
+    invalidateAutosave()
+    return true
+  }
+  if (!auth.hasSession || auth.isExpired()) {
+    invalidateAutosave()
+    return true
+  }
+  const confirmed = await confirmDiscardChanges()
+  if (!confirmed) return false
+  invalidateAutosave()
+  return true
 })
 
 onBeforeRouteLeave(async (to) => {
@@ -498,9 +715,18 @@ onBeforeRouteLeave(async (to) => {
     ElMessage.warning(t('articles.editor.busyNavigation'))
     return false
   }
-  if (!isDirty.value) return true
-  if (!auth.hasSession || auth.isExpired()) return true
-  return await confirmDiscardChanges()
+  if (!isDirty.value) {
+    invalidateAutosave()
+    return true
+  }
+  if (!auth.hasSession || auth.isExpired()) {
+    invalidateAutosave()
+    return true
+  }
+  const confirmed = await confirmDiscardChanges()
+  if (!confirmed) return false
+  invalidateAutosave()
+  return true
 })
 
 function handleBeforeUnload(event: BeforeUnloadEvent): void {
@@ -515,6 +741,10 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  autosaveEpoch += 1
+  clearAutosaveTimer()
+  autosaveInFlight = null
   window.removeEventListener('beforeunload', handleBeforeUnload)
 })
 </script>
@@ -631,24 +861,32 @@ onBeforeUnmount(() => {
             <p class="field-hint">{{ t('articles.editor.fields.slug.hint') }}</p>
           </el-form-item>
 
-          <el-form-item :label="t('articles.editor.fields.markdown.label')" prop="markdown">
-            <el-input
-              id="article-markdown"
+          <el-form-item
+            class="markdown-field"
+            :label="t('articles.editor.fields.markdown.label')"
+            prop="markdown"
+          >
+            <MarkdownWorkbench
               v-model="form.markdown"
-              class="markdown-input"
-              name="markdown"
-              type="textarea"
-              :rows="18"
-              resize="vertical"
-              :maxlength="500000"
-              autocomplete="off"
-              :placeholder="t('articles.editor.fields.markdown.placeholder')"
+              :disabled="submitting !== null"
+              :slug="form.slug"
+              :title="form.title"
+              @blur="handleMarkdownBlur"
             />
-            <div class="field-meta">
-              <span class="field-hint">{{ t('articles.editor.fields.markdown.hint') }}</span>
-              <span class="char-count">{{ t('articles.editor.charCount', { count: markdownCount }) }}</span>
-            </div>
           </el-form-item>
+
+          <div class="autosave-slot">
+            <AutosaveStatus
+              :state="autosaveState"
+              :is-dirty="isDirty"
+              :is-published="currentStatus === 'PUBLISHED'"
+              :is-invalid="draftIssue !== null"
+              :saved-at="autosaveSavedAt"
+              :error="autosaveError"
+              :manual-busy="submitting !== null"
+              @retry="retryAutosave"
+            />
+          </div>
 
           <el-form-item :label="t('articles.editor.fields.excerpt.label')" prop="excerpt">
             <el-input
@@ -981,6 +1219,19 @@ onBeforeUnmount(() => {
   margin-bottom: 1.375rem;
 }
 
+.markdown-field {
+  margin-bottom: 0.625rem !important;
+}
+
+.markdown-field :deep(.el-form-item__content) {
+  display: block;
+  min-width: 0;
+}
+
+.autosave-slot {
+  margin-bottom: 1.25rem;
+}
+
 .field-hint {
   flex: 0 0 100%;
   margin-top: 0.375rem;
@@ -989,36 +1240,8 @@ onBeforeUnmount(() => {
   line-height: 1.55;
 }
 
-.field-meta {
-  display: flex;
-  flex: 0 0 100%;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-}
-
-.field-meta .field-hint {
-  flex: 1 1 12rem;
-}
-
-.char-count {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .auto-excerpt {
   overflow-wrap: anywhere;
-}
-
-.markdown-input :deep(.el-textarea__inner) {
-  min-height: 18rem;
-  font-family: var(--mono);
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  tab-size: 2;
 }
 
 .form-grid {
