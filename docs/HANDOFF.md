@@ -32,3 +32,4 @@ T07I 使用 Coordinator 修订后的 .local/t07i/verify.cjs；勿用未修正的
 T07CA 真实验收脚本派发 ctx_85a1032d69e1，worker-show 已确认 input_accepted，避免重复派发。T07CB 交付后切换 8080 并在隔离库执行 .local/t07ca/live.cjs，仍需真实删除、分类标签 CRUD、权限和视觉复核。
 第三阶段已验收。8080 PID 47560 .local/t07cb-review.jar 与 server/src/main 一致；5174 PID 26052；13316/blog_test V4。旧 20344 与 36444 已停。T08 仅用 BotCF deepseek-v4.1-flash-1214，见 FEATURES 与 jobs/T08*.md。
 T08 run_3d6a1ef307c8，T08A ctx_5e4a2f677c63、T08B ctx_7673a04ac60d、T08P ctx_1e61bd1b0358、T08W ctx_dfafb582b2d3。T07A 仅收尾临时证据，勿重复启动。
+T08W 原分支已合入，GamesView/ProjectsView/AlbumsView 分页续修 ctx_38a3dc5c903f。T08I 验证真实后端、播放器跨路由和后台数据持久化。

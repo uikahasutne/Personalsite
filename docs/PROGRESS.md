@@ -33,3 +33,4 @@ T07U node .local/t07-media-review/ui/verify.cjs 69/69 通过，4188 代理 V3 18
 2026-12-16 T07 最终验收通过。旧 Vite 缓存导致 /taxonomy 404，重启管理端后 node .local/t07ca/live.cjs 69/69，无桩、零本轮残留，目视复核 14 张截图。node .local/t07i/verify.cjs 首次重试出现 401，独立执行 130/130，恢复 revision 14。node .local/t07i/images.cjs 成功，草稿 1522 已撤回，媒体 446 清除，revision 16。T07A 临时模拟脚本曾用真实请求取模拟 URL 返回 404，最终按真实媒体加载与删除验收。pnpm lint、typecheck、build、Markdown 59 测试通过，图表分块警告保留。mvn -f server/pom.xml verify 修正初始值测试后 139 通过，2 Windows 符号链接权限跳过，零失败。
 2026-12-16 第四阶段启动，四个 worker-start 退出 0，Claude Code deepseek-v4.1-flash-1214 high。
 T07A 最终复核 70/70 通过，已归档 14 张脱敏截图与检查名称。真实只读探针覆盖管理设置、媒体和公开设置，写入使用浏览器契约桩。真实配置保存另见 T07I，真实媒体上传与删除另见 T07U 和图片专项。
+T08W/P c0e04be：dist-player 清理后 Coordinator 重跑 pnpm --filter @blog/web lint 退出 0。确认 App 常驻 GlobalPlayer、/music 路由。T08W 测试 112/112，实际归档 32 张截图，复核总览；T08P 32/32，复核手机播放器。均使用接口及媒体边界桩。真实联调和外部音源待验。
