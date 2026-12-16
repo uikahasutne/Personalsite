@@ -1,0 +1,69 @@
+PASS preflight admin dev server (5174) reachable
+PASS preflight visitor dev server (5173) reachable
+PASS preflight api (8080) reachable
+PASS preflight API login succeeds (200)
+PASS preflight admin taxonomy API deployed (categories+tags 200 paginated)
+PASS unauthenticated /taxonomy redirects to login with redirect param
+PASS UI login (initial) succeeds (200)
+PASS real /taxonomy route renders title
+PASS no error panel on taxonomy page
+PASS no temporary boundary stub banner present
+PASS nav link 分类标签 active
+PASS category created via UI (201, trimmed name, new numeric id)
+PASS created category row shows name and 0 references
+PASS category renamed via UI (200, same id, new name)
+PASS API confirms renamed category persisted (same id)
+PASS renamed category row visible with 0 references
+PASS tags tab selected
+PASS tag created via UI (201, trimmed name, new numeric id)
+PASS tag renamed via UI (200, same id, new name)
+PASS API confirms renamed tag persisted (same id)
+PASS renamed tag row visible with 0 references
+PASS verification draft created via real API (201, DRAFT)
+PASS draft linked to renamed category and tag ids
+PASS admin counts include the draft (category=1, tag=1)
+PASS visitor /categories does not show draft-only category
+PASS visitor /tags does not show draft-only tag
+PASS visitor /articles search does not show the draft
+PASS public API excludes draft-only terms and draft article
+PASS category row count becomes 1 (incl. draft)
+PASS category delete confirm displays target name and 1 reference
+PASS referenced category delete rejected 409 TERM_IN_USE
+PASS in-use category error shows name, count and TERM_IN_USE code
+PASS in-use category dialog stays open with object visible
+PASS category row still present after rejected delete
+PASS tag row count becomes 1 (incl. draft)
+PASS tag delete confirm displays target name and 1 reference
+PASS referenced tag delete rejected 409 TERM_IN_USE
+PASS in-use tag error shows name, count and TERM_IN_USE code
+PASS in-use tag dialog stays open with object visible
+PASS tag row still present after rejected delete
+PASS article list filtered by runId shows exactly the created draft
+PASS draft row shows renamed category, renamed tag and 草稿 status
+PASS article delete confirm displays title, slug and 草稿 status
+PASS draft deleted via UI (204)
+PASS deleted draft removed from UI list and empty-filtered state shown
+PASS deleted draft returns 404 ARTICLE_NOT_FOUND via API
+PASS admin article search for runId returns 0 after deletion
+PASS reference counts drop to 0 after draft deletion (category and tag)
+PASS page refresh after delete redirects to login with redirect back
+PASS UI login (after draft delete refresh) succeeds (200)
+PASS after refresh the deleted draft is still absent (0 articles)
+PASS after refresh draft title is not rendered
+PASS category row now shows 0 references
+PASS cleanup confirm shows only the owned category with 0 references
+PASS owned category deleted via UI (204)
+PASS owned category removed from list
+PASS API confirms owned category deleted (total 0)
+PASS tag row now shows 0 references
+PASS cleanup confirm shows only the owned tag with 0 references
+PASS owned tag deleted via UI (204)
+PASS owned tag removed from list
+PASS API confirms owned tag deleted (total 0)
+PASS UI login (after cleanup refresh) succeeds (200)
+PASS after final refresh owned category is gone from UI search
+PASS after final refresh owned tag is gone from UI search
+PASS no leftover data for this run (categories=0, tags=0, articles=0)
+PASS public API has no trace of this run
+PASS no uncaught page errors
+PASS all screenshots saved and non-empty
