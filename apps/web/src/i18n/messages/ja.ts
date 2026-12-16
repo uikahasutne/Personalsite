@@ -120,6 +120,11 @@ const ja: Record<MessageKey, string> = {
   'article.copyright.title': '著作権表示',
   'article.copyright':
     '© {year} {brand}。本記事の著作権は著者に帰属します。転載の際は著者名と元記事へのリンクを明記してください。',
+  'article.copyright.sourceLabel': '元記事の URL',
+  'article.copyright.sourceAria': '元記事の URL：{url}',
+  'article.copyright.copy': '元記事の URL をコピー',
+  'article.copyright.copied': '元記事の URL をコピーしました',
+  'article.copyright.copyFailed': 'コピーできませんでした。URL を選択してコピーしてください。',
   'article.pager.ariaLabel': '前の記事と次の記事',
   'article.pager.previous': '前の記事',
   'article.pager.next': '次の記事',

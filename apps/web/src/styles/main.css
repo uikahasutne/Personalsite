@@ -2128,6 +2128,12 @@
     background: color-mix(in srgb, var(--accent) 7%, transparent);
   }
 
+  .toc-link:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+    border-radius: 0.375rem;
+  }
+
   .toc-link.is-active {
     border-left-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 8%, transparent);
@@ -2150,6 +2156,31 @@
 
   .md-reader :is(h1, h2, h3, h4, h5, h6)[id] {
     scroll-margin-top: calc(var(--header-height) + 1rem);
+  }
+
+  /* Tailwind Preflight resets ol/ul to list-style: none; restore Markdown markers. */
+  .md-reader .md-content ul {
+    list-style: disc;
+  }
+
+  .md-reader .md-content ul ul {
+    list-style: circle;
+  }
+
+  .md-reader .md-content ul ul ul {
+    list-style: square;
+  }
+
+  .md-reader .md-content ol {
+    list-style: decimal;
+  }
+
+  .md-reader .md-content ol ol {
+    list-style: lower-alpha;
+  }
+
+  .md-reader .md-content ol ol ol {
+    list-style: lower-roman;
   }
 
   .article-footer {
@@ -2180,6 +2211,56 @@
     font-size: 0.875rem;
     line-height: 1.75;
     overflow-wrap: anywhere;
+  }
+
+  .article-copyright-source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.75;
+  }
+
+  .article-copyright-source-label {
+    flex: none;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .article-copyright-link {
+    min-width: 0;
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    border-radius: 0.25rem;
+  }
+
+  .article-copyright-link:hover {
+    color: var(--ink);
+  }
+
+  .article-copyright-link:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .article-copyright-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .article-copyright-copy {
+    padding-left: 0;
+    padding-right: 0.5rem;
+    font-size: 0.875rem;
   }
 
   .article-pager {

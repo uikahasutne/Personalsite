@@ -11,7 +11,15 @@ withDefaults(
   { activeId: '' },
 );
 
+const emit = defineEmits<{
+  select: [item: TocItem];
+}>();
+
 const { t } = useI18n();
+
+function onSelect(item: TocItem): void {
+  emit('select', item);
+}
 
 function depthClass(level: number): string {
   return `toc-item--depth-${Math.min(Math.max(level, 1), 4)}`;
@@ -37,6 +45,7 @@ function depthClass(level: number): string {
           class="toc-link"
           :class="{ 'is-active': item.id === activeId }"
           :aria-current="item.id === activeId ? 'location' : undefined"
+          @click="onSelect(item)"
         >
           {{ item.text }}
         </a>

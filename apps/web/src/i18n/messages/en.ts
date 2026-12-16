@@ -120,6 +120,11 @@ const en: Record<MessageKey, string> = {
   'article.copyright.title': 'Copyright',
   'article.copyright':
     '© {year} {brand}. All rights belong to the author. Please credit the author and link to the original when reposting.',
+  'article.copyright.sourceLabel': 'Original URL',
+  'article.copyright.sourceAria': 'Original URL: {url}',
+  'article.copyright.copy': 'Copy original URL',
+  'article.copyright.copied': 'Original URL copied',
+  'article.copyright.copyFailed': 'Copy failed. Select the URL manually.',
   'article.pager.ariaLabel': 'Previous and next article',
   'article.pager.previous': 'Previous',
   'article.pager.next': 'Next',
