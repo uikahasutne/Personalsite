@@ -204,3 +204,16 @@ export async function updateAdminArticle(
   })
   return parseDetail(data)
 }
+
+/** Deletes a draft article. Published articles are rejected by the server with 409 ARTICLE_PUBLISHED. */
+export async function deleteAdminArticle(
+  id: string,
+  token: string,
+  options: ArticleRequestOptions = {},
+): Promise<void> {
+  await apiRequest<void>(`/api/v1/admin/articles/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token,
+    ...options,
+  })
+}

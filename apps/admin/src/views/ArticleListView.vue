@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
-import { EditPen, Loading, Plus, Refresh, Search, View } from '@element-plus/icons-vue'
+import { CircleCheck, Delete, EditPen, Loading, Plus, Refresh, Search, View } from '@element-plus/icons-vue'
 
 import {
+  deleteAdminArticle,
   listAdminArticles,
   type AdminArticlePage,
+  type AdminArticleSummary,
   type ArticleStatus,
 } from '@/api/articles'
 import { ApiError } from '@/api/http'
 import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import ActionConfirmDialog from '@/components/taxonomy/ActionConfirmDialog.vue'
+import { classifyArticleDeleteError } from '@/components/taxonomy/errors'
 import { useI18n } from '@/i18n'
+import { useTaxonomyI18n } from '@/i18n/taxonomy'
 import { useAuthStore } from '@/stores/auth'
 import { publicArticleUrl } from '@/utils/public-site'
 
@@ -26,6 +31,7 @@ interface AppliedFilters {
 const PAGE_SIZE = 10
 
 const { t, formatDateTime } = useI18n()
+const { tt } = useTaxonomyI18n()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
@@ -186,6 +192,121 @@ function handleRetry(): void {
   void load()
 }
 
+/* -------------------------------------------------------------------------------------------- *
+ * Draft deletion (T07C/T07CA). Only drafts can be deleted; published articles are refused locally
+ * with the same contract error the server returns (409 ARTICLE_PUBLISHED) and the UI tells the
+ * editor to withdraw the article first. The target is always shown in a confirmation dialog before
+ * deleting. On failure the dialog stays open so the user can retry.
+ * -------------------------------------------------------------------------------------------- */
+
+const pendingDelete = ref<AdminArticleSummary | null>(null)
+const deleting = ref(false)
+const deleteFailure = ref<{ kind: ReturnType<typeof classifyArticleDeleteError>; code: string; requestId: string | null } | null>(null)
+const deleteSuccess = ref('')
+const deletePublishedNotice = ref<AdminArticleSummary | null>(null)
+let deleteSeq = 0
+
+const deleteDialogVisible = computed({
+  get: () => pendingDelete.value !== null,
+  set: (value: boolean) => {
+    if (!value && !deleting.value) closeDeleteDialog()
+  },
+})
+
+const deleteErrorMessage = computed(() => {
+  const failure = deleteFailure.value
+  if (!failure) return null
+  switch (failure.kind) {
+    case 'published':
+      return tt('articleDelete.error.published')
+    case 'notFound':
+      return tt('articleDelete.error.notFound')
+    case 'network':
+      return tt('taxonomy.error.network')
+    case 'timeout':
+      return tt('taxonomy.error.timeout')
+    case 'server':
+      return tt('taxonomy.error.server')
+    case 'unauthorized':
+      return tt('taxonomy.error.unauthorized')
+    default:
+      return tt('articleDelete.error.other')
+  }
+})
+
+const deleteErrorMeta = computed(() => {
+  const failure = deleteFailure.value
+  if (!failure) return null
+  return { code: failure.code, requestId: failure.requestId }
+})
+
+function requestDelete(article: AdminArticleSummary): void {
+  if (deleting.value) return
+  deleteSuccess.value = ''
+  deleteFailure.value = null
+  deletePublishedNotice.value = null
+  if (article.status === 'PUBLISHED') {
+    deletePublishedNotice.value = article
+    return
+  }
+  pendingDelete.value = article
+}
+
+function closeDeleteDialog(): void {
+  if (deleting.value) return
+  deleteFailure.value = null
+  pendingDelete.value = null
+}
+
+function failureFrom(error: unknown): { kind: ReturnType<typeof classifyArticleDeleteError>; code: string; requestId: string | null } {
+  const api = error as { code?: unknown; requestId?: unknown } | null
+  return {
+    kind: classifyArticleDeleteError(error),
+    code: typeof api?.code === 'string' ? api.code : 'UNKNOWN',
+    requestId: typeof api?.requestId === 'string' ? api.requestId : null,
+  }
+}
+
+async function performDelete(): Promise<void> {
+  const article = pendingDelete.value
+  const token = auth.token
+  if (!article || !token || deleting.value) return
+  const seq = ++deleteSeq
+  deleting.value = true
+  deleteFailure.value = null
+  try {
+    await deleteAdminArticle(article.id, token)
+    if (seq !== deleteSeq) return
+    pendingDelete.value = null
+    deleteSuccess.value = tt('articleDelete.success', { title: article.title })
+    if (items.value.length === 1 && page.value > 1) {
+      await navigateTo({ page: page.value - 1, q: q.value, status: status.value })
+    } else {
+      await load()
+    }
+  } catch (error) {
+    if (seq !== deleteSeq) return
+    const failure = failureFrom(error)
+    if (failure.kind === 'unauthorized') {
+      deleting.value = false
+      return
+    }
+    // Any failure (including 404/405/409) keeps the dialog, object and data on screen for retry.
+    deleteFailure.value = failure
+  } finally {
+    if (seq === deleteSeq) deleting.value = false
+  }
+}
+
+function dismissPublishedNotice(): void {
+  deletePublishedNotice.value = null
+}
+
+function goWithdraw(article: AdminArticleSummary): void {
+  deletePublishedNotice.value = null
+  openEditor(article.id)
+}
+
 onMounted(() => {
   void nextTick(() => {
     headingRef.value?.focus({ preventScroll: true })
@@ -309,6 +430,34 @@ onMounted(() => {
         </p>
       </div>
 
+      <p v-if="deleteSuccess" class="status-banner status-banner--success" role="status">
+        <el-icon :size="18" aria-hidden="true">
+          <CircleCheck />
+        </el-icon>
+        <span>{{ deleteSuccess }}</span>
+      </p>
+
+      <div v-if="deletePublishedNotice" class="inline-notice" role="alert">
+        <p class="inline-notice__title">
+          {{ tt('articleDelete.error.published') }}
+        </p>
+        <p class="inline-notice__item">{{ deletePublishedNotice.title }}</p>
+        <p class="inline-notice__hint">{{ tt('articleDelete.publishedHint') }}</p>
+        <div class="inline-notice__actions">
+          <el-button
+            type="primary"
+            size="small"
+            class="inline-notice__button"
+            @click="goWithdraw(deletePublishedNotice)"
+          >
+            {{ t('articles.list.actions.edit') }}
+          </el-button>
+          <el-button size="small" class="inline-notice__button" @click="dismissPublishedNotice">
+            {{ tt('taxonomy.error.close') }}
+          </el-button>
+        </div>
+      </div>
+
       <div v-if="items.length === 0" class="state-panel glass-surface" role="status">
         <template v-if="pageOutOfRange">
           <h2 class="state-title">{{ t('articles.list.outOfRange.title') }}</h2>
@@ -418,6 +567,19 @@ onMounted(() => {
                 </el-icon>
                 <span>{{ t('articles.list.actions.viewPublic') }}</span>
               </a>
+              <el-button
+                type="danger"
+                plain
+                class="item-action"
+                :disabled="deleting"
+                :aria-label="tt('articleDelete.actionAria', { title: article.title })"
+                @click="requestDelete(article)"
+              >
+                <el-icon aria-hidden="true">
+                  <Delete />
+                </el-icon>
+                <span>{{ tt('articleDelete.action') }}</span>
+              </el-button>
             </div>
           </li>
         </ul>
@@ -461,6 +623,44 @@ onMounted(() => {
         </nav>
       </template>
     </template>
+
+    <ActionConfirmDialog
+      v-model="deleteDialogVisible"
+      :title="tt('articleDelete.confirmTitle')"
+      :message="
+        tt('articleDelete.confirmMessage', {
+          title: pendingDelete?.title ?? '',
+        })
+      "
+      :hint="tt('articleDelete.confirmHint')"
+      :confirm-text="deleting ? tt('articleDelete.deleting') : tt('articleDelete.confirm')"
+      :cancel-text="tt('articleDelete.cancel')"
+      tone="danger"
+      :loading="deleting"
+      :error-text="deleteErrorMessage"
+      :error-meta="deleteErrorMeta"
+      :meta-labels="{ requestId: t('common.requestId'), errorCode: t('common.errorCode') }"
+      @confirm="performDelete"
+    >
+      <div v-if="pendingDelete" class="delete-object">
+        <dl class="delete-object__list">
+          <div>
+            <dt>{{ tt('articleDelete.objectTitle') }}</dt>
+            <dd class="delete-object__title">{{ pendingDelete.title }}</dd>
+          </div>
+          <div>
+            <dt>{{ tt('articleDelete.objectSlug') }}</dt>
+            <dd class="mono">{{ pendingDelete.slug }}</dd>
+          </div>
+          <div>
+            <dt>{{ tt('articleDelete.objectStatus') }}</dt>
+            <dd>
+              <ArticleStatusTag :status="pendingDelete.status" />
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </ActionConfirmDialog>
   </div>
 </template>
 
@@ -884,4 +1084,122 @@ onMounted(() => {
     flex: 1 1 auto;
   }
 }
+
+.status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.status-banner--success {
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+
+.status-banner .el-icon {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--accent);
+}
+
+.inline-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 0.875rem;
+  background-color: color-mix(in srgb, var(--accent) 8%, var(--paper));
+  color: var(--ink);
+}
+
+.inline-notice__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.inline-notice__item {
+  font-family: var(--title);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.inline-notice__hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.inline-notice__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.inline-notice__button {
+  min-height: 2.5rem;
+  margin-left: 0;
+  border-radius: 999px;
+}
+
+.delete-object {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  border-radius: 0.875rem;
+  background-color: color-mix(in srgb, var(--ink) 4%, var(--paper));
+}
+
+.delete-object__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.delete-object__list div {
+  display: grid;
+  grid-template-columns: minmax(5rem, 7rem) minmax(0, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: baseline;
+}
+
+.delete-object__list dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.delete-object__list dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.delete-object__title {
+  font-family: var(--title);
+  font-weight: 600;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
 </style>

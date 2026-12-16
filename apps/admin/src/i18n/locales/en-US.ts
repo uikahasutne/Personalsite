@@ -1,4 +1,8 @@
 import type { Messages } from '../schema'
+import {
+  mediaMessages as mediaEnUS,
+  settingsMessages as settingsEnUS,
+} from '../settings/en-US'
 
 export const enUS: Messages = {
   app: {
@@ -12,6 +16,9 @@ export const enUS: Messages = {
       label: 'Admin navigation',
       dashboard: 'Workbench',
       articles: 'Articles',
+      taxonomy: 'Categories & Tags',
+      media: 'Media',
+      settings: 'Settings',
     },
   },
   meta: {
@@ -20,6 +27,9 @@ export const enUS: Messages = {
     articles: 'Articles',
     articleNew: 'New Article',
     articleEdit: 'Edit Article',
+    taxonomy: 'Categories & Tags',
+    media: 'Media Library',
+    settings: 'Site Settings',
     notFound: 'Page Not Found',
   },
   common: {
@@ -120,10 +130,22 @@ export const enUS: Messages = {
       manage: 'Open article management',
       create: 'New draft',
     },
+    media: {
+      title: 'Media library',
+      description:
+        'Upload PNG / JPEG images, filter by filename, copy image links or delete images that are no longer used.',
+      manage: 'Open media library',
+    },
+    settings: {
+      title: 'Site settings',
+      description:
+        'Configure the site name, appearance, navigation and home modules, social links, player, SEO, announcement and backgrounds.',
+      manage: 'Open site settings',
+    },
     upcoming: {
       title: 'Later Modules',
       description:
-        'The media library, comment and guestbook moderation, and site settings will be added to this workbench in later phases. Everything shown now comes from the real API; no mock data is included.',
+        'Comment and guestbook moderation, taxonomy management and statistics will be added to this workbench in later phases. Everything shown now comes from the real API; no mock data is included.',
     },
   },
   notFound: {
@@ -330,4 +352,6 @@ export const enUS: Messages = {
       },
     },
   },
+  media: mediaEnUS,
+  settings: settingsEnUS,
 }

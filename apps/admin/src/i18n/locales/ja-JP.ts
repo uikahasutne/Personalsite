@@ -1,4 +1,8 @@
 import type { Messages } from '../schema'
+import {
+  mediaMessages as mediaJaJP,
+  settingsMessages as settingsJaJP,
+} from '../settings/ja-JP'
 
 export const jaJP: Messages = {
   app: {
@@ -12,6 +16,9 @@ export const jaJP: Messages = {
       label: '管理画面のメインナビゲーション',
       dashboard: 'ワークベンチ',
       articles: '記事管理',
+      taxonomy: 'カテゴリーとタグ',
+      media: 'メディア',
+      settings: 'サイト設定',
     },
   },
   meta: {
@@ -20,6 +27,9 @@ export const jaJP: Messages = {
     articles: '記事管理',
     articleNew: '記事の新規作成',
     articleEdit: '記事の編集',
+    taxonomy: 'カテゴリーとタグ',
+    media: 'メディアライブラリ',
+    settings: 'サイト設定',
     notFound: 'ページが見つかりません',
   },
   common: {
@@ -119,10 +129,22 @@ export const jaJP: Messages = {
       manage: '記事管理へ移動',
       create: '下書きを作成',
     },
+    media: {
+      title: 'メディアライブラリ',
+      description:
+        'PNG / JPEG 画像をアップロードし、ファイル名で絞り込み、画像リンクをコピーしたり不要な画像を削除したりします。',
+      manage: 'メディアライブラリへ移動',
+    },
+    settings: {
+      title: 'サイト設定',
+      description:
+        'サイト名、外観テーマ、ナビゲーションとホームモジュール、ソーシャルリンク、プレーヤー、SEO、お知らせ、背景画像を設定します。',
+      manage: 'サイト設定へ移動',
+    },
     upcoming: {
       title: '今後のモジュール',
       description:
-        'メディアライブラリ、コメント・ゲストブックの承認、サイト設定などのモジュールは今後のフェーズで追加されます。現在表示している内容はすべて実際の API からのもので、ダミーデータは含まれていません。',
+        'コメント・ゲストブックの承認、カテゴリやタグの管理、統計などのモジュールは今後のフェーズで追加されます。現在表示している内容はすべて実際の API からのもので、ダミーデータは含まれていません。',
     },
   },
   notFound: {
@@ -327,4 +349,6 @@ export const jaJP: Messages = {
       },
     },
   },
+  media: mediaJaJP,
+  settings: settingsJaJP,
 }

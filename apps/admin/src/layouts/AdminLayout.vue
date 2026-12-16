@@ -76,6 +76,30 @@ onMounted(() => {
           >
             {{ t('layout.nav.articles') }}
           </RouterLink>
+          <RouterLink
+            :to="{ name: 'taxonomy' }"
+            class="admin-nav__link"
+            :class="{ 'is-active': route.name === 'taxonomy' }"
+            :aria-current="route.name === 'taxonomy' ? 'page' : undefined"
+          >
+            {{ t('layout.nav.taxonomy') }}
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'media' }"
+            class="admin-nav__link"
+            :class="{ 'is-active': route.name === 'media' }"
+            :aria-current="route.name === 'media' ? 'page' : undefined"
+          >
+            {{ t('layout.nav.media') }}
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'settings' }"
+            class="admin-nav__link"
+            :class="{ 'is-active': route.name === 'settings' }"
+            :aria-current="route.name === 'settings' ? 'page' : undefined"
+          >
+            {{ t('layout.nav.settings') }}
+          </RouterLink>
         </nav>
         <div class="admin-header__actions">
           <ThemeMenu />
@@ -210,7 +234,7 @@ onMounted(() => {
   outline-offset: 2px;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 64rem) {
   .admin-header__inner {
     flex-wrap: nowrap;
     gap: 1rem;

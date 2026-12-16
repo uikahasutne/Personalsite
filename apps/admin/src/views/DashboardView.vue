@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { CircleCheck, Document, Plus, Refresh } from '@element-plus/icons-vue'
+import { CircleCheck, Document, Picture, Plus, Refresh, Setting } from '@element-plus/icons-vue'
 
 import { ApiError } from '@/api/http'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
@@ -21,6 +21,14 @@ function openArticles(): void {
 
 function openNewArticle(): void {
   void router.push({ name: 'article-new' })
+}
+
+function openMedia(): void {
+  void router.push({ name: 'media' })
+}
+
+function openSettings(): void {
+  void router.push({ name: 'settings' })
 }
 
 const roleLabel = computed(() => {
@@ -152,6 +160,32 @@ async function verifyIdentity(): Promise<void> {
                 <Plus />
               </el-icon>
               <span>{{ t('dashboard.articles.create') }}</span>
+            </el-button>
+          </div>
+        </el-card>
+
+        <el-card class="glass-card media-card" shadow="never">
+          <h2 class="card-title">{{ t('dashboard.media.title') }}</h2>
+          <p class="card-subtitle">{{ t('dashboard.media.description') }}</p>
+          <div class="articles-actions">
+            <el-button type="primary" class="articles-action" @click="openMedia">
+              <el-icon aria-hidden="true">
+                <Picture />
+              </el-icon>
+              <span>{{ t('dashboard.media.manage') }}</span>
+            </el-button>
+          </div>
+        </el-card>
+
+        <el-card class="glass-card settings-card" shadow="never">
+          <h2 class="card-title">{{ t('dashboard.settings.title') }}</h2>
+          <p class="card-subtitle">{{ t('dashboard.settings.description') }}</p>
+          <div class="articles-actions">
+            <el-button type="primary" class="articles-action" @click="openSettings">
+              <el-icon aria-hidden="true">
+                <Setting />
+              </el-icon>
+              <span>{{ t('dashboard.settings.manage') }}</span>
             </el-button>
           </div>
         </el-card>

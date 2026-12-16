@@ -1,3 +1,8 @@
+import {
+  mediaMessages as mediaZhCN,
+  settingsMessages as settingsZhCN,
+} from '../settings/zh-CN'
+
 export const zhCN = {
   app: {
     name: '个人博客管理后台',
@@ -10,6 +15,9 @@ export const zhCN = {
       label: '后台主导航',
       dashboard: '工作台',
       articles: '文章管理',
+      taxonomy: '分类标签',
+      media: '媒体库',
+      settings: '站点设置',
     },
   },
   meta: {
@@ -18,6 +26,9 @@ export const zhCN = {
     articles: '文章管理',
     articleNew: '新建文章',
     articleEdit: '编辑文章',
+    taxonomy: '分类标签',
+    media: '媒体库',
+    settings: '站点设置',
     notFound: '页面不存在',
   },
   common: {
@@ -114,10 +125,20 @@ export const zhCN = {
       manage: '进入文章管理',
       create: '新建草稿',
     },
+    media: {
+      title: '媒体库',
+      description: '上传 PNG / JPEG 图片，按文件名筛选、复制图片链接或删除不再使用的图片。',
+      manage: '进入媒体库',
+    },
+    settings: {
+      title: '站点设置',
+      description: '配置站点名称、外观主题、导航与首页模块、社交链接、播放器、SEO、公告与背景图。',
+      manage: '进入站点设置',
+    },
     upcoming: {
       title: '后续模块',
       description:
-        '媒体库、评论与留言审核、站点设置等模块将在后续阶段接入本工作台；当前展示均来自真实接口，不包含模拟数据。',
+        '评论与留言审核、分类标签管理、统计等模块将在后续阶段接入本工作台；当前展示均来自真实接口，不包含模拟数据。',
     },
   },
   notFound: {
@@ -322,4 +343,6 @@ export const zhCN = {
       },
     },
   },
+  media: mediaZhCN,
+  settings: settingsZhCN,
 } as const

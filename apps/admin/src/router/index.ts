@@ -51,6 +51,24 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/ArticleEditView.vue'),
         meta: { titleKey: 'meta.articleEdit' },
       },
+      {
+        path: 'taxonomy',
+        name: 'taxonomy',
+        component: () => import('@/views/TaxonomyView.vue'),
+        meta: { titleKey: 'meta.taxonomy' },
+      },
+      {
+        path: 'media',
+        name: 'media',
+        component: () => import('@/views/MediaView.vue'),
+        meta: { titleKey: 'meta.media' },
+      },
+      {
+        path: 'settings',
+        name: 'settings',
+        component: () => import('@/views/SettingsView.vue'),
+        meta: { titleKey: 'meta.settings' },
+      },
     ],
   },
   {
