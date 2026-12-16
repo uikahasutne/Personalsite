@@ -254,9 +254,28 @@ html.dark {
   font-weight: 600;
 }
 
-.el-form-item__error {
-  font-size: 0.875rem;
+.el-form-item__content {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+/* 校验错误进入正常文档流，长文案可换行且不会遮挡下一字段或按钮 */
+.el-form-item__error,
+.el-form-item--large .el-form-item__error,
+.el-form-item--default .el-form-item__error,
+.el-form-item--small .el-form-item__error {
+  position: static;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  padding-top: 0.375rem;
   color: var(--danger);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .el-form-item.is-error .el-input__wrapper {

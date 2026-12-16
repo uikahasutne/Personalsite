@@ -1,94 +1,100 @@
-# T02W 交付报告 · 访客应用骨架
+# T02W 交付报告 · 访客端入口与站点状态（视觉精简迭代）
 
 ## 任务与执行环境
 
-- 任务 ID：T02W（`task_defcdffd955b`，dispatch `ctx_6ef1fff79892`）
-- 工作区：`A:\Personalsite`（Orca folder 共享工作区，仅写 `apps/web/`）
+- 任务 ID：`task_1048dc60b948`（dispatch `ctx_ce26c7763004`，T02W 后续调整）
+- 工作区：`A:\Personalsite`，仅修改 `apps/web/`
 - 可见模型设置：Orca `dsh` worker，DeepSeek harness 声明模型 `deepseek-v4-flash`；未切换模型，未使用子代理
-- 依赖/工具链：Node 24.13.0、pnpm 12.11.2、Chrome（本机，用于临时无头验证）、playwright-core 1.66.0（仅安装在系统临时目录，未入仓）
-- 未执行：Git 提交、部署、修改 MySQL80、修改范围外文件、连接 `.local/test.env`
+- 约束执行：未改依赖、锁文件、Git；根工作区已安装，使用 `pnpm --filter @blog/web`；复用已运行的 5173 开发服务器；未占用或改动 8080 后端端口（T03 后端仍在运行且健康）
+- 未执行：`pnpm install`、Git 提交/暂存、部署、修改 MySQL80、修改范围外文件
 
-## 实现摘要
+## 本次改动摘要
 
-1. **访客应用骨架**：Vue 3 + TypeScript + Vite + Tailwind CSS 4 + Pinia + Vue Router；仅 `/` 首页入口与 `/:pathMatch(.*)*` 404 页面。导航链接仅有品牌回首页、`#status`、`#current`、跳过主内容锚点与 404 返回链接，全部实际可达；未开放栏目只做静态标签与「待开放」说明，无虚构文章、无空链接或外链。
-2. **站点入口视觉**：梦幻紫玻璃拟态、衬线标题 + 系统无衬线正文、轻量点阵与柔和光斑背景；克制排版与留白，不含 T05 负责的首页插画/Bento/业务内容。图标为手写一致线性 SVG，不使用 Emoji 或外部字体/图片/CDN（浏览器验证确认 0 个外部请求）。
-3. **主题与动效控制**：页首原生单选组（浅色 / 深色 / 跟随系统）与 `role="switch"` 动效开关；`index.html` 同步内联脚本在首屏前写入 `data-theme` / `data-motion`，避免闪烁；`localStorage` 持久化并监听系统 `color-scheme` / `prefers-reduced-motion` 实时变化与跨标签页 `storage` 事件；`data-motion="off"` 时应用动效时长归零并停止所有关键帧动画。
-4. **真实健康状态**：`GET /api/v1/health`（同源相对路径，经 Vite `/api` 代理到 `http://127.0.0.1:8080`），8 秒超时；区分 200 UP、503 不可用、异常 200、其它 HTTP 状态、网络/代理失败与超时；展示 HTTP 状态、错误码、返回信息、请求编号、检测时间与耗时；失败时提供「重试」，请求带序号避免过期响应覆盖；`role="status"` 实时播报。
-5. **公共组件与基础设施**：`AppHeader`、`AppFooter`、`SiteBackdrop`、`BrandMark`、`AppIcon`（统一图标数据）、`ThemeSwitcher`、`MotionToggle`、`HealthPanel`；`preferences` / `health` 两个 Pinia store；集中式 API 客户端。
-6. **国际化与可访问性**：`zh-CN` 为类型来源，`en` / `ja` 以 `Record<MessageKey, string>` 强制同键完整预留；跳过链接、地标、单一 `h1`、键盘方向键切换主题、空格切换动效、可见焦点环、状态不只用颜色表达、辅助文字 ≥ `0.875rem`。
-7. **响应式**：断点 `48rem` / `64rem`；360 / 390 / 768 / 1024 / 1440 均无横向溢出，页眉控件与品牌均在视口内，移动端主题/动效文字标签视觉隐藏但保留可访问名称。
+1. **首页精简为面向读者的内容**
+   - 首屏只保留居左的短签名「慢慢写，认真生活。」与自然简介：「这里会慢慢收下技术文章、个人项目，也有音乐、游戏、相册和日常的细碎光景。愿意的话，常来看看。」，上方仅一个装饰性星形标记，无工程术语、无 CTA 按钮、无进度提示。
+   - 删除整个开发进度区（原 `#current` 的「当前阶段 / 现在能做什么 / 已开放功能列表 / 栏目规划 / 待开放标签 / 死链说明」），并删除指向 `#current` 的锚点与相关 `current.*` 文案。
+   - 删除页首「站点入口 · 搭建中」眉题、页首主按钮/次按钮/偏好提示、页头品牌副标题「站点入口」。
+   - 未增加任何文章、项目、栏目入口或 T05 内容，无虚构数据。
+2. **低调的站点状态**
+   - `HealthPanel` 改为紧凑的玻璃状态条：状态图标 + 面向读者的状态标题/一句说明（「站点运行正常 / 页面与内容服务均可用。」）；正常时为轻量文字按钮「重新检测」，失败时显示主按钮「重试」与短提示。
+   - 接口地址 `GET /api/v1/health`、HTTP 状态、服务状态、错误码、返回信息、请求编号、检测时间、响应耗时全部移入默认折叠的原生 `<details>`「技术详情」，首屏与折叠状态不出现接口/HTTP/UP 等技术词。
+   - 保留真实 `GET /api/v1/health` 请求、8 秒超时、请求序号防过期、`role="status"` 实时播报、失败重试与各类失败文案（503、网络失败、异常响应体、其它 HTTP 状态、超时），并保留 `X-Request-Id` 响应头回退。
+   - 技术详情使用原生 `<summary>`：键盘 Tab 可达、Enter 展开、空格收起，焦点环可见，展开时箭头旋转。
+3. **简洁页脚**
+   - 页脚只保留品牌标识 + 「个人博客」和版权行「© 2026 个人博客」，删除「本地开发阶段 · 仅展示真实可用的功能」与重复的偏好保存说明。
+4. **清理失效文案、样式与图标**
+   - 三语（`zh-CN` / `en` / `ja`）文案目录同步重写，删除所有已移除区块的键与未使用的 `meta.description`；`en` / `ja` 仍以 `Record<MessageKey, string>` 强制与中文同键。
+   - `styles/main.css` 删除未使用的 `.eyebrow`、`.hero-actions`、`.hero-hint`、`.section-*`、`.card-*`、`.badge*`、`.feature-*`、`.chip`、`.upcoming-note`、`.endpoint-chip`、`.health-*` 等规则，新增 `.status-*` / `.detail-grid` / `.btn-quiet`；构建 CSS 由 28.13 kB 降至 23.98 kB。
+   - `icon-data.ts` 删除未使用的 `server` / `info` / `arrow-down`，新增 `chevron-down`。
+   - `index.html` meta description 改为「个人博客：记录技术、生活与所爱。」；README 与文档同步更新。
+5. **保持项**
+   - 主题（浅色 / 深色 / 跟随系统，`localStorage` 持久化、系统变化跟随、跨标签页同步）、动效开关（默认跟随 `prefers-reduced-motion`，显式选择覆盖并持久化、`data-motion="off"` 停止动效）、跳过主内容链接、焦点环、响应式断点 `48rem` / `64rem`、404 页面（内部链接 `/` 与 `/#status`）全部保留。
 
-## 修改/新增文件
+## 修改文件
 
-全部位于 `apps/web/`：
+- `apps/web/src/views/HomeView.vue`
+- `apps/web/src/components/HealthPanel.vue`
+- `apps/web/src/components/AppHeader.vue`
+- `apps/web/src/components/AppFooter.vue`
+- `apps/web/src/components/icon-data.ts`
+- `apps/web/src/i18n/messages/zh-CN.ts`
+- `apps/web/src/i18n/messages/en.ts`
+- `apps/web/src/i18n/messages/ja.ts`
+- `apps/web/src/styles/main.css`
+- `apps/web/index.html`
+- `apps/web/README.md`
+- `apps/web/HANDOFF.md`
 
-- 配置：`package.json`、`tsconfig.json`、`vite.config.ts`、`eslint.config.js`、`index.html`、`README.md`、`HANDOFF.md`
-- 源码：`src/main.ts`、`src/App.vue`、`src/env.d.ts`
-- API / Store：`src/api/health.ts`、`src/stores/preferences.ts`、`src/stores/health.ts`
-- 路由：`src/router/index.ts`
-- 视图：`src/views/HomeView.vue`、`src/views/NotFoundView.vue`
-- 公共组件：`src/components/AppHeader.vue`、`AppFooter.vue`、`SiteBackdrop.vue`、`BrandMark.vue`、`AppIcon.vue`、`icon-data.ts`、`ThemeSwitcher.vue`、`MotionToggle.vue`、`HealthPanel.vue`
-- 文案：`src/i18n/index.ts`、`src/i18n/messages/zh-CN.ts`、`en.ts`、`ja.ts`
-- 样式：`src/styles/main.css`
-- 临时生成并已清理：本目录 `pnpm-lock.yaml`、`pnpm-workspace.yaml`（pnpm 12 `--ignore-workspace` 自动生成）
-- 保留的忽略产物：`apps/web/node_modules/`、`apps/web/dist/`（均被根 `.gitignore` 忽略）
-- 未修改：根 `package.json`、根 `pnpm-lock.yaml`、`pnpm-workspace.yaml`、`packages/theme/**`、其他 Worker 文件
+未改动：`package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`@blog/theme`、后端、后台、根配置。`git status` 中 `apps/admin` 的改动属于其他 Worker，本任务未触碰。
 
 ## 接口、契约与迁移变化
 
-- 无后端接口变更、无数据库迁移、无新增共享包。
-- 消费契约：`GET /api/v1/health`；成功 `200 {status:"UP"}`；失败按 `{code,message,requestId}` 读取 `code` / `message` / `requestId`，并兼容响应头 `X-Request-Id`；`503` 按 `SERVICE_UNAVAILABLE` 状态处理。
-- 开发代理：`vite.config.ts` 将 `/api` 代理至 `http://127.0.0.1:8080`，`changeOrigin: false`，dev/preview 均仅监听 `127.0.0.1`。
-- 本地存储键：`personalsite:theme`（`light|dark|system`）、`personalsite:motion`（`on|off`，缺省跟随系统）；`<html>` 属性 `data-theme`（解析后的 `light|dark`）、`data-motion`（`on|off`）。
-- 依赖精确版本：`vue 3.5.47`、`vue-router 4.6.5`、`pinia 3.0.4`、`vite 8.4.4`、`typescript 6.0.3`、`tailwindcss 4.3.5`、`@tailwindcss/vite 4.3.5`、`@vitejs/plugin-vue 6.1.1`、`vue-tsc 3.4.2`、`eslint 10.17.0`、`@eslint/js 10.0.1`、`eslint-plugin-vue 10.13.0`、`typescript-eslint 8.76.0`、`globals 17.15.0`、`vue-eslint-parser 10.5.1`、`@types/node 24.13.0`、`@blog/theme workspace:*`。
+- 无接口变更、无数据库迁移、无依赖变化、无环境变量变化。
+- 继续消费 `GET /api/v1/health`：`200 {status:"UP"}`、`503 {code,message,requestId}`、异常响应体、Web 代理 502、网络失败与 8 秒超时；`localStorage` 键仍为 `personalsite:theme` / `personalsite:motion`。
+- 路由不变：`/` 与 `/:pathMatch(.*)*`；首页锚点仅保留 `#main-content`（跳过链接）与 `#status`（状态区块，404 页「查看站点状态」指向 `/#status`）。
 
 ## 实际执行命令与结果
 
-在 `A:\Personalsite\apps\web`、使用 `--ignore-workspace`，临时将 `@blog/theme` 换为 `file:../../packages/theme`：
+在仓库根 `A:\Personalsite` 执行（使用根已安装工作区，未写锁、未安装）：
 
 | 命令 | 退出码 | 结果 |
 |---|---|---|
-| `pnpm install --ignore-workspace` | 0 | 安装 182 个包；`@blog/theme` 链接到根 `packages/theme`；未写根锁；pnpm 并在本目录生成局部 `pnpm-lock.yaml` 与 `pnpm-workspace.yaml`（已恢复/删除） |
-| `pnpm --ignore-workspace run lint`（首次） | 1 | 0 error、114 warning，均为 `vue/max-attributes-per-line` 等纯格式规则；关闭格式类规则后重跑 |
-| `pnpm --ignore-workspace run typecheck`（首次） | 2 | `TS5101`：TypeScript 6 弃用 `baseUrl`；移除 `baseUrl` 仅保留 `paths` 后重跑 |
-| `pnpm --ignore-workspace run build`（首次） | 2 | 同 `TS5101` 阻断，未产出 |
-| `pnpm --ignore-workspace run lint`（最终） | 0 | 0 error / 0 warning |
-| `pnpm --ignore-workspace run typecheck`（最终） | 0 | 无错误 |
-| `pnpm --ignore-workspace run build`（最终） | 0 | `dist/index.html` 2.20 kB，CSS 28.13 kB，JS 131.76 kB（gzip 49.77 kB），构建 331ms |
-| `pnpm --ignore-workspace run dev` | 运行中 | Vite 8.4.4 监听 `http://127.0.0.1:5173/` |
-| 无头 Chrome 验证脚本（临时目录，未入仓） | 0 | 76/76 项检查通过；0 个未捕获页面异常；0 个外部请求；22 次经代理命中 `/api/v1/health` |
+| `pnpm --filter @blog/web lint` | 0 | ESLint 0 error / 0 warning |
+| `pnpm --filter @blog/web typecheck` | 0 | `vue-tsc --noEmit` 通过 |
+| `pnpm --filter @blog/web build` | 0 | `dist/index.html` 2.16 kB，CSS 23.98 kB，JS 120.17 kB（gzip 46.05 kB），构建 248ms |
+| 无头 Chrome 验证脚本（临时目录 `verify-v2.mjs`） | 0 | 95/95 项检查通过；0 未捕获页面异常；0 外部请求 |
 
-恢复动作：`package.json` 的 `@blog/theme` 已恢复 `workspace:*`；本目录 `pnpm-lock.yaml` 与 pnpm 12 生成的 `pnpm-workspace.yaml` 已删除；根锁/根配置未改动。
+最终构建后再次执行 lint/typecheck/build 均退出 0。验证脚本仅位于系统临时目录，未入仓。
 
 ## 验证证据
 
-- 临时验证报告：`C:\Users\lenovo\AppData\Local\Temp\t02w-evidence\verify-report.json`（含全部 76 项断言与详情）
-- 截图（同目录，模型无图像输入能力，未由本 Worker 人眼审阅，需 Coordinator 做视觉验收）：
-  - `1440-light-up.png`、`1440-dark-up.png`、`1440-light-motion-off.png`、`1440-dark-reduced.png`
-  - `360-light.png`、`390-dark.png`、`768-light.png`、`1024-dark.png`、`1440-light-responsive.png`
-  - `1440-light-503.png`、`1440-light-backend-down.png`、`1440-light-404.png`
-  - `keyboard-skip-focus.png`、`keyboard-radio-focus.png`
-- 覆盖的真实交互：
-  - 主题：浅色/深色/跟随系统、持久化重载保持、系统深浅实时切换、`--paper` 切换为 `#181428`、系统色 `color-scheme` 同步。
-  - 动效：默认开启；关闭后 `--motion-fast: 0ms`、无运行动画、重载保持；重新开启恢复光斑动画；系统 `prefers-reduced-motion: reduce` 下默认 `data-motion="off"` 且无动画。
-  - 健康：200 UP（含 `X-Request-Id` 头回退）、503 `SERVICE_UNAVAILABLE` + 返回信息 + 请求编号、200 异常响应体 `INVALID_RESPONSE`、500 `INTERNAL_ERROR`、后端停止时代理 502、8 秒超时；每种失败均有重试按钮，切回正常后重试恢复 UP。
-  - 键盘：首 Tab 显示并聚焦跳过链接（焦点环可见、`transform` 到位），Enter 后焦点至 `main`；Tab 到品牌链接、主题单选组、动效开关；方向键切换主题且焦点环 `outline: solid 3px`；空格切换动效。
-  - 404：`/this/page/does-not-exist` 与 `/missing` 标题、链接、返回首页、跳转 `/#status` 均正常；页面标题按路由更新。
-  - 响应式：5 个视口无横向滚动，页眉元素均在视口内，页眉高度 73px；正文 16px，最小可见辅助文字 14px。
-- 对比度（脚本计算 WCAG）：浅色 `ink/paper 14.23`、`muted/paper 6.58`、`accent/paper 6.66`、`on-accent/accent 7.72`、`success/paper 5.60`、`danger/paper 6.35`；深色 `ink/paper 15.49`、`muted/paper 10.19`、`accent/paper 10.36`、`on-accent/accent 9.52`、`success/paper 11.60`、`danger/paper 10.69`。
+- 验证报告：`C:\Users\lenovo\AppData\Local\Temp\t02w-evidence-v2\verify-report.json`（95 项断言与详情）
+- 截图目录：`C:\Users\lenovo\AppData\Local\Temp\t02w-evidence-v2\`
+  - 手机 390×844：`390-light.png`、`390-dark.png`、`390-light-details-open.png`、`390-failure.png`、`390-failure-details-open.png`
+  - 平板 768×1024：`768-light.png`、`768-failure.png`
+  - 桌面 1440×900：`1440-light.png`、`1440-light-details-open.png`、`1440-dark.png`、`1440-dark-reduced.png`、`1440-404.png`、`keyboard-details-focus.png`
+  - 中间宽度：`1024-light.png`
+- 关键验证结果：
+  - **真实后端联调**：经现有 5173 代理请求 T03 运行中后端，`200 {status:"UP"}`；展开技术详情后显示的「请求编号」与实际响应头 `X-Request-Id`（UUID）一致。
+  - **文案与去重**：可见文本不含「搭建 / 接口 / API / 健康检查 / 探活 / 当前阶段 / 现在能做什么 / 栏目规划 / 待开放 / 已开放 / 本地开发 / 偏好 / 站点入口」等词；「慢慢写，认真生活。」「站点运行正常」「页面与内容服务均可用。」「重新检测」「技术详情」「©」各出现 1 次；页脚仅「个人博客 © 2026 个人博客」；`#current` 元素与 `a[href="#current"]` 均为 0；首页链接仅 `#main-content` 与 `/`。
+  - **折叠技术详情**：默认 `details.open === false`，折叠时可见文本不含 `GET /api/v1/health`、`HTTP 状态`、`请求编号`；点击或键盘展开后显示接口、服务状态 UP、HTTP 200、检测时间、响应耗时与请求编号；再次点击/空格可收起。
+  - **错误与重试**（浏览器请求拦截模拟，不占用 8080）：503 显示「站点暂时无法访问 / 服务正在恢复，请稍后再试。」+「重试」+ 短提示，详情含 503 / `SERVICE_UNAVAILABLE` / 返回信息 / 请求编号；点击重试切回 200 后恢复「站点运行正常」、详情重新默认折叠；另验证网络中断、异常 200（`INVALID_RESPONSE`）、HTTP 500（`INTERNAL_ERROR`）、8 秒超时及超时后重试恢复。
+  - **响应式**：360 / 390 / 768 / 1024 / 1440 无横向溢出，页眉元素全部在视口内；各宽度站点状态均在首屏可见（390 状态区 top≈358，768 top≈379，1440 top≈415）；`scrollHeight` 在 390/768/1440 分别等于视口高度 844/1024/900（1024×768 为 772px，仅多 4px）；正文 16px，最小可见辅助文字 14px。
+  - **主题与动效**：深色/浅色/跟随系统、重载持久化、系统深浅实时变化、`--paper` 切换为 `#181428`；动效关闭后 `--motion-fast: 0ms` 且无运行中动画，重载保持，重新开启恢复光斑动画；系统 `prefers-reduced-motion: reduce` 默认 `data-motion="off"` 且无动画，显式开启后恢复并持久化。
+  - **键盘**：首 Tab 为可见的「跳到主要内容」，Enter 后焦点到 `main`；Tab 依次到品牌链接、主题单选组（方向键切换且焦点环 3px）、动效开关（空格切换）、「重新检测」、「技术详情」摘要（焦点环 3px，Enter 展开、空格收起）。
+  - **404**：标题「页面未找到 · 个人博客」，卡片链接仅 `/` 与 `/#status`，点击「查看站点状态」回到首页并滚动到状态区，点击「返回首页」正常。
 
 ## 风险与未完成项
 
-1. **真实后端联调未验证**：T03 后端尚未就绪，浏览器验证使用临时目录中的契约桩（未入仓、已关闭），仅验证前端对 FOUNDATION 健康契约的解析、代理转发与重试；真实 MySQL 探活、响应头 `X-Request-Id` 与错误文案需在 T03 就绪后集成复验。
-2. **视觉验收未由本 Worker 完成**：当前模型不支持图像输入，截图已生成但未逐张人工审阅；布局/溢出/字号/焦点已程序化验证，色彩与整体观感需 Coordinator 实际查看截图或浏览器验收。
-3. **动效显式覆盖策略**：系统启用「减少动态效果」时默认关闭动效；若访客主动点击开启动效，则以访客显式选择为准并持久化。若验收要求系统减少动效绝对优先，可调整 `src/stores/preferences.ts` 的 `resolvedMotion`（单点改动）。
-4. **英日仅预留当前骨架文案**：无语言切换入口（当前规格中文界面）；后续内容页需要补充各自文案键。
-5. **未做自动化单测/E2E 入仓**：本次按任务只交付 lint/typecheck/build 与临时浏览器验证；E2E 框架由后续测试任务统一选型。
-6. **本地忽略产物**：`apps/web/node_modules` 与 `apps/web/dist` 仍在磁盘（被忽略），`apps/web/HANDOFF.md` / `README.md` 为本目录文档；根安装前 Coordinator 可按需清理。
+1. **视觉验收需 Coordinator 复核**：本模型不支持图像输入，截图已全部生成但未由本 Worker 人眼查看；布局、溢出、字号、状态首屏可见性、重复文案已程序化验证，整体观感仍需实际查看截图或浏览器确认。
+2. **失败状态为请求拦截验证**：UP 走真实 5173 代理 + 运行中的 T03 后端；503/500/网络中断/异常体/超时由 Playwright 路由拦截模拟，未停止或改动真实后端。若需真实 503 联调，请在协调后另行验证。
+3. **动效显式覆盖策略保持**：系统启用减少动态效果时默认关闭；访客主动开启后以显式选择为准并持久化。若验收要求系统设置绝对优先，可调整 `src/stores/preferences.ts` 的 `resolvedMotion`。
+4. **默认主题为跟随系统**：全新浏览器打开时主题单选组选中「跟随系统」（浅色系统下解析为浅色），这是既定行为，非未选状态。
+5. **英日仍为预留**：无语言切换入口，后续内容页需扩展对应文案键。
+6. **其他 Worker 改动**：工作区存在 `apps/admin` 修改与 `server/` 暂存内容，均非本任务改动，请勿归入 T02W；`apps/web/dist` 被最终构建刷新（已被根 `.gitignore` 忽略）。
 
 ## 后续建议
 
-1. Coordinator 合并依赖时在根执行 workspace 安装生成根锁，确认 `@blog/theme` 以 `workspace:*` 解析，并清理本目录遗留忽略产物后重新执行 lint/typecheck/build。
-2. T03 启动后，用真实 `/api/v1/health` 复验 200/503/超时/重试与 `X-Request-Id`，并复核代理 502 场景的文案与日志。
-3. 实际浏览器视觉验收桌面/平板/移动端浅深主题与键盘路径；T05 接入首页插画、Bento 与内容路由时沿用 `AppHeader` / `GlassPanel` 风格与 `data-motion` / `data-theme` 契约，避免新增死链。
-4. 后续需要多语言内容时在 `src/i18n` 暴露语言切换并持久化；需要更强可访问性门禁时引入 axe/E2E 并保留本次键盘与响应式断言。
+1. Coordinator 仅审查/暂存 `apps/web` 上述 12 个文件，并查看 `t02w-evidence-v2` 的 390 / 768 / 1440 截图完成视觉验收。
+2. T05 接入首页插画、Bento 与内容路由时沿用现有页头/页脚、玻璃面板与 `data-theme` / `data-motion` 契约；新栏目可用后再出现导航入口，避免重新引入进度说明与死链。
+3. 若后续让内容页使用多语言，再在 `src/i18n` 暴露语言切换与持久化，并为新页面补充 `zh-CN` / `en` / `ja` 同键文案。

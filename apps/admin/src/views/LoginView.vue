@@ -337,7 +337,12 @@ onMounted(() => {
 }
 
 .login-form :deep(.el-form-item) {
-  margin-bottom: 1.125rem;
+  margin-bottom: 1.25rem;
+}
+
+.login-form :deep(.el-form-item__error) {
+  padding-top: 0.375rem;
+  line-height: 1.5;
 }
 
 .login-submit {

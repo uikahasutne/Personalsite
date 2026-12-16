@@ -9,19 +9,13 @@ const year = new Date().getFullYear();
 <template>
   <footer class="site-footer">
     <div
-      class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-8 md:flex-row md:items-center md:justify-between md:px-6 md:py-10"
+      class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-6 md:px-6 md:py-8"
     >
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
         <BrandMark />
-        <div class="flex min-w-0 flex-col leading-snug">
-          <span class="footer-brand">{{ t('brand.name') }}</span>
-          <p class="text-sm text-muted">{{ t('footer.note') }}</p>
-        </div>
+        <span class="footer-brand">{{ t('brand.name') }}</span>
       </div>
-      <div class="flex flex-col gap-1 text-sm text-muted md:items-end">
-        <p>{{ t('footer.rights', { year }) }}</p>
-        <p>{{ t('footer.preferences') }}</p>
-      </div>
+      <p class="text-sm text-muted">{{ t('footer.rights', { year }) }}</p>
     </div>
   </footer>
 </template>

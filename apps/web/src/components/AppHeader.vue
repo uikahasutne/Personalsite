@@ -14,10 +14,7 @@ const { t } = useI18n();
     >
       <RouterLink :to="{ name: 'home' }" class="brand-link" :aria-label="t('a11y.brandHome')">
         <BrandMark />
-        <span class="flex min-w-0 flex-col leading-tight">
-          <span class="brand-name">{{ t('brand.name') }}</span>
-          <span class="brand-note hidden md:block">{{ t('brand.note') }}</span>
-        </span>
+        <span class="brand-name">{{ t('brand.name') }}</span>
       </RouterLink>
 
       <div class="flex flex-wrap items-center justify-end gap-2">
