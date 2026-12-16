@@ -25,3 +25,4 @@ T05V 最终复核 80/80 通过，新增实际绘制层级与填充宽度、列�
 T07E Worker 报告 pnpm --filter @blog/admin lint、typecheck、build --outDir dist-editor 和 node .local/t07e/verify.cjs 成功。复核报告 123 项通过、导出 162 字节 SHA256 与报告一致、8 张截图桌面双栏与窄屏切换。媒体用桩，另派 T07U。独立 V3 端口 18083 健康 200 UP。
 2026-12-16 BotCF 项目配置下 Claude Code 只读探针成功返回 ROADMAP 标题，四个原任务重启退出 0。Orca 报告全屏显示提示后各 Worker 仍有工具执行记录。18083 健康 UP。暂停前 T07U 报告 fatal，不计通过。
 T07U node .local/t07-media-review/ui/verify.cjs 69/69 通过，4188 代理 V3 18083，无拦截。复核 5 张截图，伪造图片 400、真实上传 201、重开预览 200、引用冲突 409、去引用删除 204 与公开 404。409 截图处于浮层退场，最终静态呈现留 T07I。SQL 复核 1003、1004 均 DRAFT 且无媒体引用，media 和专用目录均为空。
+2026-12-16 V4 运行副本 8080，GET /api/v1/settings 经 8080、5173、5174 均 200、revision=0。node scripts/check-core-readiness.mjs 7 项通过。Orca 内置浏览器实查标题、签名和无文章状态。Coordinator 重跑 mvn -f server/pom.xml verify 退出 0，129 项中 127 通过、2 项符号链接权限跳过。T07A 暂存的 localStorage 桩和旧脚本 404 需移除并复查。
