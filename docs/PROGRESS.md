@@ -22,3 +22,4 @@ T05V 最终复核 80/80 通过，新增实际绘制层级与填充宽度、列�
 第三阶段三项 Claude Code worker-start 均退出 0，随后 Orca 报 needs-input，尚未开始编码。
 2026-12-16 Orca 默认模型名触发 HTTP 400。三个旧派发均确认 stopped。保留原 task ID，显式指定 deepseek-flash 重试，三个 worker-start 退出 0，已见实际工具读取规范。未改全局设置。
 2026-12-16 4954a7b 媒体 V3。Worker 两次 mvn -f server/pom.xml verify 成功。核对 Surefire XML 为 96 项，94 通过，2 项 Windows 符号链接权限跳过，失败及错误为零。隔离库 V1–V3 success=1，media 0 行。真实 HTTP 使用随机端口。当前 8080 仍为 T04。EXIF 方向未还原，删除失败回滚与并发引用待补。
+T07E Worker 报告 pnpm --filter @blog/admin lint、typecheck、build --outDir dist-editor 和 node .local/t07e/verify.cjs 成功。复核报告 123 项通过、导出 162 字节 SHA256 与报告一致、8 张截图桌面双栏与窄屏切换。媒体用桩，另派 T07U。独立 V3 端口 18083 健康 200 UP。
