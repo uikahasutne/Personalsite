@@ -33,6 +33,24 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/DashboardView.vue'),
         meta: { titleKey: 'meta.dashboard' },
       },
+      {
+        path: 'articles',
+        name: 'articles',
+        component: () => import('@/views/ArticleListView.vue'),
+        meta: { titleKey: 'meta.articles' },
+      },
+      {
+        path: 'articles/new',
+        name: 'article-new',
+        component: () => import('@/views/ArticleEditView.vue'),
+        meta: { titleKey: 'meta.articleNew' },
+      },
+      {
+        path: 'articles/:id/edit',
+        name: 'article-edit',
+        component: () => import('@/views/ArticleEditView.vue'),
+        meta: { titleKey: 'meta.articleEdit' },
+      },
     ],
   },
   {

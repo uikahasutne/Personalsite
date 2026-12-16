@@ -11,6 +11,8 @@ const CODE_KEYS = new Map<string, MessageKey>([
   ['TIMEOUT', 'errors.timeout'],
   ['INTERNAL_ERROR', 'errors.internal'],
   ['INVALID_RESPONSE', 'errors.invalidResponse'],
+  ['ARTICLE_NOT_FOUND', 'errors.articleNotFound'],
+  ['SLUG_CONFLICT', 'errors.slugConflict'],
 ])
 
 export type ErrorContext = 'default' | 'login'

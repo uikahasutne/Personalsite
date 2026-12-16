@@ -20,7 +20,7 @@ export class ApiError extends Error {
 }
 
 export interface ApiRequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   token?: string
   /**
@@ -86,6 +86,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
         credentials: 'omit',
+        cache: 'no-store',
         signal: controller.signal,
       })
     } catch (error) {

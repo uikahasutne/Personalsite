@@ -12,6 +12,8 @@ import {
   ElFormItem,
   ElIcon,
   ElInput,
+  ElOption,
+  ElSelect,
   ElTag,
 } from 'element-plus'
 
@@ -46,6 +48,8 @@ for (const plugin of [
   ElFormItem,
   ElIcon,
   ElInput,
+  ElOption,
+  ElSelect,
   ElTag,
 ]) {
   app.use(plugin)

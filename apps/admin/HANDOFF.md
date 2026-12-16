@@ -1,3 +1,71 @@
+# apps/admin 交付报告
+
+## T06A · 最小发布后台（2026-12-16）
+
+### 任务与模型
+- 任务 ID：T06A / `task_f3a0844d40c6`，dispatch `ctx_551dd1df7f9d`；Orca 会话 `orca_session_id:4144146e-2b94-4c5e-8232-a18d087d8fb6`；Coordinator `orca_session_id:9c2fb689-b1d9-4ae6-83b1-333c1f2a66f2`。
+- 可见模型设置：`deepseek-v4-flash`（DeepSeek Harness，root agent `lead`）；`DSH_PROFILE=acp`、`ORCA_APP_VERSION=1.4.310`；未使用子代理/辅助 Worker。
+- 环境：Node 24.13.0、pnpm 12.11.2；使用运行中的 8080（`.local/t04.jar`）、Vite 5174（管理端代理）、Vite 5173（访客端代理）与隔离 MySQL 127.0.0.1:13316/blog_test；未启动、停止或重启任何服务进程。
+- 授权范围：仅改动 `apps/admin/src`、`apps/admin/screenshots`、`apps/admin/HANDOFF.md`；未改依赖、根锁、Git、后端、数据库结构、`apps/web` 或配置文件（改动全部在 `apps/admin`，见 Git 状态）。
+- 约束执行：所有请求 `credentials: 'omit'` 且无 Cookie；JWT 仅存内存，未写入 localStorage/sessionStorage；未打印、记录或截图任何凭据、令牌、账号（截图 `user-chip` 已遮挡）；未改动既有文章（含并发 T05V 数据，见下）。
+
+### 实现摘要
+- **工作台入口与导航**：`AdminLayout` 增加“工作台 / 文章管理”主导航（`aria-current`、当前文章路由高亮、窄屏独立一行、≥44px 目标）；`DashboardView` 增加“文章管理 / 新建草稿”卡片入口。
+- **路由与认证**：`/articles`（列表）、`/articles/new`（新建）、`/articles/:id/edit`（编辑）全部挂在 `requiresAuth` 布局下，继续使用已验证会话与 401 全局过期跳转；无效 id 在编辑页内显示“文章不存在”，不绕过登录守卫。
+- **接口层**：`src/api/http.ts` 补 `PUT` 方法与 `cache: 'no-store'`，保留 15s 超时、无 Cookie、Bearer、401 全局处理；新增 `src/api/articles.ts` 完整实现 CORE 管理接口：`GET /admin/articles`（page/size/q/status 分页）、`GET /admin/articles/{id}`、`POST /admin/articles`（201）、`PUT /admin/articles/{id}`（200），严格校验并映射 `Summary`/`AdminSummary`/`AdminDetail`/分页/错误体（无效响应映射 `INVALID_RESPONSE`）；`utils/errors.ts` 增加 `SLUG_CONFLICT`、`ARTICLE_NOT_FOUND` 映射。
+- **文章列表 `/articles`**：状态/关键词筛选（Enter 与按钮提交、清空重置）、URL 查询同步（`q/status/page`，可刷新/后退恢复）、每页 10 条分页（上一页/页码/下一页、当前页 `aria-current`、页码越界空态与回到第一页）、真实总数、加载/刷新/错误重试/无匹配空态/无文章空态、行内展示状态/摘要/slug/分类/标签/更新时间/发布时间/访问量/编辑按钮/已发布页面链接；请求序号防止旧响应覆盖新筛选。
+- **编辑页 `/articles/new`、`/articles/:id/edit`**：最小 Markdown 普通文本编辑（不引入完整编辑器，归 T07）；完整覆盖 CORE 编辑输入字段 `title/slug/markdown/excerpt/categoryName/tagNames/status`，并严格实现标题 1–150、slug 1–120 且匹配 `^[a-z0-9]+(-[a-z0-9]+)*$`、Markdown ≤500000 且发布时非空、摘要 ≤300（留空由服务端自动生成并在保存后展示自动摘要提示且保持输入为空）、分类 ≤40、标签逗号/中文逗号/换行/顿号分隔去重后 ≤12 个且每个 1–40、状态仅 DRAFT/PUBLISHED；标签实时识别预览。
+- **草稿/发布/撤回/编辑生命周期**：新建保存草稿（201 后 `router.replace` 到编辑地址并保留成功提示）、草稿继续编辑、发布、已发布直接保存修改（保持 `publishedAt`）、撤回为草稿（带确认对话框，取消不发请求）、再发布重新计时；成功后更新状态标签、时间、访问量、公共链接与成功提示；`isDirty` 基线对比驱动未保存提示。
+- **失败与安全交互**：slug 冲突 409 展示 `SLUG_CONFLICT` 错误提示 + 字段错误、保留全部输入并把焦点移到 slug 输入框，修正后可继续保存；校验失败不发送写请求；服务端 400/409 保留输入；网络/超时/5xx 显示带“重试保存”的 `ErrorNotice`，重试使用当前输入重发上一动作并在成功后清除错误；提交期间表单禁用且 `submitLocked` 同步锁定，DOM 连续双击只产生一次 POST/PUT；未保存离开使用 `onBeforeRouteLeave` + Element Plus 确认框（Esc/取消保留输入、确认放弃回列表）并注册 `beforeunload`；401 时清理内存会话并跳转 `/login?reason=expired&redirect=<当前完整路径>`，重新登录后回到原编辑页。
+- **查看已发布页面**：列表行与编辑页操作区为 PUBLISHED 文章生成“查看已发布页面”链接（`target="_blank"` + `rel="noopener noreferrer"`），按 FOUNDATION 本地端口约定由 5174→5173、4174→4173（同源部署保持当前来源）生成 `/articles/:slug`。
+- **文案与主题**：中文为主，`en-US`、`ja-JP` 全量同步新增键并由 `Messages` 类型约束；沿用既有玻璃拟态 token、Element Plus 组件与深浅主题；补充 textarea/select/字数统计/MessageBox 的主题样式，错误文案沿用正常文档流。
+- **可访问性与响应式**：语义标题/导航/表单标签、状态文本不只靠颜色、`role=alert`/`role=status`、成功与错误 `aria-live`、重复按钮带文章标题的 `aria-label`、外部链接新窗口说明、弹窗 `autofocus: false` 避免 Enter 误触放弃、跳过链接可见、键盘 Tab 顺序与 `:focus-visible` 焦点环、触摸目标 ≥40/44px、辅助文字 ≥14px；360/390/768/1024/1440 无横向溢出；深浅主题对比度实测均 ≥5.39。
+- **模拟范围**：仅两处浏览器边界模拟——一次 PUT 网络中断（`route.abort`）验证失败保留输入与重试；一次 PUT 返回 401（`route.fulfill`）验证过期重定向，避免真实登出递增共享管理员 `token_version` 干扰并发 T05V 测试；其余全部走真实 8080/5174/5173 与 MySQL 13316/blog_test。
+
+### 修改文件（全部位于 apps/admin）
+- 修改：`src/api/http.ts`、`src/utils/errors.ts`、`src/router/index.ts`、`src/main.ts`、`src/layouts/AdminLayout.vue`、`src/views/DashboardView.vue`、`src/styles/main.css`、`src/i18n/locales/{zh-CN,en-US,ja-JP}.ts`、`HANDOFF.md`。
+- 新增：`src/api/articles.ts`、`src/utils/public-site.ts`、`src/components/articles/ArticleStatusTag.vue`、`src/views/ArticleListView.vue`、`src/views/ArticleEditView.vue`。
+- 新增截图（15 张，均位于 `apps/admin/screenshots/`，`user-chip` 已遮挡）：
+  - `articles-list-{light,dark}-{360,768,1440}.png`（视口截图）
+  - `articles-editor-{light,dark}-{360,768,1440}.png`（整页截图）
+  - `articles-slug-conflict-light-1440.png`、`articles-unsaved-dialog-light-1440.png`、`articles-withdraw-confirm-light-1440.png`
+- 未修改：依赖、根锁、`pnpm-workspace.yaml`、`apps/admin/package.json`、`vite.config.ts`、`tsconfig.json`、`eslint.config.js`、根/后端/数据库/`apps/web` 文件、Git 提交；未新增自动化测试到仓库（临时自测脚本仅在 `%TEMP%\t06a-selftest\`，不入库）。
+
+### 接口或迁移变化
+- 无后端、数据库、Flyway 或 CORE 契约变更；管理端只消费现有 CORE 管理接口。
+- 前端内部新增：`apiRequest` 支持 `PUT`；`src/api/articles.ts` 导出列表/详情/创建/更新函数与 CORE 类型；`utils/public-site.ts` 生成访客端文章地址；路由名 `articles`、`article-new`、`article-edit`。
+
+### 实际执行命令与结果
+1. `pnpm --filter @blog/admin lint`（根目录）：退出码 0，`eslint . --max-warnings=0` 0 错误 0 警告。
+2. `pnpm --filter @blog/admin typecheck`：退出码 0。
+3. `pnpm --filter @blog/admin build`（受限沙箱内 `apps/admin` 子目录缺低完整性写入标签导致 Vite 临时文件 EPERM，按环境说明提升权限执行）：退出码 0，1651 个模块；`dist/index.html` 1.83 kB；主 CSS 389.43 kB（gzip 53.39 kB）、主 JS 392.61 kB（gzip 139.17 kB）；路由分包正常。
+4. `node C:\Users\lenovo\AppData\Local\Temp\t06a-selftest\verify.cjs`：退出码 0，`SELFTEST_OK passed=328 run=mxpn7x2r682d`；真实 8080/5174/5173 代理与隔离 MySQL 13316；覆盖未登录三路由跳转、登录/工作台入口/导航、400 客户端校验不发写请求、防重复提交（DOM 双击仅 1 次 POST）、创建草稿与完整 payload/响应、自动摘要、AdminSummary/AdminDetail 形状、分页 10/2 页与 URL 状态/后退、状态与关键词交集筛选、草稿公开 404/搜索不可见、重新打开字段一致、保存草稿、发布、公开详情/搜索/真实访客页面渲染、编辑已发布保持 `publishedAt`、409 slug 冲突保留输入与焦点、网络失败保留输入与重试、未保存离开弹窗 Esc/取消/放弃、beforeunload、键盘 Tab 与焦点环、en-US/ja-JP/zh-CN 文案切换、401 过期重定向与登录后回跳、无 Cookie/无本地令牌/登录无 Set-Cookie、console/page error 断言（仅允许预期网络/409/401 错误）。
+5. `node C:\Users\lenovo\AppData\Local\Temp\t06a-selftest\withdraw-and-audit.cjs`：退出码 0，`WITHDRAW_AUDIT_OK passed=43 run=mxpn9a0o4l4g`；真实 UI 创建草稿→发布→撤回确认（取消不发 PUT、仍公开）→确认撤回（PUT DRAFT、publishedAt=null、成功提示、公共链接移除、元信息尚未发布、公开详情 404 `ARTICLE_NOT_FOUND`、公共搜索 0）→再发布（新 `publishedAt` ≥ 旧值、公开恢复 200）→再次撤回为草稿；并完成 390/1024 响应式审计（无溢出、字号/目标尺寸通过）、状态下拉可访问名称、主题菜单真实点击切深/浅色、键盘筛选与列表中草稿可见。
+6. 截图遮挡核验（System.Drawing 像素抽样，`articles-*.png`）：每张均在 `user-chip` 位置检出遮挡色 `#5b4a7a`（1440 宽 820 个采样点、360 宽 280 个；bbox 约为 1440 的 1106–1186×14–52、360 的 198–224×14–52）；未拍摄登录表单或凭据输入，未在截图中显示账号。
+7. 数据清理与基线核验（隔离库 `127.0.0.1:13316/blog_test`）：`t06a-%` 文章、`T06A分类%` 分类、`T06A标签%` 标签清理后残留均为 0；既有 T05V 验收数据（自测期间由并发 Worker 从 6 篇增长到 17 篇）未被本轮 SQL 触碰；`flyway_schema_history` 仅 V1/V2 且 success=1，管理员仍 1 行；本测试未执行真实登出，未改变管理员 `token_version`。
+8. 颜色对比度（WCAG 相对亮度，脚本计算）：浅色主题列表/编辑页新增元素最低 5.39（已发布状态标签；其余 6.19–14.23）；深色最低 7.72（已发布状态标签；其余 8.89–15.49），均 ≥4.5；主按钮浅 7.72/深 9.52。
+
+### 真实与模拟范围、已知限制
+- 真实：后端、数据库、代理、路由守卫、登录/会话、全部文章 CRUD/分页/筛选/发布/撤回/再发布/409/公开页面与搜索均使用运行中的真实服务；无测试桩替代主流程。
+- 模拟（浏览器边界，已标注）：一次 PUT 网络中断（失败重试）；一次 PUT 401 响应（过期跳转，避免真实登出影响并发 T05V 会话）；`beforeunload` 通过派发可取消事件验证 handler，未人工观察浏览器原生离开弹窗；en-US/ja-JP 运行时切换通过加载 Vite 实际提供的 i18n 模块完成（开发期验证，生产资源完整性由类型约束与构建保证）。
+- 未验证/风险：
+  1. 本轮模型无图像输入，未对 15 张截图做人工目视审查；已做 DOM 几何、计算样式、对比度与遮挡像素抽样，建议 Coordinator / T06E 复核截图与真实 Chrome 视觉。
+  2. 401 真实令牌过期/撤销路径由浏览器边界 401 覆盖客户端行为；服务端 401 由 T04 后端测试覆盖，建议 T06E 在并发 Worker 稳定后用真实登出/过期令牌复测“编辑页 401 跳转再登录回跳”。
+  3. 无数据全局空态（“还没有文章”）分支因隔离库存在并发 T05V 数据未在真实库触发；已有筛选无结果空态真实触发并通过；页面代码包含无数据空态。
+  4. 公共文章链接按 FOUNDATION 本地端口约定映射（5174→5173、4174→4173，同源则保持当前来源）；若后续部署为不同域名/子路径/端口，需要在统一配置或部署层对齐（本轮按要求未改配置）。
+  5. 标签输入为逗号/中文逗号/换行/顿号分隔的普通输入；标签名不能包含这些分隔符；完整 Markdown 双栏预览、自动保存、导入导出归 T07。
+  6. 退出登录按钮在编辑页存在未保存更改时不会先弹未保存提示（路由离开与 beforeunload 会提示）；T07 可在布局层统一拦截。
+  7. 列表页大小固定 10（CORE 支持 1–100），未提供每页数量选择器。
+  8. 自测脚本位于系统临时目录，未纳入仓库测试；核心 E2E 由 T06E 交付。
+  9. 并发 T05V 验收数据与数据库内容在自测期间持续变化属其他 Worker 行为，本轮未改动；如需严格基线对比建议在所有 Worker 停止后复测。
+
+### 后续建议
+- T06E 在 5174/5173/8080 全部运行且其他 Worker 停止后，按 PHASE2-CHECKS 执行真实发布/阅读/撤回闭环，并用真实登出或过期令牌复测 401 回跳。
+- T07 在现有编辑页字段与接口层之上替换普通 Markdown textarea 为双栏预览/自动保存/导入导出，保留现有校验、错误保留输入、防重复与未保存保护。
+- Coordinator 审查 diff 后按需在根目录运行 `pnpm lint/typecheck/build` 并决定是否纳入 screenshots。
+
+---
+
 # T02A 交付报告 · apps/admin
 
 ## 任务与模型

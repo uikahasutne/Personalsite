@@ -119,6 +119,9 @@
   top: 0.75rem;
   left: 0.75rem;
   z-index: 2000;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   padding: 0.625rem 1rem;
   border-radius: 0.75rem;
   background-color: var(--accent);
@@ -246,6 +249,90 @@ html.dark {
 
 .el-input__inner::placeholder {
   color: var(--el-text-color-placeholder);
+}
+
+.el-input .el-input__count,
+.el-textarea .el-input__count {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.el-input .el-input__count-inner,
+.el-textarea .el-input__count-inner {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 多行文本与下拉框沿用输入框的玻璃主题样式 */
+.el-textarea__inner {
+  padding: 0.625rem 0.875rem;
+  border: none;
+  border-radius: 0.75rem;
+  background-color: var(--el-input-bg-color);
+  box-shadow: 0 0 0 1px var(--el-border-color) inset;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.65;
+  transition:
+    box-shadow var(--duration) ease,
+    background-color var(--duration) ease;
+}
+
+.el-textarea__inner:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--edge)) inset;
+}
+
+.el-textarea__inner:focus,
+.el-textarea__inner:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent) inset;
+}
+
+.el-textarea__inner::placeholder {
+  color: var(--el-text-color-placeholder);
+}
+
+.el-form-item.is-error .el-textarea__inner {
+  box-shadow: 0 0 0 1px var(--danger) inset;
+}
+
+.el-form-item.is-error .el-textarea__inner:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 55%, transparent) inset;
+}
+
+.el-select__wrapper {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem;
+  border-radius: 0.75rem;
+  background-color: var(--el-input-bg-color);
+  box-shadow: 0 0 0 1px var(--el-border-color) inset;
+  font-size: 1rem;
+  transition:
+    box-shadow var(--duration) ease,
+    background-color var(--duration) ease;
+}
+
+.el-select__wrapper:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--edge)) inset;
+}
+
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent) inset;
+}
+
+.el-select__placeholder {
+  color: var(--muted);
+}
+
+.el-select__placeholder.is-transparent {
+  color: var(--el-text-color-placeholder);
+}
+
+.el-select-dropdown__item.is-selected {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .el-form-item__label {

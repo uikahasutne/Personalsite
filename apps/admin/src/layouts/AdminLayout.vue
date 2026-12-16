@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { SwitchButton, UserFilled } from '@element-plus/icons-vue'
 
 import BrandMark from '@/components/common/BrandMark.vue'
@@ -12,7 +12,13 @@ import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
+
+const isArticlesSection = computed(
+  () =>
+    route.name === 'articles' || route.name === 'article-new' || route.name === 'article-edit',
+)
 
 const mainRef = ref<HTMLElement | null>(null)
 const loggingOut = ref(false)
@@ -53,6 +59,24 @@ onMounted(() => {
             <span class="brand__badge">{{ t('app.shortName') }}</span>
           </span>
         </RouterLink>
+        <nav class="admin-nav" :aria-label="t('layout.nav.label')">
+          <RouterLink
+            :to="{ name: 'dashboard' }"
+            class="admin-nav__link"
+            :class="{ 'is-active': route.name === 'dashboard' }"
+            :aria-current="route.name === 'dashboard' ? 'page' : undefined"
+          >
+            {{ t('layout.nav.dashboard') }}
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'articles' }"
+            class="admin-nav__link"
+            :class="{ 'is-active': isArticlesSection }"
+            :aria-current="isArticlesSection ? 'page' : undefined"
+          >
+            {{ t('layout.nav.articles') }}
+          </RouterLink>
+        </nav>
         <div class="admin-header__actions">
           <ThemeMenu />
           <div
@@ -134,14 +158,69 @@ onMounted(() => {
 
 .admin-header__inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   width: 100%;
   max-width: 78rem;
   margin: 0 auto;
   padding: 0.75rem clamp(1rem, 3vw, 2rem);
   box-sizing: border-box;
+}
+
+.admin-nav {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  order: 3;
+  min-width: 0;
+}
+
+.admin-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color var(--duration) ease,
+    background-color var(--duration) ease;
+}
+
+.admin-nav__link:hover {
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+.admin-nav__link.is-active {
+  background-color: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.admin-nav__link:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 48rem) {
+  .admin-header__inner {
+    flex-wrap: nowrap;
+    gap: 1rem;
+  }
+
+  .admin-nav {
+    flex: 0 1 auto;
+    order: 0;
+    margin-left: 0.5rem;
+  }
 }
 
 .brand {

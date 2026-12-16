@@ -1,0 +1,887 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter, type LocationQuery } from 'vue-router'
+import { EditPen, Loading, Plus, Refresh, Search, View } from '@element-plus/icons-vue'
+
+import {
+  listAdminArticles,
+  type AdminArticlePage,
+  type ArticleStatus,
+} from '@/api/articles'
+import { ApiError } from '@/api/http'
+import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
+import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import { useI18n } from '@/i18n'
+import { useAuthStore } from '@/stores/auth'
+import { publicArticleUrl } from '@/utils/public-site'
+
+type StatusFilter = '' | ArticleStatus
+
+interface AppliedFilters {
+  page: number
+  q: string
+  status: StatusFilter
+}
+
+const PAGE_SIZE = 10
+
+const { t, formatDateTime } = useI18n()
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+
+const headingRef = ref<HTMLElement | null>(null)
+const loading = ref(false)
+const loadedOnce = ref(false)
+const loadError = ref<unknown>(null)
+const pageData = ref<AdminArticlePage | null>(null)
+const page = ref(1)
+const q = ref('')
+const status = ref<StatusFilter>('')
+const filterForm = reactive<{ q: string; status: StatusFilter }>({ q: '', status: '' })
+let requestSeq = 0
+
+const items = computed(() => pageData.value?.items ?? [])
+const total = computed(() => pageData.value?.total ?? 0)
+const pageSize = computed(() => pageData.value?.size ?? PAGE_SIZE)
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
+const pageOutOfRange = computed(
+  () => loadedOnce.value && page.value > 1 && page.value > totalPages.value,
+)
+const hasActiveFilters = computed(() => q.value !== '' || status.value !== '')
+const hasFilterInput = computed(
+  () => filterForm.q.trim() !== '' || filterForm.status !== '' || hasActiveFilters.value,
+)
+
+const pageNumbers = computed<number[]>(() => {
+  const pages = totalPages.value
+  if (pages <= 7) return Array.from({ length: pages }, (_, index) => index + 1)
+  const current = Math.min(page.value, pages)
+  const start = Math.max(1, Math.min(current - 2, pages - 4))
+  const numbers: number[] = []
+  for (let offset = 0; offset < 5; offset += 1) numbers.push(start + offset)
+  return numbers
+})
+
+function parseQuery(raw: LocationQuery): AppliedFilters {
+  const pageRaw = Array.isArray(raw.page) ? raw.page[0] : raw.page
+  const pageValue = typeof pageRaw === 'string' && /^\d+$/.test(pageRaw) ? Number(pageRaw) : 1
+  const safePage = Number.isSafeInteger(pageValue) && pageValue >= 1 ? pageValue : 1
+
+  const qRaw = Array.isArray(raw.q) ? raw.q[0] : raw.q
+  const safeQ = typeof qRaw === 'string' ? qRaw.trim().slice(0, 100) : ''
+
+  const statusRaw = Array.isArray(raw.status) ? raw.status[0] : raw.status
+  const safeStatus: StatusFilter =
+    statusRaw === 'DRAFT' || statusRaw === 'PUBLISHED' ? statusRaw : ''
+
+  return { page: safePage, q: safeQ, status: safeStatus }
+}
+
+function buildQuery(next: AppliedFilters): Record<string, string> {
+  const query: Record<string, string> = {}
+  if (next.q) query.q = next.q
+  if (next.status) query.status = next.status
+  if (next.page > 1) query.page = String(next.page)
+  return query
+}
+
+function normalizeQuery(raw: LocationQuery): string {
+  const pairs: Array<[string, string]> = []
+  for (const key of ['q', 'status', 'page']) {
+    const value = raw[key]
+    const single = Array.isArray(value) ? value[0] : value
+    if (typeof single === 'string' && single !== '') pairs.push([key, single])
+  }
+  return JSON.stringify(pairs)
+}
+
+function applyAppliedState(): void {
+  const parsed = parseQuery(route.query)
+  page.value = parsed.page
+  q.value = parsed.q
+  status.value = parsed.status
+  filterForm.q = parsed.q
+  filterForm.status = parsed.status
+}
+
+async function load(): Promise<void> {
+  const token = auth.token
+  if (!token) return
+  const seq = ++requestSeq
+  loading.value = true
+  loadError.value = null
+  try {
+    const result = await listAdminArticles(
+      {
+        page: page.value,
+        size: PAGE_SIZE,
+        q: q.value || undefined,
+        status: status.value || undefined,
+      },
+      token,
+    )
+    if (seq !== requestSeq) return
+    pageData.value = result
+    loadedOnce.value = true
+  } catch (error) {
+    if (seq !== requestSeq) return
+    if (error instanceof ApiError && error.status === 401) return
+    loadError.value = error
+  } finally {
+    if (seq === requestSeq) loading.value = false
+  }
+}
+
+watch(
+  () => (route.name === 'articles' ? JSON.stringify(buildQuery(parseQuery(route.query))) : null),
+  (key) => {
+    if (key === null) return
+    applyAppliedState()
+    void load()
+  },
+  { immediate: true },
+)
+
+async function navigateTo(next: AppliedFilters): Promise<void> {
+  const query = buildQuery(next)
+  if (normalizeQuery(route.query) === normalizeQuery(query)) {
+    applyAppliedState()
+    await load()
+    return
+  }
+  await router.replace({ name: 'articles', query })
+}
+
+function submitFilters(): void {
+  void navigateTo({ page: 1, q: filterForm.q.trim().slice(0, 100), status: filterForm.status })
+}
+
+function handleKeywordClear(): void {
+  filterForm.q = ''
+  submitFilters()
+}
+
+function resetFilters(): void {
+  filterForm.q = ''
+  filterForm.status = ''
+  void navigateTo({ page: 1, q: '', status: '' })
+}
+
+function changePage(target: number): void {
+  if (loading.value || target < 1 || target > totalPages.value || target === page.value) return
+  window.scrollTo({ top: 0 })
+  void navigateTo({ page: target, q: q.value, status: status.value })
+}
+
+function openEditor(id: string): void {
+  void router.push({ name: 'article-edit', params: { id } })
+}
+
+function openNewArticle(): void {
+  void router.push({ name: 'article-new' })
+}
+
+function handleRetry(): void {
+  void load()
+}
+
+onMounted(() => {
+  void nextTick(() => {
+    headingRef.value?.focus({ preventScroll: true })
+  })
+})
+</script>
+
+<template>
+  <div class="articles-page">
+    <header class="page-head">
+      <div class="page-head__top">
+        <div>
+          <p class="page-eyebrow">{{ t('articles.list.eyebrow') }}</p>
+          <h1 ref="headingRef" class="page-title" tabindex="-1">{{ t('articles.list.title') }}</h1>
+        </div>
+        <el-button type="primary" class="create-button" @click="openNewArticle">
+          <el-icon aria-hidden="true">
+            <Plus />
+          </el-icon>
+          <span>{{ t('articles.list.create') }}</span>
+        </el-button>
+      </div>
+      <p class="page-subtitle">{{ t('articles.list.subtitle') }}</p>
+    </header>
+
+    <el-card class="glass-card filter-card" shadow="never">
+      <form
+        class="filter-form"
+        role="search"
+        :aria-label="t('articles.list.filters.label')"
+        @submit.prevent="submitFilters"
+      >
+        <div class="filter-field filter-field--status">
+          <label class="filter-label" for="article-filter-status">
+            {{ t('articles.list.filters.statusLabel') }}
+          </label>
+          <el-select
+            id="article-filter-status"
+            v-model="filterForm.status"
+            class="filter-control"
+            size="large"
+            :placeholder="t('articles.list.filters.statusAll')"
+            :aria-label="t('articles.list.filters.statusLabel')"
+            @change="submitFilters"
+          >
+            <el-option :label="t('articles.list.filters.statusAll')" value="" />
+            <el-option :label="t('articles.status.draft')" value="DRAFT" />
+            <el-option :label="t('articles.status.published')" value="PUBLISHED" />
+          </el-select>
+        </div>
+        <div class="filter-field filter-field--keyword">
+          <label class="filter-label" for="article-filter-q">
+            {{ t('articles.list.filters.keywordLabel') }}
+          </label>
+          <el-input
+            id="article-filter-q"
+            v-model="filterForm.q"
+            class="filter-control"
+            name="q"
+            size="large"
+            maxlength="100"
+            clearable
+            autocomplete="off"
+            :prefix-icon="Search"
+            :placeholder="t('articles.list.filters.keywordPlaceholder')"
+            @keydown.enter.prevent="submitFilters"
+            @clear="handleKeywordClear"
+          />
+        </div>
+        <div class="filter-actions">
+          <el-button type="primary" native-type="submit" class="filter-action">
+            <el-icon aria-hidden="true">
+              <Search />
+            </el-icon>
+            <span>{{ t('articles.list.filters.search') }}</span>
+          </el-button>
+          <el-button class="filter-action" :disabled="!hasFilterInput" @click="resetFilters">
+            <el-icon aria-hidden="true">
+              <Refresh />
+            </el-icon>
+            <span>{{ t('articles.list.filters.reset') }}</span>
+          </el-button>
+        </div>
+      </form>
+    </el-card>
+
+    <ErrorNotice
+      v-if="loadError"
+      variant="panel"
+      :error="loadError"
+      :title="t('articles.list.error.title')"
+      :description="t('articles.list.error.description')"
+      show-retry
+      :retrying="loading"
+      :retry-label="t('common.retry')"
+      @retry="handleRetry"
+    />
+
+    <div
+      v-else-if="!loadedOnce && loading"
+      class="state-panel glass-surface"
+      role="status"
+      aria-live="polite"
+    >
+      <el-icon class="spin" :size="22" aria-hidden="true">
+        <Loading />
+      </el-icon>
+      <p class="state-title">{{ t('articles.list.loading') }}</p>
+    </div>
+
+    <template v-else-if="pageData">
+      <div class="list-summary">
+        <p class="list-count" role="status" aria-live="polite">
+          {{ t('articles.list.resultSummary', { total }) }}
+        </p>
+        <p v-if="loading" class="list-refreshing" role="status" aria-live="polite">
+          <el-icon class="spin" :size="16" aria-hidden="true">
+            <Loading />
+          </el-icon>
+          <span>{{ t('articles.list.refreshing') }}</span>
+        </p>
+      </div>
+
+      <div v-if="items.length === 0" class="state-panel glass-surface" role="status">
+        <template v-if="pageOutOfRange">
+          <h2 class="state-title">{{ t('articles.list.outOfRange.title') }}</h2>
+          <p class="state-description">{{ t('articles.list.outOfRange.description') }}</p>
+          <el-button type="primary" class="state-action" @click="changePage(1)">
+            {{ t('articles.list.outOfRange.action') }}
+          </el-button>
+        </template>
+        <template v-else-if="hasActiveFilters">
+          <h2 class="state-title">{{ t('articles.list.emptyFiltered.title') }}</h2>
+          <p class="state-description">{{ t('articles.list.emptyFiltered.description') }}</p>
+          <el-button type="primary" class="state-action" @click="resetFilters">
+            {{ t('articles.list.emptyFiltered.action') }}
+          </el-button>
+        </template>
+        <template v-else>
+          <h2 class="state-title">{{ t('articles.list.empty.title') }}</h2>
+          <p class="state-description">{{ t('articles.list.empty.description') }}</p>
+          <el-button type="primary" class="state-action" @click="openNewArticle">
+            <el-icon aria-hidden="true">
+              <Plus />
+            </el-icon>
+            <span>{{ t('articles.list.empty.action') }}</span>
+          </el-button>
+        </template>
+      </div>
+
+      <template v-else>
+        <ul class="article-list" :class="{ 'is-refreshing': loading }" :aria-busy="loading">
+          <li v-for="article in items" :key="article.id" class="article-item glass-surface">
+            <div class="article-item__head">
+              <div class="article-item__title-row">
+                <RouterLink
+                  class="article-item__title"
+                  :to="{ name: 'article-edit', params: { id: article.id } }"
+                >
+                  {{ article.title }}
+                </RouterLink>
+                <ArticleStatusTag :status="article.status" />
+              </div>
+              <p class="article-item__excerpt">{{ article.excerpt || '—' }}</p>
+            </div>
+
+            <dl class="article-item__meta">
+              <div class="meta-cell meta-cell--slug">
+                <dt>{{ t('articles.list.item.slug') }}</dt>
+                <dd class="mono">{{ article.slug }}</dd>
+              </div>
+              <div class="meta-cell">
+                <dt>{{ t('articles.list.item.category') }}</dt>
+                <dd>{{ article.category?.name ?? t('articles.list.item.uncategorized') }}</dd>
+              </div>
+              <div class="meta-cell meta-cell--tags">
+                <dt>{{ t('articles.list.item.tags') }}</dt>
+                <dd>
+                  <ul v-if="article.tags.length > 0" class="tag-list">
+                    <li v-for="tag in article.tags" :key="tag.id">
+                      <el-tag class="term-tag" effect="plain">{{ tag.name }}</el-tag>
+                    </li>
+                  </ul>
+                  <span v-else class="meta-empty">{{ t('articles.list.item.noTags') }}</span>
+                </dd>
+              </div>
+              <div class="meta-cell">
+                <dt>{{ t('articles.list.item.updatedAt') }}</dt>
+                <dd class="numeric">{{ formatDateTime(article.updatedAt) }}</dd>
+              </div>
+              <div class="meta-cell">
+                <dt>{{ t('articles.list.item.publishedAt') }}</dt>
+                <dd class="numeric">
+                  {{
+                    article.publishedAt
+                      ? formatDateTime(article.publishedAt)
+                      : t('articles.list.item.unpublished')
+                  }}
+                </dd>
+              </div>
+              <div class="meta-cell">
+                <dt>{{ t('articles.list.item.viewCount') }}</dt>
+                <dd class="numeric">{{ article.viewCount }}</dd>
+              </div>
+            </dl>
+
+            <div class="article-item__actions">
+              <el-button
+                type="primary"
+                plain
+                class="item-action"
+                :aria-label="t('articles.list.actions.editAria', { title: article.title })"
+                @click="openEditor(article.id)"
+              >
+                <el-icon aria-hidden="true">
+                  <EditPen />
+                </el-icon>
+                <span>{{ t('articles.list.actions.edit') }}</span>
+              </el-button>
+              <a
+                v-if="article.status === 'PUBLISHED'"
+                class="public-link item-action"
+                :href="publicArticleUrl(article.slug)"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="t('articles.list.actions.viewPublicAria', { title: article.title })"
+              >
+                <el-icon aria-hidden="true">
+                  <View />
+                </el-icon>
+                <span>{{ t('articles.list.actions.viewPublic') }}</span>
+              </a>
+            </div>
+          </li>
+        </ul>
+
+        <nav
+          v-if="total > 0 && !pageOutOfRange"
+          class="pagination"
+          :aria-label="t('articles.list.pagination.label')"
+        >
+          <div class="pagination__pager">
+            <el-button
+              class="page-button"
+              :disabled="loading || page <= 1"
+              @click="changePage(page - 1)"
+            >
+              {{ t('articles.list.pagination.previous') }}
+            </el-button>
+            <el-button
+              v-for="number in pageNumbers"
+              :key="number"
+              class="page-button page-number"
+              :class="{ 'is-current': number === page }"
+              :aria-current="number === page ? 'page' : undefined"
+              :aria-label="t('articles.list.pagination.pageInfo', { page: number, pages: totalPages })"
+              :disabled="loading"
+              @click="changePage(number)"
+            >
+              {{ number }}
+            </el-button>
+            <el-button
+              class="page-button"
+              :disabled="loading || page >= totalPages"
+              @click="changePage(page + 1)"
+            >
+              {{ t('articles.list.pagination.next') }}
+            </el-button>
+          </div>
+          <p class="pagination__info">
+            {{ t('articles.list.pagination.pageInfo', { page, pages: totalPages }) }}
+          </p>
+        </nav>
+      </template>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.articles-page {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+}
+
+.page-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.page-head__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.page-eyebrow {
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.page-title {
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  letter-spacing: 0.01em;
+}
+
+.page-title:focus {
+  outline: none;
+}
+
+.page-subtitle {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.create-button,
+.filter-action,
+.state-action,
+.page-button {
+  min-height: 2.75rem;
+  border-radius: 999px;
+}
+
+.create-button :deep(.el-icon),
+.filter-action :deep(.el-icon),
+.state-action :deep(.el-icon),
+.item-action :deep(.el-icon),
+.public-link :deep(.el-icon) {
+  margin-right: 0.35rem;
+}
+
+.filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.875rem 1rem;
+}
+
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.filter-field--status {
+  flex: 0 1 12rem;
+}
+
+.filter-field--keyword {
+  flex: 1 1 16rem;
+}
+
+.filter-label {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.filter-control {
+  width: 100%;
+}
+
+.filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filter-actions :deep(.el-button) {
+  margin-left: 0;
+}
+
+.list-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-height: 1.75rem;
+}
+
+.list-count,
+.list-refreshing {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.list-refreshing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  padding: clamp(1.75rem, 5vw, 3rem) clamp(1.25rem, 4vw, 2rem);
+  text-align: center;
+}
+
+.state-title {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.state-description {
+  max-width: 34rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.state-action {
+  margin-top: 0.5rem;
+}
+
+.article-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transition: opacity var(--duration) ease;
+}
+
+.article-list.is-refreshing {
+  opacity: 0.65;
+}
+
+.article-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  transition: border-color var(--duration) ease;
+}
+
+.article-item:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--edge));
+}
+
+.article-item__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.article-item__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+
+.article-item__title {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-family: var(--title);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.article-item__title:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.article-item__excerpt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.article-item__meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed color-mix(in srgb, var(--edge) 72%, transparent);
+}
+
+@media (min-width: 48rem) {
+  .article-item__meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .meta-cell--slug,
+  .meta-cell--tags {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 64rem) {
+  .article-item__meta {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  }
+
+  .meta-cell--slug,
+  .meta-cell--tags {
+    grid-column: auto;
+  }
+}
+
+.meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.meta-cell dt {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.meta-cell dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+.numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-empty {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.term-tag {
+  --el-tag-bg-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  --el-tag-border-color: color-mix(in srgb, var(--edge) 85%, transparent);
+  --el-tag-text-color: var(--ink);
+  height: auto;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+
+.article-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.item-action {
+  min-height: 2.75rem;
+  margin-left: 0;
+  padding: 0 1rem;
+  border-radius: 999px;
+}
+
+.public-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--edge));
+  background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition:
+    background-color var(--duration) ease,
+    border-color var(--duration) ease,
+    color var(--duration) ease;
+}
+
+.public-link:hover {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.public-link:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.pagination__pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pagination__pager :deep(.el-button) {
+  margin-left: 0;
+}
+
+.page-number {
+  min-width: 2.75rem;
+  padding: 0 0.5rem;
+}
+
+.page-number.is-current {
+  --el-button-text-color: var(--on-accent);
+  --el-button-bg-color: var(--accent);
+  --el-button-border-color: var(--accent);
+  --el-button-hover-text-color: var(--on-accent);
+  --el-button-hover-bg-color: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  --el-button-hover-border-color: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  font-weight: 600;
+}
+
+.pagination__info {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.spin {
+  animation: articles-spin 1s linear infinite;
+}
+
+@keyframes articles-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}
+
+:global(:root[data-motion='off']) .spin {
+  animation: none;
+}
+
+@media (max-width: 47.99rem) {
+  .filter-field--status,
+  .filter-field--keyword {
+    flex: 1 1 100%;
+  }
+
+  .filter-actions {
+    width: 100%;
+  }
+
+  .filter-actions :deep(.el-button) {
+    flex: 1 1 auto;
+  }
+
+  .article-item__actions :deep(.el-button),
+  .article-item__actions .public-link {
+    flex: 1 1 auto;
+  }
+}
+</style>

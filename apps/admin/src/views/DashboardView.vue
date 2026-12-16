@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleCheck, Refresh } from '@element-plus/icons-vue'
+import { useRouter } from 'vue-router'
+import { CircleCheck, Document, Plus, Refresh } from '@element-plus/icons-vue'
 
 import { ApiError } from '@/api/http'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
@@ -9,9 +10,18 @@ import { useAuthStore } from '@/stores/auth'
 
 const { t, formatDateTime, formatTime } = useI18n()
 const auth = useAuthStore()
+const router = useRouter()
 
 const verifying = ref(false)
 const verifyFeedback = ref<string | null>(null)
+
+function openArticles(): void {
+  void router.push({ name: 'articles' })
+}
+
+function openNewArticle(): void {
+  void router.push({ name: 'article-new' })
+}
 
 const roleLabel = computed(() => {
   if (auth.role === 'ADMIN') return t('dashboard.account.roleAdmin')
@@ -127,6 +137,25 @@ async function verifyIdentity(): Promise<void> {
       </el-card>
 
       <aside class="workbench-side">
+        <el-card class="glass-card articles-card" shadow="never">
+          <h2 class="card-title">{{ t('dashboard.articles.title') }}</h2>
+          <p class="card-subtitle">{{ t('dashboard.articles.description') }}</p>
+          <div class="articles-actions">
+            <el-button type="primary" class="articles-action" @click="openArticles">
+              <el-icon aria-hidden="true">
+                <Document />
+              </el-icon>
+              <span>{{ t('dashboard.articles.manage') }}</span>
+            </el-button>
+            <el-button class="articles-action" @click="openNewArticle">
+              <el-icon aria-hidden="true">
+                <Plus />
+              </el-icon>
+              <span>{{ t('dashboard.articles.create') }}</span>
+            </el-button>
+          </div>
+        </el-card>
+
         <el-card class="glass-card" shadow="never">
           <h2 class="card-title">{{ t('dashboard.session.title') }}</h2>
           <p class="card-subtitle">{{ t('dashboard.session.description') }}</p>
@@ -329,6 +358,22 @@ async function verifyIdentity(): Promise<void> {
   color: var(--muted);
   font-size: 0.875rem;
   line-height: 1.5;
+}
+
+.articles-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-top: 1rem;
+}
+
+.articles-action {
+  min-height: 2.75rem;
+  border-radius: 999px;
+}
+
+.articles-action :deep(.el-icon) {
+  margin-right: 0.35rem;
 }
 
 .session-points {
