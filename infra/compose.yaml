@@ -1,0 +1,38 @@
+# 本地开发用 MySQL 8.0.41（固定小版本），遵循 docs/FOUNDATION.md 与 ADR-006。
+# 仅绑定 127.0.0.1，默认 13306，避开现有 MySQL80(3306) 与隔离测试实例(13316)。
+# 用法：docker compose --env-file .env -f infra/compose.yaml up -d
+# 详细变量、启动恢复与备份说明见 infra/README.md。
+name: personalsite
+
+services:
+  mysql:
+    image: mysql:8.0.41
+    container_name: personalsite-mysql
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:${DB_PORT:-13306}:3306"
+    environment:
+      TZ: UTC
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD is required in .env}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE:?MYSQL_DATABASE is required in .env}"
+      MYSQL_USER: "${DB_USER:?DB_USER is required in .env}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is required in .env}"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" -D "$$MYSQL_DATABASE" -e "SELECT 1" >/dev/null 2>&1'
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  mysql_data:
+    name: personalsite-mysql-data
