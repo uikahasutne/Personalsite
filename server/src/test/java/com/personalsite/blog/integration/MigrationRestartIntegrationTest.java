@@ -1,0 +1,173 @@
+package com.personalsite.blog.integration;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.personalsite.blog.BlogServerApplication;
+import com.personalsite.blog.support.LocalTestEnvironment;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Boots the application twice against the same isolated database to prove that Flyway does
+ * not reapply V1 and the environment bootstrap is idempotent across restarts. The second boot
+ * disables documentation endpoints to prove OpenAPI is local-profile only.
+ */
+class MigrationRestartIntegrationTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(5))
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build();
+
+    @Test
+    void restartsAgainstSameDatabaseWithoutReapplyingMigrationOrRecreatingAdmin() throws Exception {
+        Map<String, String> env = LocalTestEnvironment.load();
+
+        try (ConfigurableApplicationContext first = start(env, true)) {
+            int port = port(first);
+            JdbcTemplate jdbc = first.getBean(JdbcTemplate.class);
+            assertDatabaseState(jdbc);
+            assertHealth(port);
+            String token = loginAndReadUsername(port, env);
+            assertMe(port, token, env);
+            assertDocs(port, true);
+        }
+
+        try (ConfigurableApplicationContext second = start(env, false)) {
+            int port = port(second);
+            JdbcTemplate jdbc = second.getBean(JdbcTemplate.class);
+            assertDatabaseState(jdbc);
+            assertHealth(port);
+            String token = loginAndReadUsername(port, env);
+            assertMe(port, token, env);
+            assertDocs(port, false);
+        }
+    }
+
+    private ConfigurableApplicationContext start(Map<String, String> env, boolean openapiEnabled) {
+        List<String> args = new ArrayList<>(List.of(
+                "--server.port=0",
+                "--app.auth.rate-limit.max-attempts=1000"));
+        if (!openapiEnabled) {
+            args.add("--app.openapi.enabled=false");
+            args.add("--springdoc.api-docs.enabled=false");
+            args.add("--springdoc.swagger-ui.enabled=false");
+            args.add("--knife4j.enable=false");
+        }
+        Map<String, Object> properties = new java.util.LinkedHashMap<>(env);
+        return new SpringApplicationBuilder(BlogServerApplication.class)
+                .web(WebApplicationType.SERVLET)
+                .initializers(context -> context.getEnvironment().getPropertySources()
+                        .addFirst(new MapPropertySource("localTestEnvironment", properties)))
+                .run(args.toArray(String[]::new));
+    }
+
+    private static int port(ConfigurableApplicationContext context) {
+        return ((ServletWebServerApplicationContext) context).getWebServer().getPort();
+    }
+
+    private static void assertDatabaseState(JdbcTemplate jdbc) {
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM admin_user"), "exactly one admin user");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success = 1"),
+                "V1 migration recorded exactly once");
+        assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0"),
+                "no failed migrations");
+        assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '2'"),
+                "V2 is owned by T04 and must not exist yet");
+    }
+
+    private static int count(JdbcTemplate jdbc, String sql) {
+        Integer value = jdbc.queryForObject(sql, Integer.class);
+        return value == null ? 0 : value;
+    }
+
+    private static void assertHealth(int port) throws Exception {
+        HttpResponse<String> response = send(HttpRequest.newBuilder(uri(port, "/api/v1/health")).GET().build(), port);
+        assertEquals(200, response.statusCode(), "health status");
+        JsonNode body = JSON.readTree(response.body());
+        assertEquals("UP", body.path("status").asText(), "health status field");
+        String requestId = response.headers().firstValue("X-Request-Id").orElse(null);
+        assertNotNull(requestId, "X-Request-Id header");
+        assertFalse(requestId.isBlank(), "X-Request-Id non-blank");
+        assertTrue(requestId.equals(body.path("requestId").asText()) || !body.has("requestId"),
+                "health response has no mismatched requestId");
+    }
+
+    private static String loginAndReadUsername(int port, Map<String, String> env) throws Exception {
+        String payload = JSON.writeValueAsString(Map.of(
+                "username", env.get("ADMIN_USERNAME"),
+                "password", env.get("ADMIN_PASSWORD")));
+        HttpRequest request = HttpRequest.newBuilder(uri(port, "/api/v1/admin/auth/login"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build();
+        HttpResponse<String> response = send(request, port);
+        assertEquals(200, response.statusCode(), "login status");
+        JsonNode body = JSON.readTree(response.body());
+        assertEquals(3, body.size(), "login field count");
+        String token = body.path("accessToken").asText();
+        assertFalse(token.isBlank(), "login token present");
+        assertEquals(env.get("ADMIN_USERNAME"), body.path("username").asText(), "login username");
+        return token;
+    }
+
+    private static void assertMe(int port, String token, Map<String, String> env) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(uri(port, "/api/v1/admin/auth/me"))
+                .header("Authorization", "Bearer " + token)
+                .GET()
+                .build();
+        HttpResponse<String> response = send(request, port);
+        assertEquals(200, response.statusCode(), "me status");
+        JsonNode body = JSON.readTree(response.body());
+        assertEquals(env.get("ADMIN_USERNAME"), body.path("username").asText(), "me username");
+        assertEquals("ADMIN", body.path("role").asText(), "me role");
+    }
+
+    private static void assertDocs(int port, boolean expectedEnabled) throws Exception {
+        HttpResponse<String> apiDocs = send(
+                HttpRequest.newBuilder(uri(port, "/v3/api-docs")).GET().build(), port);
+        HttpResponse<String> docHtml = send(
+                HttpRequest.newBuilder(uri(port, "/doc.html")).GET().build(), port);
+        if (expectedEnabled) {
+            assertEquals(200, apiDocs.statusCode(), "api-docs enabled in local profile");
+            JsonNode body = JSON.readTree(apiDocs.body());
+            assertTrue(body.path("paths").has("/api/v1/health"), "health documented");
+            assertTrue(body.path("components").path("securitySchemes").has("bearerAuth"), "bearer scheme documented");
+            assertEquals(200, docHtml.statusCode(), "knife4j doc.html enabled in local profile");
+        } else {
+            assertEquals(404, apiDocs.statusCode(), "api-docs disabled when not local");
+            assertEquals("NOT_FOUND", JSON.readTree(apiDocs.body()).path("code").asText(), "unified 404 code");
+            assertEquals(404, docHtml.statusCode(), "doc.html disabled when not local");
+        }
+    }
+
+    private static HttpResponse<String> send(HttpRequest request, int port) throws Exception {
+        assertEquals("127.0.0.1", request.uri().getHost(), "requests stay on loopback");
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    }
+
+    private static URI uri(int port, String path) {
+        return URI.create("http://127.0.0.1:" + port + path);
+    }
+}
