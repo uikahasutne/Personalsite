@@ -1,0 +1,71 @@
+T07A | Real read-only API probes, browser-level fixtures for writes. See T07I and T07U for live writes.
+PASS live GET /admin/settings reachable (read-only probe)
+PASS live GET /admin/media reachable (read-only probe)
+PASS live GET /settings public endpoint reachable (read-only probe)
+PASS protected route /media redirects to login
+PASS protected route /settings redirects to login
+PASS dashboard shows media and settings nav links
+PASS dashboard exposes media and settings entries
+PASS media page shows public-link upload notice
+PASS media page has no temporary stub alert
+PASS media upload shows selected file preview
+PASS upload failure shows error alert with retry button
+PASS upload retry succeeds (201) with contract fields
+PASS media filter shows only own uploaded image
+PASS media card shows dimensions, size and url
+PASS media card thumbnail loads from media url
+PASS public media URL resolves (200) through contract stub
+PASS copy media link shows feedback
+PASS clipboard contains uploaded media url
+PASS delete opens confirmation dialog with in-use hint
+PASS cancel delete keeps item
+PASS delete returns 204 and removes item
+PASS second upload succeeds (201)
+PASS media list 404 shows real error notice with retry and no stub alert
+PASS media list retry recovers after 404
+PASS settings page has no temporary stub alert
+PASS settings loaded with revision badge
+PASS settings covers all BACKOFFICE sections
+PASS settings exposes all 14 background slots
+PASS media picker dialog opens via keyboard and lists media
+PASS media picker selects media contract url for logo and previews it
+PASS client validation blocks empty name and shows summary
+PASS empty name shows inline error
+PASS home remove button is disabled
+PASS navigation item added
+PASS navigation reorder works
+PASS home module added
+PASS invalid social url shows inline error
+PASS save blocked by invalid social url
+PASS social link add/remove works
+PASS settings save returns 200 with revision 1
+PASS saved payload persisted all edited fields
+PASS revision badge updates after save
+PASS dirty navigation guard blocks leaving
+PASS keep editing stays on settings and preserves input
+PASS discard unsaved changes restores baseline
+PASS stale revision gets 409 conflict dialog with latest server summary
+PASS conflict recovery: using server version updates form
+PASS conflict recovery: local overwrite saves with latest revision
+PASS export downloads same-structure JSON
+PASS copy JSON writes parseable settings JSON
+PASS import preview rejects malformed JSON
+PASS import preview reports validation and unknown field errors without confirming
+PASS import preview verifies media existence against media list API
+PASS import preview passes valid JSON and shows summary
+PASS import confirms with current revision and saves
+PASS dirty guard confirm leaves page
+PASS discarded changes were not saved
+PASS dark theme toggles
+PASS settings 768 no horizontal overflow
+PASS settings 360 no horizontal overflow
+PASS settings 404 shows real load error notice and no stub fallback
+PASS settings retry recovers after 404
+PASS media 768 no horizontal overflow
+PASS media 360 no horizontal overflow
+PASS 409 MEDIA_IN_USE shows reference error and keeps item
+PASS clearing logo saved (revision 6)
+PASS second media deleted (204) after reference cleared
+PASS en-US resources render settings and media pages
+PASS ja-JP resources render settings and media pages
+PASS no unexpected browser console errors during main flow

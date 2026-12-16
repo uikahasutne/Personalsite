@@ -32,3 +32,4 @@ T07U node .local/t07-media-review/ui/verify.cjs 69/69 通过，4188 代理 V3 18
 移除设置与媒体桩后 node .local/t07i/verify.cjs 130/130 通过，恢复 revision 11。新增 /taxonomy 的受保护路由、导航、三语标题。T07CA 修复 405 后本地隐藏草稿问题，自报 25 项含边界模拟。确认 apps/admin/src 已无 stub、DEMO_SEEDS。管理端 lint、typecheck、build 成功，保留大分块警告。
 2026-12-16 T07 最终验收通过。旧 Vite 缓存导致 /taxonomy 404，重启管理端后 node .local/t07ca/live.cjs 69/69，无桩、零本轮残留，目视复核 14 张截图。node .local/t07i/verify.cjs 首次重试出现 401，独立执行 130/130，恢复 revision 14。node .local/t07i/images.cjs 成功，草稿 1522 已撤回，媒体 446 清除，revision 16。T07A 临时模拟脚本曾用真实请求取模拟 URL 返回 404，最终按真实媒体加载与删除验收。pnpm lint、typecheck、build、Markdown 59 测试通过，图表分块警告保留。mvn -f server/pom.xml verify 修正初始值测试后 139 通过，2 Windows 符号链接权限跳过，零失败。
 2026-12-16 第四阶段启动，四个 worker-start 退出 0，Claude Code deepseek-v4.1-flash-1214 high。
+T07A 最终复核 70/70 通过，已归档 14 张脱敏截图与检查名称。真实只读探针覆盖管理设置、媒体和公开设置，写入使用浏览器契约桩。真实配置保存另见 T07I，真实媒体上传与删除另见 T07U 和图片专项。
