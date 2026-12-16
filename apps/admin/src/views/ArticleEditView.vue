@@ -335,7 +335,7 @@ async function initialize(): Promise<void> {
 }
 
 watch(
-  () => [route.name, route.params.id] as const,
+  [() => route.name, () => route.params.id],
   () => {
     if (skipNextRouteInit) {
       skipNextRouteInit = false
@@ -492,8 +492,9 @@ onBeforeRouteUpdate(async (to, from) => {
 
 onBeforeRouteLeave(async (to) => {
   const postCreateReplace = skipNextRouteInit && to.name === 'article-edit'
+  if (postCreateReplace) return true
   const authRedirect = to.name === 'login' || !auth.hasSession || auth.isExpired()
-  if (isSubmitting() && !postCreateReplace && !authRedirect) {
+  if (isSubmitting() && !authRedirect) {
     ElMessage.warning(t('articles.editor.busyNavigation'))
     return false
   }

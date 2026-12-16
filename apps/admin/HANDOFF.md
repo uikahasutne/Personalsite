@@ -64,6 +64,25 @@
 - T07 在现有编辑页字段与接口层之上替换普通 Markdown textarea 为双栏预览/自动保存/导入导出，保留现有校验、错误保留输入、防重复与未保存保护。
 - Coordinator 审查 diff 后按需在根目录运行 `pnpm lint/typecheck/build` 并决定是否纳入 screenshots。
 
+### 返修记录 · 同路由切换与查询参数保护（2026-12-16）
+- 任务 ID：`task_621fba35b239`，dispatch `ctx_bb14215d6e15`；Orca 会话与协调者同上；可见模型 `deepseek-v4-flash`（`DSH_PROFILE=acp`、`ORCA_APP_VERSION=1.4.310`），未使用子代理。
+- 审查问题：`ArticleEditView` 仅在 `onBeforeRouteLeave` 处理未保存离开，同名 `article-edit` 的不同 id 之间会复用组件；缺少 `onBeforeRouteUpdate` 时浏览器前进/后退或直接切换 id 会由 `initialize()` 重置表单丢失编辑。自测同时发现原 `watch(() => [route.name, route.params.id])` 每次返回新数组，仅查询参数变化也会触发 `initialize()`，导致已修改输入被重置。
+- 修复内容（仅 `apps/admin/src/views/ArticleEditView.vue`、三语 locale、`HANDOFF.md`）：
+  1. 新增 `onBeforeRouteUpdate`：仅当 `to.name === 'article-edit' && from.name === 'article-edit'` 且 `String(to.params.id) !== String(from.params.id)` 时处理；仅查询/哈希变化立即放行，不提示不重置；`isSubmitting()`（`submitLocked || submitting !== null`）时用 `ElMessage.warning(t('articles.editor.busyNavigation'))` 提示并取消切换；否则沿用 `isDirty` → 会话失效放行 → `confirmDiscardChanges()`；取消时 URL 与输入保持，确认后由 route watcher 加载新 id。
+  2. `watch` 改为对比基本值数组 `watch([() => route.name, () => route.params.id], ...)`，查询参数变化不再触发初始化，查询变化时保留未保存输入。
+  3. `onBeforeRouteLeave` 在提交期间取消普通离开并给出相同提示；但 `skipNextRouteInit && to.name === 'article-edit'`（创建后 `router.replace`）直接放行，`to.name === 'login' || !auth.hasSession || auth.isExpired()`（过期/退出回登录）放行，不改变既有未保存确认与 `beforeunload` 逻辑。
+  4. 三语新增 `articles.editor.busyNavigation`，类型约束通过。
+- 实际执行命令与结果：
+  1. `node C:\Users\lenovo\AppData\Local\Temp\t06a-selftest\route-guard.cjs`：退出码 0，`ROUTE_GUARD_OK passed=37 run=mxpnewib5nwd`。通过真实 5174/8080 创建两篇自有测试草稿 A/B，经真实列表 UI 打开 A，并用开发期加载的应用 router 模块地址（`/src/router/index.ts?t=...`，可控外部边界）与浏览器 history 验证：A 有未保存修改时切换到 B 弹出确认、取消保持 A URL/输入、确认后加载 B 全部字段；浏览器后退/前进各有未保存确认，取消保持当前文章与输入，确认后加载目标文章；仅追加 `?probe=1` 查询参数不弹窗且保留脏输入；PUT 延迟 700ms 提交中尝试切到 A 与离开到 `/articles` 均被拦截并显示“正在提交当前文章”，URL/输入不变且 PUT 仍成功保存 B；随后从干净编辑页新建 C，POST 延迟 350ms 后创建成功 `router.replace` 到 `/articles/{C}/edit` 未被拦截、无忙碌警告、仅 1 次 POST 且保留成功提示；干净状态可正常切换到 B。
+  2. `node C:\Users\lenovo\AppData\Local\Temp\t06a-selftest\verify.cjs`：退出码 0，`SELFTEST_OK passed=328 run=mxpnf70ou3ht`（完整回归，确认创建后 replace、401 过期回登录与回跳、发布/编辑、slug 冲突、失败重试、未保存离开、i18n、深浅主题、360/768/1440 响应式与对比度均未受守卫改动影响）。
+  3. `pnpm --filter @blog/admin lint`：退出码 0；`pnpm --filter @blog/admin typecheck`：退出码 0；`pnpm --filter @blog/admin build`（按环境说明提升权限执行）：退出码 0，1651 模块，`ArticleEditView` 分包 37.25 kB（gzip 11.97 kB）、主 JS 393.48 kB（gzip 139.49 kB）、主 CSS 389.43 kB（gzip 53.39 kB）。
+  4. 数据清理：两轮自测创建的 `t06a-%` 文章、`T06A分类%`、`T06A标签%` 清理后残留均为 0；并发 T05V 既有数据（当前 26 篇）未被本轮触碰；未执行真实登出，未改管理员 `token_version`；已提交的 15 张脱敏截图保持仓库原有版本未改动（本轮全量回归重拍后已恢复为已提交版本，原遮挡核验仍适用）。
+- 风险与未验证项：
+  1. 同名路由切换通过开发期应用 router 模块与浏览器 history 驱动验证，生产构建同样经过 Vue Router `beforeRouteUpdate`/`beforeRouteLeave` 守卫，建议 T06E 在多草稿页面用真实 UI/浏览器前进后退复核。
+  2. 提交中切换/离开采用提示并取消导航，未修改退出按钮与原生离开弹窗行为；确认框 `autofocus: false` 保持原样。
+  3. 仅查询参数变化在现有 UI 无入口，使用可控 router.push 边界验证；如后续从页面链接附加查询参数，行为已覆盖。
+  4. 本轮模型无图像输入，重新生成的截图未人工目视；建议按 HANDOFF 上轮说明复核。
+
 ---
 
 # T02A 交付报告 · apps/admin

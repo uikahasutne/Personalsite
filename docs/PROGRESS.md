@@ -15,3 +15,4 @@ T05 共享 MarkdownReader 与插画接入。pnpm install --frozen-lockfile、pnp
 2026-12-16 Computer Use 独立 Chrome 验证首页进入文章、真实空库、雾港%_ 搜索零匹配、后退清除筛选。分类标签归档连续操作时会话中断，待补。T05V 初次截图复核 390/768/1440，发现列表标记和进度条可见性问题。T06A 审查发现同路由参数切换风险。两项均已发原 Worker 复核。
 2026-12-16 T05V 首轮 node .local/t05v/verify.cjs 75 项通过。核对 572、573、574 为 DRAFT，报告包含撤回后公开详情和计数 404。代码复制按 Windows 换行归一后逐字符通过。复核实图与 review-before.log，桌面 50% 进度条在页头下方被挡，平板 ul 和 ol 计算样式为 none，仍需追踪可见性修订。
 2026-12-16 T06A 自报 328 + 43 检查，含边界模拟 PUT 断连和 401。Coordinator 审查工作台、编辑页、列表、请求客户端及守卫，目视复核手机编辑和桌面管理列表。T05V review-after 复核 768 无序/有序标记及 1440 阅读条位于页头上方，截图已归档。集成运行 pnpm lint、pnpm typecheck、pnpm build 和 node scripts/check-core-readiness.mjs 全部退出 0，图表大分块警告仍有。
+T05V 最终复核 80/80 通过，新增实际绘制层级与填充宽度、列表样式检查，数据库复核 632–634 均为草稿。T06A 返修复现 query 导致输入重置，改为多源监听，Worker 报告 37 项守卫与 328 项回归通过。
