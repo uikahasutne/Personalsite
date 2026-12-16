@@ -25,3 +25,4 @@ T00–T03 通过。T02W、T02A 返修与 T02E 真实浏览器复验通过。T01I
 T04 server · T05W apps/web · T05R packages/markdown · T05I packages/art，四名 dsh Worker 独立写入。T06 依赖上述任务审查和集成。
 T06 拆分为 T06A（T04、T05 集成通过后，由后台 Worker 开发 apps/admin）与 T06E（T06A 通过后，由测试 Worker 进行真实发布、阅读、撤回）。任务包已就绪，均未派发。按 PHASE2-CHECKS 执行，不使用初始 404 作草稿隔离证据。
 2026-12-16 T04 与 T05 子任务已审查合入。T06A ctx_551dd1df7f9d 执行中；T06E 待后台交付及审查。完整阅读与发布流程仍受 T06E 验收约束。
+T05V 阅读专项 ctx_9c4bca9197d3 与 T06A 并行，范围见 jobs/T05V.md。T06E 需等两项合入后在稳定代码与数据上执行。
