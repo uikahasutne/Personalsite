@@ -8,14 +8,16 @@ import {
   type CountedTerm,
   type Summary,
 } from '@/api/articles';
+import { MOMENT_MAX_IMAGES, listMoments, type Moment } from '@/api/content';
 import AppIcon from '@/components/AppIcon.vue';
 import ArticleCard from '@/components/ArticleCard.vue';
 import HealthPanel from '@/components/HealthPanel.vue';
 import StatePanel from '@/components/StatePanel.vue';
-import { useI18n } from '@/i18n';
+import { useI18n, type MessageKey } from '@/i18n';
 import { monthLabel } from '@/lib/articles';
+import { formatProfileDate, safeMediaUrl } from '@/lib/content';
 import { describeApiError } from '@/lib/errors';
-import { resolveVisibleModules } from '@/lib/navigation';
+import { resolveVisibleModules, type ImplementedModule } from '@/lib/navigation';
 import { resolvePageBackground, type SiteSettings } from '@/lib/settings';
 import { useSettingsStore } from '@/stores/settings';
 
@@ -35,11 +37,68 @@ interface TaxonomyBlock {
   panels: TaxonomyPanel[];
 }
 
-type HomeBlock = LatestBlock | TaxonomyBlock;
+interface MomentsBlock {
+  key: 'moments';
+  kind: 'moments';
+  anchor: 'moments';
+}
+
+interface CollectionsBlock {
+  key: 'collections';
+  kind: 'collections';
+  anchor: 'collections';
+}
+
+type HomeBlock = LatestBlock | TaxonomyBlock | MomentsBlock | CollectionsBlock;
+
+interface CollectionEntry {
+  key: 'music' | 'games' | 'albums' | 'projects';
+  routeName: 'music' | 'games' | 'albums' | 'projects';
+  icon: 'music' | 'gamepad' | 'image' | 'rocket';
+  titleKey: MessageKey;
+  descriptionKey: MessageKey;
+  tone: string;
+}
 
 const LATEST_SIZE = 5;
+const HOME_MOMENTS_SIZE = 5;
 const HOME_CATEGORY_LIMIT = 5;
 const HOME_ARCHIVE_LIMIT = 4;
+
+const COLLECTION_ENTRIES: readonly CollectionEntry[] = [
+  {
+    key: 'music',
+    routeName: 'music',
+    icon: 'music',
+    titleKey: 'home.collections.music.title',
+    descriptionKey: 'home.collections.music.description',
+    tone: 'music',
+  },
+  {
+    key: 'games',
+    routeName: 'games',
+    icon: 'gamepad',
+    titleKey: 'home.collections.games.title',
+    descriptionKey: 'home.collections.games.description',
+    tone: 'games',
+  },
+  {
+    key: 'albums',
+    routeName: 'albums',
+    icon: 'image',
+    titleKey: 'home.collections.albums.title',
+    descriptionKey: 'home.collections.albums.description',
+    tone: 'albums',
+  },
+  {
+    key: 'projects',
+    routeName: 'projects',
+    icon: 'rocket',
+    titleKey: 'home.collections.projects.title',
+    descriptionKey: 'home.collections.projects.description',
+    tone: 'projects',
+  },
+];
 
 const { t, locale } = useI18n();
 const settingsStore = useSettingsStore();
@@ -88,18 +147,38 @@ const blocks = computed<HomeBlock[]>(() => {
   }
 
   for (const module of visibleModules.value) {
-    if (module === 'latest') {
-      flushTaxonomy();
-      result.push({ key: 'latest', kind: 'latest', anchor: 'latest' });
-    } else {
+    if (module === 'categories' || module === 'archives') {
       pending.push(module);
+      continue;
+    }
+    flushTaxonomy();
+    if (module === 'latest') {
+      result.push({ key: 'latest', kind: 'latest', anchor: 'latest' });
+    } else if (module === 'moments') {
+      result.push({ key: 'moments', kind: 'moments', anchor: 'moments' });
+    } else if (module === 'collections') {
+      result.push({ key: 'collections', kind: 'collections', anchor: 'collections' });
     }
   }
   flushTaxonomy();
   return result;
 });
 
+// Collection entries follow the navigation configuration: only pages enabled in
+// the navigation appear, in that order, so hidden sections stay hidden.
+const collectionEntries = computed<CollectionEntry[]>(() => {
+  const navigation = settings.value?.navigation ?? [];
+  const entries: CollectionEntry[] = [];
+  for (const key of navigation) {
+    const entry = COLLECTION_ENTRIES.find((item) => item.key === key);
+    if (entry && !entries.includes(entry)) entries.push(entry);
+  }
+  return entries;
+});
+
 const heroScrollTarget = computed(() => `#${blocks.value[0]?.anchor ?? 'status'}`);
+
+const enabledModules = computed<Set<ImplementedModule>>(() => new Set(visibleModules.value));
 
 const latestPhase = ref<Phase>('loading');
 const latestError = ref('');
@@ -113,9 +192,14 @@ const archivesPhase = ref<Phase>('loading');
 const archivesError = ref('');
 const archives = ref<ArchiveMonth[]>([]);
 
+const momentsPhase = ref<Phase>('loading');
+const momentsError = ref('');
+const moments = ref<Moment[]>([]);
+
 let latestToken = 0;
 let categoriesToken = 0;
 let archivesToken = 0;
+let momentsToken = 0;
 
 async function loadLatest(): Promise<void> {
   const token = ++latestToken;
@@ -185,6 +269,46 @@ function bentoClass(index: number, total: number): string[] {
   return ['bento-card--half'];
 }
 
+async function loadMoments(): Promise<void> {
+  const token = ++momentsToken;
+  momentsPhase.value = 'loading';
+  momentsError.value = '';
+  try {
+    const page = await listMoments({ page: 1, size: HOME_MOMENTS_SIZE });
+    if (token !== momentsToken) return;
+    moments.value = page.items.slice(0, HOME_MOMENTS_SIZE);
+    momentsPhase.value = 'ready';
+  } catch (error) {
+    if (token !== momentsToken) return;
+    momentsError.value = describeApiError(error, t);
+    momentsPhase.value = 'error';
+  }
+}
+
+const homeMoments = computed(() =>
+  moments.value.map((moment) => ({
+    id: moment.id,
+    text: moment.text,
+    publishedAt: moment.publishedAt ?? moment.createdAt,
+    image: safeMediaUrl(moment.images.slice(0, MOMENT_MAX_IMAGES).find((url) => safeMediaUrl(url)) ?? ''),
+  })),
+);
+
+let momentsLoaded = false;
+
+// Settings arrive asynchronously, so the moments module starts loading as soon
+// as it becomes enabled in the configured module list.
+watch(
+  () => enabledModules.value.has('moments'),
+  (enabled) => {
+    if (enabled && !momentsLoaded) {
+      momentsLoaded = true;
+      void loadMoments();
+    }
+  },
+  { immediate: true },
+);
+
 onMounted(() => {
   void loadLatest();
   void loadCategories();
@@ -195,6 +319,7 @@ onBeforeUnmount(() => {
   latestToken += 1;
   categoriesToken += 1;
   archivesToken += 1;
+  momentsToken += 1;
 });
 </script>
 
@@ -307,6 +432,117 @@ onBeforeUnmount(() => {
               :class="bentoClass(index, latest.length)"
             />
           </div>
+        </section>
+
+        <section
+          v-else-if="block.kind === 'moments'"
+          :id="block.anchor"
+          class="home-section home-moments"
+          aria-labelledby="moments-heading"
+        >
+          <header class="section-head">
+            <div>
+              <p class="section-eyebrow">{{ t('nav.moments') }}</p>
+              <h2 id="moments-heading" class="section-title">{{ t('home.moments.title') }}</h2>
+            </div>
+            <RouterLink :to="{ name: 'moments' }" class="section-more">
+              <span>{{ t('home.moments.viewAll') }}</span>
+              <AppIcon name="arrow-right" :size="16" />
+            </RouterLink>
+          </header>
+
+          <p v-if="momentsPhase === 'loading'" class="sr-only" role="status">
+            {{ t('home.moments.loading') }}
+          </p>
+          <div v-if="momentsPhase === 'loading'" class="home-moments-grid" aria-hidden="true">
+            <div v-for="index in 3" :key="index" class="skeleton-card">
+              <div class="skeleton skeleton-line skeleton-line--sm"></div>
+              <div class="skeleton skeleton-line"></div>
+              <div class="skeleton skeleton-line skeleton-line--md"></div>
+            </div>
+          </div>
+          <StatePanel
+            v-else-if="momentsPhase === 'error'"
+            tone="error"
+            icon="alert-circle"
+            :title="t('home.moments.errorTitle')"
+            :description="momentsError"
+            :retry-label="t('common.retry')"
+            @retry="loadMoments"
+          />
+          <StatePanel
+            v-else-if="homeMoments.length === 0"
+            tone="empty"
+            icon="message"
+            :title="t('home.moments.empty')"
+          />
+          <ul v-else class="home-moments-grid">
+            <li v-for="moment in homeMoments" :key="moment.id" v-reveal class="home-moment-card">
+              <time v-if="moment.publishedAt" class="home-moment-time" :datetime="moment.publishedAt">
+                <AppIcon name="clock" :size="14" />
+                <span>{{ formatProfileDate(moment.publishedAt, locale) }}</span>
+              </time>
+              <p v-if="moment.image" class="home-moment-image-wrap">
+                <img
+                  class="home-moment-image"
+                  :src="moment.image"
+                  :alt="t('moments.imagesAlt', { index: 1, total: 1 })"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </p>
+              <p v-if="moment.text" class="home-moment-text">{{ moment.text }}</p>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          v-else-if="block.kind === 'collections'"
+          :id="block.anchor"
+          class="home-section home-collections"
+          aria-labelledby="collections-heading"
+        >
+          <header class="section-head">
+            <div>
+              <h2 id="collections-heading" class="section-title">{{ t('home.collections.title') }}</h2>
+              <p class="section-lead">{{ t('home.collections.description') }}</p>
+            </div>
+          </header>
+
+          <StatePanel
+            v-if="collectionEntries.length === 0"
+            compact
+            tone="empty"
+            icon="image"
+            :title="t('home.collections.title')"
+            :description="t('home.collections.description')"
+          />
+          <ul v-else class="home-collections-grid" :class="`home-collections-grid--${collectionEntries.length}`">
+            <li
+              v-for="entry in collectionEntries"
+              :key="entry.key"
+              v-reveal
+              class="home-collection-item"
+            >
+              <RouterLink
+                :to="{ name: entry.routeName }"
+                class="glass-surface home-collection-card"
+                :class="`home-collection-card--${entry.tone}`"
+              >
+                <span class="home-collection-icon" aria-hidden="true">
+                  <AppIcon :name="entry.icon" :size="22" />
+                </span>
+                <span class="home-collection-copy">
+                  <span class="home-collection-title">{{ t(entry.titleKey) }}</span>
+                  <span class="home-collection-description">{{ t(entry.descriptionKey) }}</span>
+                </span>
+                <span class="home-collection-more">
+                  <span>{{ t('home.collections.open') }}</span>
+                  <AppIcon name="arrow-right" :size="16" />
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
         </section>
 
         <section

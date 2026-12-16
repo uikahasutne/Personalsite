@@ -51,6 +51,43 @@ const router = createRouter({
       meta: { titleKey: 'meta.titleArchives' },
     },
     {
+      path: '/moments',
+      name: 'moments',
+      component: () => import('@/views/MomentsView.vue'),
+      meta: { titleKey: 'meta.titleMoments' },
+    },
+    {
+      path: '/music',
+      name: 'music',
+      // Owned by T08P; the view and global player are mounted here and in App.vue.
+      component: () => import('@/views/MusicView.vue'),
+      meta: { titleKey: 'meta.titleMusic' },
+    },
+    {
+      path: '/games',
+      name: 'games',
+      component: () => import('@/views/GamesView.vue'),
+      meta: { titleKey: 'meta.titleGames' },
+    },
+    {
+      path: '/albums',
+      name: 'albums',
+      component: () => import('@/views/AlbumsView.vue'),
+      meta: { titleKey: 'meta.titleAlbums' },
+    },
+    {
+      path: '/projects',
+      name: 'projects',
+      component: () => import('@/views/ProjectsView.vue'),
+      meta: { titleKey: 'meta.titleProjects' },
+    },
+    {
+      path: '/about',
+      name: 'about',
+      component: () => import('@/views/AboutView.vue'),
+      meta: { titleKey: 'meta.titleAbout' },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: NotFoundView,

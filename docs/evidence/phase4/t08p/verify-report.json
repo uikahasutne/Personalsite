@@ -1,0 +1,140 @@
+{
+  "task": "T08P",
+  "generatedAt": "2026-12-16T14:11:16.835Z",
+  "target": "http://127.0.0.1:4188",
+  "build": "apps/web/dist-player (vite build --outDir dist-player)",
+  "scope": "ONLY /api/v1/music* (page 1-2 synthetic list, 14 tracks) and https://music.test.local/audio/* (in-memory generated WAV) are fulfilled at the Playwright request boundary. /api/v1/settings and static build are real.",
+  "total": 32,
+  "passed": 32,
+  "failed": 0,
+  "results": [
+    {
+      "name": "initial 200 and 12 cards for page 1 of 14",
+      "ok": true
+    },
+    {
+      "name": "no audio request before explicit play",
+      "ok": true
+    },
+    {
+      "name": "global player dock hidden before a track is selected",
+      "ok": true
+    },
+    {
+      "name": "clicking play loads only the requested audio and plays",
+      "ok": true
+    },
+    {
+      "name": "progress advances and duration is shown",
+      "ok": true
+    },
+    {
+      "name": "pause stops time from advancing",
+      "ok": true
+    },
+    {
+      "name": "resume continues from paused position without reloading source",
+      "ok": true
+    },
+    {
+      "name": "route change to /articles keeps playing with the same element",
+      "ok": true
+    },
+    {
+      "name": "client-side navigation home keeps the same audio element and player state",
+      "ok": true
+    },
+    {
+      "name": "returning to /music resumes without refetching audio or resetting time",
+      "ok": true
+    },
+    {
+      "name": "next switches to track 2 and starts playing it",
+      "ok": true
+    },
+    {
+      "name": "previous switches back to track 1",
+      "ok": true
+    },
+    {
+      "name": "initial volume follows site settings (50)",
+      "ok": true
+    },
+    {
+      "name": "volume slider updates the audio element",
+      "ok": true
+    },
+    {
+      "name": "mute toggles audio.muted and button label",
+      "ok": true
+    },
+    {
+      "name": "audio failure shows an error message on the dock and card retry",
+      "ok": true
+    },
+    {
+      "name": "retry after network failure recovers playback",
+      "ok": true
+    },
+    {
+      "name": "decode failure (invalid audio payload) surfaces error, not a stub success",
+      "ok": true
+    },
+    {
+      "name": "external-only track renders external link and no play button",
+      "ok": true
+    },
+    {
+      "name": "missing audio (404) is reported as failure",
+      "ok": true
+    },
+    {
+      "name": "pagination requests page 2 and shows remaining tracks",
+      "ok": true
+    },
+    {
+      "name": "empty collection shows a real empty state",
+      "ok": true
+    },
+    {
+      "name": "music API failure shows error state with retry",
+      "ok": true
+    },
+    {
+      "name": "retry from collection error state recovers",
+      "ok": true
+    },
+    {
+      "name": "disabling player in settings stops playback and hides dock",
+      "ok": true
+    },
+    {
+      "name": "disabled player shows notice on music page and disables play buttons",
+      "ok": true
+    },
+    {
+      "name": "re-enabling applies the new site volume (70) as initial volume",
+      "ok": true
+    },
+    {
+      "name": "360px: dock does not cover the footer (reserved space)",
+      "ok": true
+    },
+    {
+      "name": "768px: dock does not cover the footer",
+      "ok": true
+    },
+    {
+      "name": "keyboard Tab reaches a music play control with a visible focus outline",
+      "ok": true
+    },
+    {
+      "name": "keyboard can operate the dock play/pause button",
+      "ok": true
+    },
+    {
+      "name": "no unexpected page errors",
+      "ok": true
+    }
+  ]
+}

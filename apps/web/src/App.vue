@@ -5,6 +5,7 @@ import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
 import AppIcon from '@/components/AppIcon.vue';
 import SiteBackdrop from '@/components/SiteBackdrop.vue';
+import GlobalPlayer from '@/components/music/GlobalPlayer.vue';
 import { useI18n } from '@/i18n';
 import { backgroundKeyForRoute } from '@/lib/navigation';
 import { detailTitle } from '@/lib/page-meta';
@@ -123,6 +124,7 @@ function skipToMain(event: MouseEvent): void {
     <main id="main-content" class="site-main" tabindex="-1">
       <RouterView />
     </main>
+    <GlobalPlayer />
     <AppFooter />
   </div>
 </template>

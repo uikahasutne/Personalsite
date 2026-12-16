@@ -8,7 +8,18 @@ import {
   type SiteSettings,
 } from './settings';
 
-export type NavRouteName = 'home' | 'articles' | 'categories' | 'tags' | 'archives';
+export type NavRouteName =
+  | 'home'
+  | 'articles'
+  | 'categories'
+  | 'tags'
+  | 'archives'
+  | 'moments'
+  | 'music'
+  | 'games'
+  | 'albums'
+  | 'projects'
+  | 'about';
 
 export interface NavItem {
   key: NavKey;
@@ -16,7 +27,7 @@ export interface NavItem {
   labelKey: MessageKey;
 }
 
-export type ImplementedModule = 'latest' | 'categories' | 'archives';
+export type ImplementedModule = 'latest' | 'categories' | 'archives' | 'moments' | 'collections';
 
 const navLabelKeys: Record<NavKey, MessageKey> = {
   home: 'nav.home',
@@ -34,17 +45,29 @@ const navLabelKeys: Record<NavKey, MessageKey> = {
   guestbook: 'nav.guestbook',
 };
 
-// Routes that exist today. Reserved settings values stay in the store but are
-// not rendered as links until their pages are implemented (no dead links).
+// Routes with a real page. Reserved settings values without a page yet
+// (links, guestbook) stay in the store but are not rendered as links.
 const implementedRoutes: Partial<Record<NavKey, NavRouteName>> = {
   home: 'home',
   articles: 'articles',
   categories: 'categories',
   tags: 'tags',
   archives: 'archives',
+  moments: 'moments',
+  music: 'music',
+  games: 'games',
+  albums: 'albums',
+  projects: 'projects',
+  about: 'about',
 };
 
-const implementedModuleSet = new Set<ModuleKey>(['latest', 'categories', 'archives']);
+const implementedModuleSet = new Set<ModuleKey>([
+  'latest',
+  'categories',
+  'archives',
+  'moments',
+  'collections',
+]);
 
 const defaultNavItems: readonly NavItem[] = DEFAULT_NAVIGATION.flatMap((key) => {
   const routeName = implementedRoutes[key];
@@ -90,6 +113,18 @@ export function backgroundKeyForRoute(routeName: unknown): BackgroundKey | null 
       return 'tags';
     case 'archives':
       return 'archives';
+    case 'moments':
+      return 'moments';
+    case 'music':
+      return 'music';
+    case 'games':
+      return 'games';
+    case 'albums':
+      return 'albums';
+    case 'projects':
+      return 'projects';
+    case 'about':
+      return 'about';
     default:
       return null;
   }
