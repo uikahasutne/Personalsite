@@ -10,6 +10,8 @@ import com.personalsite.blog.article.mapper.ArticleTagMapper;
 import com.personalsite.blog.common.error.ApiException;
 import com.personalsite.blog.common.web.PageResponse;
 import com.personalsite.blog.common.web.RequestParams;
+import com.personalsite.blog.media.service.MediaReferenceGuard;
+import com.personalsite.blog.media.service.MediaUrls;
 import com.personalsite.blog.taxonomy.service.TaxonomyService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -27,13 +29,16 @@ public class AdminArticleService {
     private final ArticleTagMapper articleTagMapper;
     private final TaxonomyService taxonomyService;
     private final ArticleAssembler articleAssembler;
+    private final MediaReferenceGuard mediaReferenceGuard;
 
     public AdminArticleService(ArticleMapper articleMapper, ArticleTagMapper articleTagMapper,
-                               TaxonomyService taxonomyService, ArticleAssembler articleAssembler) {
+                               TaxonomyService taxonomyService, ArticleAssembler articleAssembler,
+                               MediaReferenceGuard mediaReferenceGuard) {
         this.articleMapper = articleMapper;
         this.articleTagMapper = articleTagMapper;
         this.taxonomyService = taxonomyService;
         this.articleAssembler = articleAssembler;
+        this.mediaReferenceGuard = mediaReferenceGuard;
     }
 
     @Transactional(readOnly = true)
@@ -77,6 +82,10 @@ public class AdminArticleService {
     @Transactional
     public AdminArticleDetail create(ArticleEditRequest request) {
         NormalizedArticleInput input = ArticleInputValidator.validate(request);
+        // Lock and verify referenced media rows in the shared lock order before writing, so a
+        // concurrent media delete is either observed (409) or makes this write fail cleanly.
+        mediaReferenceGuard.lockAndRequireExisting(
+                MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown()));
         LocalDateTime now = nowUtc();
         Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), now);
         List<Long> tagIds = taxonomyService.resolveTagIds(input.tagNames(), now);
@@ -118,6 +127,8 @@ public class AdminArticleService {
         if (existing == null) {
             throw ApiException.articleNotFound();
         }
+        mediaReferenceGuard.lockAndRequireExisting(
+                MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown()));
         LocalDateTime now = nowUtc();
         Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), now);
         List<Long> tagIds = taxonomyService.resolveTagIds(input.tagNames(), now);

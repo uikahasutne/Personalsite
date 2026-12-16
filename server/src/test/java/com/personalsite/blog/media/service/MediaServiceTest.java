@@ -39,19 +39,21 @@ class MediaServiceTest {
     private MediaMapper mapper;
     private StorageService storage;
     private MediaReferenceChecker checker;
+    private MediaCleanupService cleanupService;
 
     @BeforeEach
     void setUp() {
         mapper = mock(MediaMapper.class);
         storage = mock(StorageService.class);
         checker = mock(MediaReferenceChecker.class);
+        cleanupService = mock(MediaCleanupService.class);
     }
 
     @Test
     void uploadCompensatesStoredObjectWhenMetadataInsertFails() {
         doStoreOk();
         when(mapper.insertMedia(any(MediaAsset.class))).thenThrow(new RuntimeException("db unavailable"));
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         ApiException error = assertThrows(ApiException.class,
                 () -> service.upload("photo.png", MediaFixtures.png(2, 2, Color.MAGENTA)));
@@ -68,7 +70,7 @@ class MediaServiceTest {
     void uploadDoesNotWriteMetadataWhenStorageFails() {
         org.mockito.Mockito.doThrow(new StorageException("Unable to store media object"))
                 .when(storage).put(anyString(), any(byte[].class));
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         ApiException error = assertThrows(ApiException.class,
                 () -> service.upload("photo.png", MediaFixtures.png(2, 2, Color.CYAN)));
@@ -88,7 +90,7 @@ class MediaServiceTest {
             asset.setId(9L);
             return 1;
         });
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         Media media = service.upload("C:\\fakepath\\图示.png", MediaFixtures.png(2, 2, Color.YELLOW));
 
@@ -107,7 +109,7 @@ class MediaServiceTest {
 
     @Test
     void uploadRejectsInvalidOriginalNamesBeforeStoring() {
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
         byte[] png = MediaFixtures.png(1, 1, Color.BLACK);
         for (String name : new String[]{null, "", "   ", ".", "..", "bad\u0000.png", "bad\nname.png",
                 "a".repeat(256), "C:\\fakepath\\", "dir/"}) {
@@ -121,7 +123,7 @@ class MediaServiceTest {
 
     @Test
     void uploadRejectsEmptyOversizeAndInvalidImageBeforeStoring() {
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
         ApiException empty = assertThrows(ApiException.class, () -> service.upload("a.png", new byte[0]));
         assertEquals("INVALID_IMAGE", empty.getCode());
         ApiException oversize = assertThrows(ApiException.class,
@@ -137,48 +139,77 @@ class MediaServiceTest {
     @Test
     void deleteRejectsReferencedMediaWithoutTouchingRowOrStorage() {
         MediaAsset asset = asset(7L, KEY);
-        when(mapper.selectMediaById(7L)).thenReturn(asset);
+        when(mapper.selectMediaByIdForUpdate(7L)).thenReturn(asset);
         when(checker.isReferenced(KEY, MediaService.mediaUrl(KEY))).thenReturn(true);
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         ApiException error = assertThrows(ApiException.class, () -> service.delete("7"));
 
         assertEquals(409, error.getStatus().value());
         assertEquals("MEDIA_IN_USE", error.getCode());
+        verify(mapper).selectMediaByIdForUpdate(7L);
         verify(mapper, never()).deleteMediaById(anyLong());
+        verify(cleanupService, never()).enqueue(anyString(), any(LocalDateTime.class));
+        verify(cleanupService, never()).cleanupAfterCommit(anyString());
         verify(storage, never()).delete(anyString());
     }
 
     @Test
-    void deleteRemovesMetadataAndStorageWhenUnreferenced() {
+    void deleteEnqueuesCleanupAndRunsItWhenNoTransactionIsActive() {
         MediaAsset asset = asset(7L, KEY);
-        when(mapper.selectMediaById(7L)).thenReturn(asset);
+        when(mapper.selectMediaByIdForUpdate(7L)).thenReturn(asset);
         when(checker.isReferenced(KEY, MediaService.mediaUrl(KEY))).thenReturn(false);
         when(mapper.deleteMediaById(7L)).thenReturn(1);
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         service.delete("7");
 
         verify(mapper).deleteMediaById(7L);
-        verify(storage).delete(KEY);
+        verify(cleanupService).enqueue(org.mockito.ArgumentMatchers.eq(KEY), any(LocalDateTime.class));
+        verify(cleanupService).cleanupAfterCommit(KEY);
+        verify(storage, never()).delete(anyString());
+    }
+
+    @Test
+    void deleteDefersObjectCleanupUntilTransactionCommit() {
+        MediaAsset asset = asset(7L, KEY);
+        when(mapper.selectMediaByIdForUpdate(7L)).thenReturn(asset);
+        when(checker.isReferenced(KEY, MediaService.mediaUrl(KEY))).thenReturn(false);
+        when(mapper.deleteMediaById(7L)).thenReturn(1);
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
+
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.delete("7");
+            verify(cleanupService).enqueue(org.mockito.ArgumentMatchers.eq(KEY), any(LocalDateTime.class));
+            verify(cleanupService, never()).cleanupAfterCommit(anyString());
+            List<org.springframework.transaction.support.TransactionSynchronization> synchronizations =
+                    org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
+            assertEquals(1, synchronizations.size(), "one after-commit cleanup hook registered");
+            synchronizations.forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+            verify(cleanupService).cleanupAfterCommit(KEY);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test
     void deleteMapsInvalidAndMissingIds() {
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
         ApiException invalid = assertThrows(ApiException.class, () -> service.delete("not-a-number"));
         assertEquals("VALIDATION_ERROR", invalid.getCode());
-        when(mapper.selectMediaById(99L)).thenReturn(null);
+        when(mapper.selectMediaByIdForUpdate(99L)).thenReturn(null);
         ApiException missing = assertThrows(ApiException.class, () -> service.delete("99"));
         assertEquals(404, missing.getStatus().value());
         assertEquals("MEDIA_NOT_FOUND", missing.getCode());
+        verify(cleanupService, never()).enqueue(anyString(), any(LocalDateTime.class));
     }
 
     @Test
     void listEscapesWildcardCharactersInQueryAndMapsMediaShape() {
         when(mapper.countMediaPage("!%!_!!")).thenReturn(1L);
         when(mapper.selectMediaPage("!%!_!!", 20, 0L)).thenReturn(List.of(asset(3L, KEY)));
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         PageResponse<Media> page = service.list("1", "20", " %_! ");
 
@@ -203,7 +234,7 @@ class MediaServiceTest {
         byte[] bytes = "bytes".getBytes(StandardCharsets.UTF_8);
         when(mapper.selectMediaByStorageKey(KEY)).thenReturn(asset(4L, KEY));
         when(storage.get(KEY)).thenReturn(bytes);
-        MediaService service = new MediaService(mapper, storage, List.of(checker));
+        MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         MediaService.StoredMedia stored = service.loadPublic(KEY);
         assertEquals("image/png", stored.mimeType());

@@ -22,6 +22,37 @@ public interface MediaMapper {
             + "FROM media WHERE id = #{id}")
     MediaAsset selectMediaById(@Param("id") Long id);
 
+    /**
+     * Locks the media row for the duration of the current transaction. Used by delete before
+     * checking references so writers that add references (settings/articles) are serialized.
+     */
+    @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+            + "FROM media WHERE id = #{id} FOR UPDATE")
+    MediaAsset selectMediaByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Non-locking lookup of media ids by storage key. Reference writers use it to obtain the
+     * primary keys and then lock those rows by primary key in ascending id order, so every
+     * writer (including delete, which locks the primary row first) acquires primary locks in the
+     * same order and never deadlocks with delete's later secondary-index maintenance.
+     */
+    @Select("<script>"
+            + "SELECT id FROM media WHERE storage_key IN "
+            + "<foreach collection='keys' item='key' open='(' separator=',' close=')'>#{key}</foreach>"
+            + "</script>")
+    List<Long> selectIdsByStorageKeys(@Param("keys") List<String> keys);
+
+    /**
+     * Locks the given media rows by primary key in ascending id order and returns the ids that
+     * still exist (locking read sees the latest committed state).
+     */
+    @Select("<script>"
+            + "SELECT id FROM media WHERE id IN "
+            + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach> "
+            + "ORDER BY id FOR UPDATE"
+            + "</script>")
+    List<Long> selectIdsByIdsForUpdate(@Param("ids") List<Long> ids);
+
     @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
             + "FROM media WHERE storage_key = #{storageKey}")
     MediaAsset selectMediaByStorageKey(@Param("storageKey") String storageKey);

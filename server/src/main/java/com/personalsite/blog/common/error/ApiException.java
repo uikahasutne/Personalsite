@@ -67,6 +67,10 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.CONFLICT, "MEDIA_IN_USE", "error.media_in_use");
     }
 
+    public static ApiException settingsConflict() {
+        return new ApiException(HttpStatus.CONFLICT, "SETTINGS_CONFLICT", "error.settings_conflict");
+    }
+
     public static ApiException invalidImage() {
         return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "error.invalid_image");
     }

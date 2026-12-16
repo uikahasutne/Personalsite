@@ -95,11 +95,14 @@ class MigrationRestartIntegrationTest {
                 "V2 migration recorded exactly once");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '3' AND success = 1"),
                 "V3 media migration recorded exactly once");
-        assertEquals(3, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
-                "only V1, V2 and V3 are recorded as successful migrations");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '4' AND success = 1"),
+                "V4 settings migration recorded exactly once");
+        assertEquals(4, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
+                "only V1, V2, V3 and V4 are recorded as successful migrations");
         assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0"),
                 "no failed migrations");
-        for (String table : List.of("admin_user", "article", "category", "tag", "article_tag", "media")) {
+        for (String table : List.of("admin_user", "article", "category", "tag", "article_tag", "media",
+                "site_setting", "media_cleanup_task")) {
             assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = DATABASE() AND table_name = '" + table + "'"),
                     "table exists: " + table);
@@ -160,6 +163,12 @@ class MigrationRestartIntegrationTest {
         assertEquals(4, count(jdbc, "SELECT COUNT(*) FROM information_schema.table_constraints "
                         + "WHERE table_schema = DATABASE() AND table_name = 'media' AND constraint_type = 'CHECK'"),
                 "media size/dimension/key/mime check constraints exist");
+
+        assertEquals(21, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'site_setting'"),
+                "site_setting table has the contract columns");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM site_setting"),
+                "site_setting has exactly one seeded row");
     }
 
     private static int count(JdbcTemplate jdbc, String sql) {

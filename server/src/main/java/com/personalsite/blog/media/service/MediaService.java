@@ -14,6 +14,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -45,12 +47,15 @@ public class MediaService {
     private final MediaMapper mediaMapper;
     private final StorageService storageService;
     private final List<MediaReferenceChecker> referenceCheckers;
+    private final MediaCleanupService cleanupService;
 
     public MediaService(MediaMapper mediaMapper, StorageService storageService,
-                        List<MediaReferenceChecker> referenceCheckers) {
+                        List<MediaReferenceChecker> referenceCheckers,
+                        MediaCleanupService cleanupService) {
         this.mediaMapper = mediaMapper;
         this.storageService = storageService;
         this.referenceCheckers = referenceCheckers == null ? List.of() : List.copyOf(referenceCheckers);
+        this.cleanupService = cleanupService;
     }
 
     public record StoredMedia(String mimeType, byte[] bytes) {
@@ -145,10 +150,17 @@ public class MediaService {
         return new StoredMedia(asset.getMimeType(), bytes);
     }
 
+    /**
+     * Deletes metadata and schedules the stored object for deletion only after the transaction
+     * commits. The media row is locked before references are checked so concurrent settings or
+     * article writes that add references cannot commit a dangling URL (they lock the same media
+     * rows via {@link MediaReferenceGuard}). If the transaction rolls back, the file is
+     * untouched; if the post-commit object delete fails, the persisted cleanup task remains.
+     */
     @Transactional
     public void delete(String idRaw) {
         Long id = RequestParams.requiredId(idRaw);
-        MediaAsset asset = mediaMapper.selectMediaById(id);
+        MediaAsset asset = mediaMapper.selectMediaByIdForUpdate(id);
         if (asset == null) {
             throw ApiException.mediaNotFound();
         }
@@ -163,12 +175,18 @@ public class MediaService {
         if (deleted != 1) {
             throw ApiException.mediaNotFound();
         }
-        try {
-            storageService.delete(key);
-        } catch (StorageException ex) {
-            // Throwing rolls back the metadata deletion so the row and file stay consistent.
-            log.error("media storage delete failed key={} error={}", key, ex.getClass().getSimpleName());
-            throw ApiException.internalError();
+        cleanupService.enqueue(key, nowUtc());
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    cleanupService.cleanupAfterCommit(key);
+                }
+            });
+        } else {
+            // Direct unit-level invocation without a Spring transaction: metadata mutation is
+            // immediately applied, so perform the cleanup right away.
+            cleanupService.cleanupAfterCommit(key);
         }
     }
 
