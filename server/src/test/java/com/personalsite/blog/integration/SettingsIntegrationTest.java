@@ -1,5 +1,11 @@
 package com.personalsite.blog.integration;
 
+import com.personalsite.blog.settings.service.SettingsService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.nio.charset.StandardCharsets;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -42,7 +48,7 @@ class SettingsIntegrationTest extends SettingsIntegrationSupport {
     private static final String MISSING_MEDIA_URL = "/api/v1/media/ffffffffffffffffffffffffffffffff";
 
     @Test
-    void defaultsAreSeededAndPublicAndAdminReturnSameObject() {
+    void publicAndAdminReturnSameObject() {
         ResponseEntity<JsonNode> publicResponse = getJson(PUBLIC_SETTINGS, null);
         assertEquals(200, publicResponse.getStatusCode().value(), "public settings status");
         assertTrue(MediaType.APPLICATION_JSON.isCompatibleWith(publicResponse.getHeaders().getContentType()),
@@ -51,6 +57,36 @@ class SettingsIntegrationTest extends SettingsIntegrationSupport {
         assertNotNull(body);
         assertSettingsShape(body);
 
+        ResponseEntity<JsonNode> adminResponse = getJson(ADMIN_SETTINGS, adminToken);
+        assertEquals(200, adminResponse.getStatusCode().value(), "admin settings status");
+        assertEquals(body, adminResponse.getBody(), "public and admin return the same object");
+    }
+
+    // Use a connection-local shadow table so the real V4 seed is exercised even after
+    // browser tests have saved settings. The persistent singleton is never reset.
+    @Test
+    void defaultsAreSeeded(
+            @Autowired PlatformTransactionManager tx,
+            @Autowired SettingsService service)
+            throws Exception {
+        var resource = new ClassPathResource(
+                "db/migration/V4__create_site_setting_and_media_cleanup.sql");
+        String migration = resource.getContentAsString(StandardCharsets.UTF_8);
+        String ddl = migration.substring(migration.indexOf("CREATE TABLE site_setting"),
+                migration.indexOf(';', migration.indexOf("CREATE TABLE site_setting")));
+        int start = migration.indexOf("INSERT INTO site_setting");
+        String seed = migration.substring(start, migration.indexOf(';', start));
+        JsonNode body = new TransactionTemplate(tx).execute(status -> {
+            jdbcTemplate.execute(ddl.replaceFirst("CREATE TABLE", "CREATE TEMPORARY TABLE"));
+            try {
+                jdbcTemplate.execute(seed);
+                return objectMapper.valueToTree(service.get());
+            } finally {
+                jdbcTemplate.execute("DROP TEMPORARY TABLE site_setting");
+            }
+        });
+        assertNotNull(body);
+        assertSettingsShape(body);
         assertEquals(0, body.path("revision").asLong(), "initial revision");
         assertEquals("个人博客", body.path("name").asText());
         assertEquals("", body.path("logo").asText());
@@ -76,9 +112,6 @@ class SettingsIntegrationTest extends SettingsIntegrationSupport {
         assertEquals(2, body.path("seo").size());
         assertEquals("", body.path("announcement").asText());
 
-        ResponseEntity<JsonNode> adminResponse = getJson(ADMIN_SETTINGS, adminToken);
-        assertEquals(200, adminResponse.getStatusCode().value(), "admin settings status");
-        assertEquals(body, adminResponse.getBody(), "public and admin return the same object");
     }
 
     @Test

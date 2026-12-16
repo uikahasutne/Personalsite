@@ -5,6 +5,9 @@ import com.personalsite.blog.media.storage.StorageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -28,10 +31,14 @@ public class MediaCleanupService {
 
     private final MediaCleanupMapper cleanupMapper;
     private final StorageService storageService;
+    private final TransactionTemplate newTransaction;
 
-    public MediaCleanupService(MediaCleanupMapper cleanupMapper, StorageService storageService) {
+    public MediaCleanupService(MediaCleanupMapper cleanupMapper, StorageService storageService,
+                               PlatformTransactionManager transactionManager) {
         this.cleanupMapper = cleanupMapper;
         this.storageService = storageService;
+        this.newTransaction = new TransactionTemplate(transactionManager);
+        this.newTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
     /**
@@ -54,7 +61,7 @@ public class MediaCleanupService {
             return;
         }
         try {
-            cleanupMapper.deleteTask(storageKey);
+            deleteTaskInNewTransaction(storageKey);
         } catch (RuntimeException ex) {
             // The object is gone; the leftover task will be resolved by the next retry.
             log.error("media cleanup task removal failed key={} error={}", storageKey,
@@ -89,7 +96,7 @@ public class MediaCleanupService {
                 continue;
             }
             try {
-                cleanupMapper.deleteTask(key);
+                deleteTaskInNewTransaction(key);
                 cleaned++;
             } catch (RuntimeException ex) {
                 log.error("media cleanup retry task removal failed key={} error={}", key,
@@ -99,13 +106,16 @@ public class MediaCleanupService {
         return cleaned;
     }
 
+    private void deleteTaskInNewTransaction(String storageKey) {
+        newTransaction.executeWithoutResult(status -> cleanupMapper.deleteTask(storageKey));
+    }
+
     private void recordFailure(String storageKey, RuntimeException ex) {
-        String errorType = ex.getClass().getSimpleName();
-        if (errorType.length() > MAX_ERROR_CHARS) {
-            errorType = errorType.substring(0, MAX_ERROR_CHARS);
-        }
+        String rawType = ex.getClass().getSimpleName();
+        String errorType = rawType.length() > MAX_ERROR_CHARS ? rawType.substring(0, MAX_ERROR_CHARS) : rawType;
         try {
-            cleanupMapper.recordFailure(storageKey, errorType, nowUtc());
+            newTransaction.executeWithoutResult(status ->
+                    cleanupMapper.recordFailure(storageKey, errorType, nowUtc()));
         } catch (RuntimeException recordEx) {
             log.error("media cleanup failure record failed key={} error={}", storageKey,
                     recordEx.getClass().getSimpleName());

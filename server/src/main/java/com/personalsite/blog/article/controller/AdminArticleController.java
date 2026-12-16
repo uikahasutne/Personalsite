@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,5 +64,12 @@ public class AdminArticleController {
     @Operation(summary = "完整替换文章", description = "200 返回 AdminDetail；草稿、发布、撤回共用；已发布编辑保持发布时间，撤回清空，再发布重新计时")
     public AdminArticleDetail update(@PathVariable String id, @RequestBody ArticleEditRequest request) {
         return adminArticleService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "删除草稿文章", description = "仅允许草稿，成功 204 无响应体；已发布 409 ARTICLE_PUBLISHED；缺失 404 ARTICLE_NOT_FOUND；不级联清理媒体与分类标签")
+    public void delete(@PathVariable String id) {
+        adminArticleService.delete(id);
     }
 }

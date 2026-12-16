@@ -1,6 +1,7 @@
 package com.personalsite.blog.article.mapper;
 
 import com.personalsite.blog.article.domain.Article;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
@@ -30,6 +31,23 @@ public interface ArticleMapper {
     @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE id = #{id}")
     Article selectArticleById(@Param("id") Long id);
+
+    /**
+     * Locking read used by admin delete: the row lock serializes delete against concurrent
+     * status updates/publishes, so a PUBLISHED article can never be deleted.
+     */
+    @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
+            + "view_count, created_at, updated_at FROM article WHERE id = #{id} FOR UPDATE")
+    Article selectArticleByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * Conditional delete restricted to DRAFT rows. A concurrent publish either commits first (the
+     * condition no longer matches, 0 rows deleted) or waits for the delete to commit and then
+     * fails/updates 0 rows because the row is gone. article_tag rows are removed first by the
+     * service (explicitly, not relying on a cascade).
+     */
+    @Delete("DELETE FROM article WHERE id = #{id} AND status = 'DRAFT'")
+    int deleteDraftArticleById(@Param("id") Long id);
 
     @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article "

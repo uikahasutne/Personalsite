@@ -59,6 +59,22 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.CONFLICT, "SLUG_CONFLICT", "error.slug_conflict");
     }
 
+    public static ApiException articlePublished() {
+        return new ApiException(HttpStatus.CONFLICT, "ARTICLE_PUBLISHED", "error.article_published");
+    }
+
+    public static ApiException termNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "TERM_NOT_FOUND", "error.term_not_found");
+    }
+
+    public static ApiException termConflict() {
+        return new ApiException(HttpStatus.CONFLICT, "TERM_CONFLICT", "error.term_conflict");
+    }
+
+    public static ApiException termInUse() {
+        return new ApiException(HttpStatus.CONFLICT, "TERM_IN_USE", "error.term_in_use");
+    }
+
     public static ApiException mediaNotFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "error.media_not_found");
     }

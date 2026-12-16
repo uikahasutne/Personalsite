@@ -65,6 +65,32 @@ public class AdminArticleService {
         return new PageResponse<>(articleAssembler.toAdminSummaries(rows), page, size, total);
     }
 
+    /**
+     * Deletes a DRAFT article only. Published articles are rejected with 409 ARTICLE_PUBLISHED
+     * (the row is locked first so a concurrent withdraw/publish is serialized). Relations in
+     * article_tag are removed in the same transaction; media and taxonomy terms are never
+     * cleaned up here. Missing/invalid ids map to 404 ARTICLE_NOT_FOUND / 400 VALIDATION_ERROR.
+     */
+    @Transactional
+    public void delete(String idRaw) {
+        Long id = RequestParams.requiredId(idRaw);
+        Article existing = articleMapper.selectArticleByIdForUpdate(id);
+        if (existing == null) {
+            throw ApiException.articleNotFound();
+        }
+        if (!ArticleStatus.DRAFT.name().equals(existing.getStatus())) {
+            throw ApiException.articlePublished();
+        }
+        articleTagMapper.deleteByArticleId(id);
+        int deleted = articleMapper.deleteDraftArticleById(id);
+        if (deleted != 1) {
+            if (articleMapper.selectArticleById(id) == null) {
+                throw ApiException.articleNotFound();
+            }
+            throw ApiException.articlePublished();
+        }
+    }
+
     @Transactional(readOnly = true)
     public AdminArticleDetail detail(String idRaw) {
         Long id = RequestParams.requiredId(idRaw);
@@ -155,6 +181,8 @@ public class AdminArticleService {
         } catch (DuplicateKeyException ex) {
             throw ApiException.slugConflict();
         }
+        // Note: an article deleted concurrently after the read above matches 0 rows and maps to
+        // 404 ARTICLE_NOT_FOUND; article rows are never recreated by an update.
 
         articleTagMapper.deleteByArticleId(id);
         if (!tagIds.isEmpty()) {

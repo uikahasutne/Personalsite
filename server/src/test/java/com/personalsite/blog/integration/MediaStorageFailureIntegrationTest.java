@@ -19,6 +19,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -28,10 +32,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Storage fault regressions: an upload storage write/read failure maps to the unified response
@@ -61,6 +67,9 @@ class MediaStorageFailureIntegrationTest extends MediaIntegrationSupport {
 
     @Autowired
     private MediaCleanupService mediaCleanupService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     private final List<String> trackedKeys = new ArrayList<>();
 
@@ -135,6 +144,60 @@ class MediaStorageFailureIntegrationTest extends MediaIntegrationSupport {
         assertNull(controllableStorage.get(mediaKey), "stored object removed after recovery");
         assertEquals(404, getJson(PUBLIC_MEDIA + "/" + mediaKey, null).getStatusCode().value(),
                 "media stays not found");
+    }
+
+    /**
+     * Regression for the post-commit cleanup transaction defect: cleanupAfterCommit is invoked
+     * from Spring's afterCommit callback while the committed caller transaction's resources and
+     * synchronization list are still bound. Task deletion and failure recording must run in
+     * their own REQUIRES_NEW transaction that is actually committed.
+     */
+    @Test
+    void postCommitTaskRemovalAndFailureRecordCommitInIndependentTransactions() {
+        // (a) Successful object delete triggered from a real afterCommit callback. The cleanup
+        // hook is registered inside a caller transaction; its task deletion must commit on its
+        // own, independent of the already-committed caller transaction.
+        ResponseEntity<JsonNode> uploaded = uploadPng(uniqueName("independent-tx-success.png"), 2, 2);
+        assertEquals(201, uploaded.getStatusCode().value(), "upload status");
+        String mediaId = uploaded.getBody().path("id").asText();
+        String successKey = keyFromUrl(uploaded.getBody().path("url").asText());
+        trackedKeys.add(successKey);
+
+        TransactionTemplate outer = new TransactionTemplate(transactionManager);
+        AtomicReference<Boolean> callbackRan = new AtomicReference<>(false);
+        outer.executeWithoutResult(status -> {
+            jdbcTemplate.update("INSERT INTO media_cleanup_task (storage_key, attempts, created_at, updated_at) "
+                    + "VALUES (?, 0, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3)) "
+                    + "ON DUPLICATE KEY UPDATE updated_at = updated_at", successKey);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    callbackRan.set(true);
+                    mediaCleanupService.cleanupAfterCommit(successKey);
+                }
+            });
+        });
+        assertTrue(callbackRan.get(), "afterCommit callback ran");
+        // Object gone and the task row deleted in an independent committed transaction.
+        assertEquals(0, cleanupTaskRows(successKey), "task deletion committed independently");
+        assertNull(controllableStorage.get(successKey), "stored object removed");
+        assertEquals(1, mediaRowCount(mediaId), "uploaded metadata untouched by direct cleanup hook");
+
+        // (b) Real HTTP delete: after-commit storage failure must durably record attempts/last_error
+        // in an independently committed transaction and stay retryable.
+        ResponseEntity<JsonNode> failed = uploadPng(uniqueName("independent-tx-failure.png"), 2, 2);
+        assertEquals(201, failed.getStatusCode().value(), "upload status");
+        String failedId = failed.getBody().path("id").asText();
+        String failKey = keyFromUrl(failed.getBody().path("url").asText());
+        trackedKeys.add(failKey);
+        controllableStorage.failDelete = true;
+        ResponseEntity<JsonNode> deleted = deleteJson(ADMIN_MEDIA + "/" + failedId, adminToken);
+        assertEquals(204, deleted.getStatusCode().value(), "delete succeeds with cleanup record");
+        Map<String, Object> task = jdbcTemplate.queryForMap(
+                "SELECT attempts, last_error FROM media_cleanup_task WHERE storage_key = ?", failKey);
+        assertEquals(1, ((Number) task.get("attempts")).intValue(), "failure attempt durably recorded");
+        assertEquals("StorageException", task.get("last_error"), "failure type durably recorded");
+        assertNotNull(controllableStorage.get(failKey), "object kept while storage fails");
     }
 
     @Test

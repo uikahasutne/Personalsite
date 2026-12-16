@@ -5,6 +5,10 @@ import com.personalsite.blog.media.storage.StorageException;
 import com.personalsite.blog.media.storage.StorageService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -27,13 +31,57 @@ class MediaCleanupServiceTest {
 
     private MediaCleanupMapper mapper;
     private StorageService storage;
+    private PlatformTransactionManager transactionManager;
     private MediaCleanupService service;
 
     @BeforeEach
     void setUp() {
         mapper = mock(MediaCleanupMapper.class);
         storage = mock(StorageService.class);
-        service = new MediaCleanupService(mapper, storage);
+        transactionManager = mock(PlatformTransactionManager.class);
+        when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(new SimpleTransactionStatus());
+        service = new MediaCleanupService(mapper, storage, transactionManager);
+    }
+
+    @Test
+    void cleanupTaskRemovalRunsInIndependentRequiresNewTransaction() {
+        service.cleanupAfterCommit(KEY_A);
+
+        ArgumentCaptor<TransactionDefinition> definition = ArgumentCaptor.forClass(TransactionDefinition.class);
+        verify(transactionManager).getTransaction(definition.capture());
+        assertEquals(TransactionDefinition.PROPAGATION_REQUIRES_NEW, definition.getValue().getPropagationBehavior(),
+                "task deletion must not join the committed caller transaction");
+        verify(transactionManager).commit(any());
+        verify(transactionManager, never()).rollback(any());
+    }
+
+    @Test
+    void failureRecordingRunsInIndependentRequiresNewTransaction() {
+        when(storage.delete(KEY_A)).thenThrow(new StorageException("Unable to delete media object"));
+
+        service.cleanupAfterCommit(KEY_A);
+
+        ArgumentCaptor<TransactionDefinition> definition = ArgumentCaptor.forClass(TransactionDefinition.class);
+        verify(transactionManager).getTransaction(definition.capture());
+        assertEquals(TransactionDefinition.PROPAGATION_REQUIRES_NEW, definition.getValue().getPropagationBehavior(),
+                "failure record must not join the committed caller transaction");
+        verify(transactionManager).commit(any());
+        verify(mapper).recordFailure(eq(KEY_A), eq("StorageException"), any(LocalDateTime.class));
+    }
+
+    @Test
+    void failedFailureRecordingRollsBackItsOwnTransactionAndIsSwallowed() {
+        when(storage.delete(KEY_A)).thenThrow(new StorageException("Unable to delete media object"));
+        when(mapper.recordFailure(eq(KEY_A), anyString(), any(LocalDateTime.class)))
+                .thenThrow(new RuntimeException("db unavailable"));
+        SimpleTransactionStatus status = new SimpleTransactionStatus();
+        when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(status, new SimpleTransactionStatus());
+
+        assertDoesNotThrow(() -> service.cleanupAfterCommit(KEY_A));
+
+        verify(transactionManager).rollback(status);
     }
 
     @Test
