@@ -20,3 +20,4 @@ T05V 最终复核 80/80 通过，新增实际绘制层级与填充宽度、列�
 2026-12-16 第二阶段通过。0f66f8a 上 Worker 执行 node .local/e2e-phase2/verify.cjs 退出 0。Coordinator 核实 170/170、19 张截图总览和数据库，见 evidence/phase2/t06e*。桌面双栏、平板折叠目录、手机锚点与版权换行、深浅主题无可见遮挡。真实发布、搜索、阅读、编辑、撤回及注销 401 通过，658–680 共 23 篇均为草稿，公开 0。仅首次 PUT 断网使用浏览器模拟，size=1 分页在 API 验证。英日运行时未验，导入导出属 T07。
 2026-12-16 60b75a5 验收后，0a58e97 接入管理端 Markdown 依赖、FormData/DELETE 与媒体客户端。pnpm install --offline、pnpm --filter @blog/admin lint、typecheck、build 依次成功。新接口待 T07M 联调。run_3c897acacdab 四次新启动均 agent_unconfigured，任务数 0。原 T06E 在线会话成功接受 T07M，已释放的 T06A 无法重开。
 第三阶段三项 Claude Code worker-start 均退出 0，随后 Orca 报 needs-input，尚未开始编码。
+2026-12-16 Orca 默认模型名触发 HTTP 400。三个旧派发均确认 stopped。保留原 task ID，显式指定 deepseek-flash 重试，三个 worker-start 退出 0，已见实际工具读取规范。未改全局设置。
