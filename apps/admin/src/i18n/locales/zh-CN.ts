@@ -2,6 +2,7 @@ import {
   mediaMessages as mediaZhCN,
   settingsMessages as settingsZhCN,
 } from '../settings/zh-CN'
+import { zhCN as featureZhCN } from '../features/zh-CN'
 
 export const zhCN = {
   app: {
@@ -18,6 +19,19 @@ export const zhCN = {
       taxonomy: '分类标签',
       media: '媒体库',
       settings: '站点设置',
+      moments: '动态',
+      music: '音乐',
+      games: '游戏',
+      albums: '相册',
+      photos: '照片',
+      projects: '项目',
+      profile: '个人简介',
+      menuToggle: '导航菜单',
+      groups: {
+        overview: '概览',
+        content: '内容',
+        system: '系统',
+      },
     },
   },
   meta: {
@@ -30,6 +44,13 @@ export const zhCN = {
     media: '媒体库',
     settings: '站点设置',
     notFound: '页面不存在',
+    moments: '动态管理',
+    music: '音乐管理',
+    games: '游戏管理',
+    albums: '相册管理',
+    photos: '照片管理',
+    projects: '项目管理',
+    profile: '个人简介',
   },
   common: {
     skipToMain: '跳到主要内容',
@@ -134,6 +155,10 @@ export const zhCN = {
       title: '站点设置',
       description: '配置站点名称、外观主题、导航与首页模块、社交链接、播放器、SEO、公告与背景图。',
       manage: '进入站点设置',
+    },
+    modules: {
+      title: '特色模块',
+      description: '管理动态、音乐、游戏、相册、照片、项目与个人简介，内容将展示在访客端对应页面。',
     },
     upcoming: {
       title: '后续模块',
@@ -345,4 +370,5 @@ export const zhCN = {
   },
   media: mediaZhCN,
   settings: settingsZhCN,
+  features: featureZhCN,
 } as const

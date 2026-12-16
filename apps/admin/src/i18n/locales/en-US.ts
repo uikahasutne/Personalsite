@@ -3,6 +3,7 @@ import {
   mediaMessages as mediaEnUS,
   settingsMessages as settingsEnUS,
 } from '../settings/en-US'
+import { enUS as featureEnUS } from '../features/en-US'
 
 export const enUS: Messages = {
   app: {
@@ -19,6 +20,19 @@ export const enUS: Messages = {
       taxonomy: 'Categories & Tags',
       media: 'Media',
       settings: 'Settings',
+      moments: 'Moments',
+      music: 'Music',
+      games: 'Games',
+      albums: 'Albums',
+      photos: 'Photos',
+      projects: 'Projects',
+      profile: 'Profile',
+      menuToggle: 'Navigation menu',
+      groups: {
+        overview: 'Overview',
+        content: 'Content',
+        system: 'System',
+      },
     },
   },
   meta: {
@@ -31,6 +45,13 @@ export const enUS: Messages = {
     media: 'Media Library',
     settings: 'Site Settings',
     notFound: 'Page Not Found',
+    moments: 'Moments',
+    music: 'Music',
+    games: 'Games',
+    albums: 'Albums',
+    photos: 'Photos',
+    projects: 'Projects',
+    profile: 'Profile',
   },
   common: {
     skipToMain: 'Skip to main content',
@@ -141,6 +162,10 @@ export const enUS: Messages = {
       description:
         'Configure the site name, appearance, navigation and home modules, social links, player, SEO, announcement and backgrounds.',
       manage: 'Open site settings',
+    },
+    modules: {
+      title: 'Feature modules',
+      description: 'Manage moments, music, games, albums, photos, projects and the profile. Content appears on the public pages.',
     },
     upcoming: {
       title: 'Later Modules',
@@ -354,4 +379,5 @@ export const enUS: Messages = {
   },
   media: mediaEnUS,
   settings: settingsEnUS,
+  features: featureEnUS,
 }

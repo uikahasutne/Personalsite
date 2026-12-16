@@ -3,6 +3,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 import { ApiError } from '@/api/http'
 import { translate, type MessageKey } from '@/i18n'
+import type { FeatureCollection } from '@/api/features'
 import { useAuthStore } from '@/stores/auth'
 import { loginLocation, resolveSafeRedirect } from './session'
 
@@ -11,6 +12,7 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     guestOnly?: boolean
     titleKey?: MessageKey
+    featureKind?: FeatureCollection
   }
 }
 
@@ -50,6 +52,120 @@ const routes: RouteRecordRaw[] = [
         name: 'article-edit',
         component: () => import('@/views/ArticleEditView.vue'),
         meta: { titleKey: 'meta.articleEdit' },
+      },
+      {
+        path: 'moments',
+        name: 'moments',
+        component: () => import('@/views/features/FeatureListView.vue'),
+        meta: { titleKey: 'meta.moments', featureKind: 'moments' },
+      },
+      {
+        path: 'moments/new',
+        name: 'moments-new',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.moments', featureKind: 'moments' },
+      },
+      {
+        path: 'moments/:id/edit',
+        name: 'moments-edit',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.moments', featureKind: 'moments' },
+      },
+      {
+        path: 'music',
+        name: 'music',
+        component: () => import('@/views/features/FeatureListView.vue'),
+        meta: { titleKey: 'meta.music', featureKind: 'music' },
+      },
+      {
+        path: 'music/new',
+        name: 'music-new',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.music', featureKind: 'music' },
+      },
+      {
+        path: 'music/:id/edit',
+        name: 'music-edit',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.music', featureKind: 'music' },
+      },
+      {
+        path: 'games',
+        name: 'games',
+        component: () => import('@/views/features/FeatureListView.vue'),
+        meta: { titleKey: 'meta.games', featureKind: 'games' },
+      },
+      {
+        path: 'games/new',
+        name: 'games-new',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.games', featureKind: 'games' },
+      },
+      {
+        path: 'games/:id/edit',
+        name: 'games-edit',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.games', featureKind: 'games' },
+      },
+      {
+        path: 'albums',
+        name: 'albums',
+        component: () => import('@/views/features/FeatureListView.vue'),
+        meta: { titleKey: 'meta.albums', featureKind: 'albums' },
+      },
+      {
+        path: 'albums/new',
+        name: 'albums-new',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.albums', featureKind: 'albums' },
+      },
+      {
+        path: 'albums/:id/edit',
+        name: 'albums-edit',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.albums', featureKind: 'albums' },
+      },
+      {
+        path: 'photos',
+        name: 'photos',
+        component: () => import('@/views/features/FeatureListView.vue'),
+        meta: { titleKey: 'meta.photos', featureKind: 'photos' },
+      },
+      {
+        path: 'photos/new',
+        name: 'photos-new',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.photos', featureKind: 'photos' },
+      },
+      {
+        path: 'photos/:id/edit',
+        name: 'photos-edit',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.photos', featureKind: 'photos' },
+      },
+      {
+        path: 'projects',
+        name: 'projects',
+        component: () => import('@/views/features/FeatureListView.vue'),
+        meta: { titleKey: 'meta.projects', featureKind: 'projects' },
+      },
+      {
+        path: 'projects/new',
+        name: 'projects-new',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.projects', featureKind: 'projects' },
+      },
+      {
+        path: 'projects/:id/edit',
+        name: 'projects-edit',
+        component: () => import('@/views/features/FeatureEditView.vue'),
+        meta: { titleKey: 'meta.projects', featureKind: 'projects' },
+      },
+      {
+        path: 'profile',
+        name: 'profile',
+        component: () => import('@/views/features/ProfileView.vue'),
+        meta: { titleKey: 'meta.profile' },
       },
       {
         path: 'taxonomy',

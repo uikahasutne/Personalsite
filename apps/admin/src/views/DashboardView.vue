@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { CircleCheck, Document, Picture, Plus, Refresh, Setting } from '@element-plus/icons-vue'
+import {
+  ChatDotRound,
+  CircleCheck,
+  Collection,
+  Document,
+  Headset,
+  Picture,
+  Plus,
+  Refresh,
+  Setting,
+  Suitcase,
+  Trophy,
+  User,
+} from '@element-plus/icons-vue'
 
 import { ApiError } from '@/api/http'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
@@ -29,6 +42,20 @@ function openMedia(): void {
 
 function openSettings(): void {
   void router.push({ name: 'settings' })
+}
+
+const FEATURE_SHORTCUTS = [
+  { name: 'moments', labelKey: 'layout.nav.moments', icon: ChatDotRound },
+  { name: 'music', labelKey: 'layout.nav.music', icon: Headset },
+  { name: 'games', labelKey: 'layout.nav.games', icon: Trophy },
+  { name: 'albums', labelKey: 'layout.nav.albums', icon: Collection },
+  { name: 'photos', labelKey: 'layout.nav.photos', icon: Picture },
+  { name: 'projects', labelKey: 'layout.nav.projects', icon: Suitcase },
+  { name: 'profile', labelKey: 'layout.nav.profile', icon: User },
+] as const
+
+function openFeature(name: (typeof FEATURE_SHORTCUTS)[number]['name']): void {
+  void router.push({ name })
 }
 
 const roleLabel = computed(() => {
@@ -162,6 +189,21 @@ async function verifyIdentity(): Promise<void> {
               <span>{{ t('dashboard.articles.create') }}</span>
             </el-button>
           </div>
+        </el-card>
+
+        <el-card class="glass-card features-card" shadow="never">
+          <h2 class="card-title">{{ t('dashboard.modules.title') }}</h2>
+          <p class="card-subtitle">{{ t('dashboard.modules.description') }}</p>
+          <ul class="feature-shortcuts">
+            <li v-for="item in FEATURE_SHORTCUTS" :key="item.name">
+              <el-button class="feature-shortcut" @click="openFeature(item.name)">
+                <el-icon aria-hidden="true">
+                  <component :is="item.icon" />
+                </el-icon>
+                <span>{{ t(item.labelKey) }}</span>
+              </el-button>
+            </li>
+          </ul>
         </el-card>
 
         <el-card class="glass-card media-card" shadow="never">
@@ -440,5 +482,24 @@ async function verifyIdentity(): Promise<void> {
     gap: 0.125rem;
     padding: 0.75rem 0;
   }
+}
+.feature-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-shortcut {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-left: 0;
+  border-radius: 999px;
+}
+
+.feature-shortcut :deep(.el-icon) {
+  margin-right: 0.35rem;
 }
 </style>

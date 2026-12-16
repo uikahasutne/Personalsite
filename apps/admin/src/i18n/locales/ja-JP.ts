@@ -3,6 +3,7 @@ import {
   mediaMessages as mediaJaJP,
   settingsMessages as settingsJaJP,
 } from '../settings/ja-JP'
+import { jaJP as featureJaJP } from '../features/ja-JP'
 
 export const jaJP: Messages = {
   app: {
@@ -19,6 +20,19 @@ export const jaJP: Messages = {
       taxonomy: 'カテゴリーとタグ',
       media: 'メディア',
       settings: 'サイト設定',
+      moments: 'つぶやき',
+      music: '音楽',
+      games: 'ゲーム',
+      albums: 'アルバム',
+      photos: '写真',
+      projects: 'プロジェクト',
+      profile: 'プロフィール',
+      menuToggle: 'ナビゲーションメニュー',
+      groups: {
+        overview: '概要',
+        content: 'コンテンツ',
+        system: 'システム',
+      },
     },
   },
   meta: {
@@ -31,6 +45,13 @@ export const jaJP: Messages = {
     media: 'メディアライブラリ',
     settings: 'サイト設定',
     notFound: 'ページが見つかりません',
+    moments: 'つぶやき管理',
+    music: '音楽管理',
+    games: 'ゲーム管理',
+    albums: 'アルバム管理',
+    photos: '写真管理',
+    projects: 'プロジェクト管理',
+    profile: 'プロフィール',
   },
   common: {
     skipToMain: 'メインコンテンツへ移動',
@@ -140,6 +161,10 @@ export const jaJP: Messages = {
       description:
         'サイト名、外観テーマ、ナビゲーションとホームモジュール、ソーシャルリンク、プレーヤー、SEO、お知らせ、背景画像を設定します。',
       manage: 'サイト設定へ移動',
+    },
+    modules: {
+      title: '特集モジュール',
+      description: 'つぶやき、音楽、ゲーム、アルバム、写真、プロジェクト、プロフィールを管理します。内容は公開ページに表示されます。',
     },
     upcoming: {
       title: '今後のモジュール',
@@ -351,4 +376,5 @@ export const jaJP: Messages = {
   },
   media: mediaJaJP,
   settings: settingsJaJP,
+  features: featureJaJP,
 }

@@ -26,6 +26,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  /** Emitted with the picked media metadata so callers can read dimensions. */
+  select: [media: Media]
 }>()
 
 const PAGE_SIZE = 12
@@ -118,6 +120,7 @@ function changePage(target: number): void {
 
 function choose(media: Media): void {
   emit('update:modelValue', media.url)
+  emit('select', media)
   dialogOpen.value = false
 }
 

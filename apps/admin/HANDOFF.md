@@ -180,3 +180,36 @@
 - 本轮模型无图像输入能力，未对截图做人工目视像素审查；已通过 DOM 几何测量、计算样式和截图像素抽样验证，建议 Coordinator 目视复核 `apps/admin/screenshots/` 并决定是否纳入 Git。
 - 本轮未重新验证真实后端登录/me/退出流程（按要求未使用真实凭据、未占用 8080），此前临时契约桩验证结论仍有效。
 - 390px/1024px 未单独截图；本轮验证覆盖 360/768/1440。
+
+## T08A · 特色模块管理端（2026-12-16）
+
+### 任务与范围
+- 任务 ID `task_47a4c8959575`，dispatch `ctx_5e4a2f677c63`。仅改动 `apps/admin`（未改根锁、Git、后端、apps/web 或运行进程）；`.local/t08a/` 为临时验证脚本与脱敏证据，不入库。
+- 模型设置：`deepseek-v4.1-flash-1214` effort=high；未使用子代理。
+
+### 实现摘要
+- **集中 API 客户端** `src/api/features.ts`：`listFeatureItems/getFeatureItem/createFeatureItem/updateFeatureItem/deleteFeatureItem` 覆盖 moments/music/games/albums/photos/projects，`getAdminProfile/updateAdminProfile`；严格解析响应（分页、十进制字符串 ID、sortOrder、published、时间戳），非法响应映射 `INVALID_RESPONSE`；沿用 `apiRequest`（credentials omit、Bearer、15s 超时、401 全局处理）。
+- **校验与表单模型** `components/features/featureForm.ts`：FEATURES 全字段校验——标题/艺人/专辑 ≤150，长文本 ≤5000，说明 ≤500，snake/camel 以契约为准；动态 text 与图片至少一项且图片 ≤12 张本地媒体 URL；音乐音源/外链至少一项，`audioUrl` 与 `externalUrl` 仅绝对 HTTPS、无内嵌凭据、≤500（对齐 V5：音源不支持本地媒体）；游戏 playStatus/0–10 一位小数或 null/非负一位小数 hours/数字 steamAppId；照片 albumId+image 及尺寸来自媒体；项目 techStack 去重 ≤30 项每项 1–40、repo/demo HTTPS、状态枚举；简介 intro ≤5000、头像/社交继承说明、社交 ≤10 项。
+- **列表页** `views/features/FeatureListView.vue`：按模块路由复用；分页（每页 10、页码、数量）、照片按 albumId 筛选并与 URL 查询同步、创建/编辑/删除（确认弹窗失败可重试，409 `RESOURCE_IN_USE`/非空相册/媒体引用给出本地化提示）、上下移交换 sortOrder 并 PUT 持久化、已发布模块可打开前台、加载/刷新/错误重试/空态/越界页/无筛选结果。
+- **编辑页** `views/features/FeatureEditView.vue`：六模块新建/编辑；发布开关与 sortOrder；MediaPicker 复用（封面、动态多图、照片选择读取 width/height）；项目技术栈芯片输入；游戏/项目下拉；未保存保护（路由离开、同路由切换参数、beforeunload、保存中阻止切页）；保存失败保留输入可重试；404 显示已删除弹窗；409 冲突弹窗（显示服务端更新时间，可继续编辑/载入最新/覆盖保存），覆盖成功与 404 处理。
+- **个人简介页** `views/features/ProfileView.vue`：intro 共享 `MarkdownPreview` 预览弹窗、头像 MediaPicker、社交/技术栈编辑、相同未保存与冲突保护。
+- **导航** `AdminLayout.vue` 按“概览 / 内容（文章、分类标签、动态、音乐、游戏、相册、照片、项目、个人简介）/ 系统（媒体库、站点设置）”分组，桌面横向分组、<1024px 折叠为菜单按钮（aria-expanded/controls、Esc 关闭并还焦、路由变化自动收起、≥44px 目标、内联 SVG 图标）；`DashboardView.vue` 增加模块快捷入口卡片。
+- **路由**：`/moments|music|games|albums|photos|projects`、`/{kind}/new`、`/{kind}/:id/edit` 及 `/profile` 均在 `requiresAuth` 下，titleKey 与 `featureKind` 元信息驱动复用。
+- **i18n**：新增 `i18n/features/{zh-CN,en-US,ja-JP,index}.ts` 三语全量键并接入主字典（nav/meta/dashboard）。复用 MediaPicker（新增 `select` 元数据事件）、ActionConfirmDialog、ErrorNotice、FeatureTextarea、MarkdownPreview；深浅色沿用 tokens 与 scoped 样式，支持减弱动效。
+
+### 接口/迁移变化
+- 无后端或迁移改动。管理端按 FEATURES 调用 `/api/v1/admin/{moments,music,games,albums,photos,projects}[/{id}]` 与 `/api/v1/admin/profile`（GET/PUT），列表查询 `page,size,albumId`。
+
+### 实际执行命令与结果
+1. `pnpm --filter @blog/admin lint`：退出码 0（0 error 0 warning）。
+2. `pnpm --filter @blog/admin typecheck`：退出码 0。
+3. `pnpm --filter @blog/admin build`：退出码 0（仅既有 chunk size 提示）。
+4. 浏览器验证（`.local/t08a/verify.cjs`，静态构建产物 + Chrome 159 headless + 真实后端仅用于登录；功能接口在浏览器边界按 FEATURES 模拟）：**87/87 通过**，含 CRUD、校验（空标题、动态至少一项、音乐 HTTPS/凭据、评分一位小数、技术栈去重、社交 URL）、未保存弹窗取消/放弃、409 冲突继续编辑与载入最新、发布/撤回、图片选择读取尺寸、引用冲突删除错误、非空相册删除拒绝、排序交换持久化、分页、深/浅色与 360/768/1440 无横向溢出、移动端导航折叠/分组/44px/Esc、en-US/ja-JP 导航文案、无控制台/页面错误。报告：`.local/t08a/report-mock.json`；脱敏截图 `.local/t08a/screenshots/`（albums-list、moment-edit、profile、game-edit、music-list、mobile-nav × 6 组视口/主题）。
+5. 真实后端 V5 冒烟（`.local/t08a/live.cjs`，真实 8080/13316，自建数据 `t08a-live-*` 并已清理）：**27/27 通过**，含真实登录、相册创建/编辑/发布/排序/列表/删除、动态 UI 创建→发布（公开 `/moments` 可见）→撤回（不可见）、音乐 HTTPS 创建、游戏小数评分/时长、项目技术栈、个人简介保存与恢复、各模块列表无错误、删除清理 204。报告 `.local/t08a/live-report.json`。
+
+### 风险与未验证项
+- 照片的真实后端 UI 流程未做 live 浏览器验证（测试库媒体总数为 0，未向共享库上传新图片）；模拟边界已覆盖照片创建/尺寸读取/相册筛选/媒体引用冲突/非空相册删除。真实媒体上传后的照片与封面保存依赖 T08B/T08I 闭环。
+- 模拟边界覆盖的 409 冲突为前端行为验证；真实 V5 当前无并发版本字段，冲突仅在服务端返回 409 时触发弹窗。
+- 未在 390/1024 单独截图（360/768/1440 已覆盖）；模型无图像输入，未人工目视像素审查截图，建议 Coordinator 复核。
+- 导航中同时保留“相册”和“照片”两个入口（均指向 FEATURES 的 albums/photos 集合），如产品要求照片并入相册页内管理可由协调者决定是否只保留一个入口。
+- 模拟边界与 live 脚本均在 `.local/t08a/`，未入库、未部署。
