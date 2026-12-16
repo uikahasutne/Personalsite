@@ -91,10 +91,50 @@ class MigrationRestartIntegrationTest {
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM admin_user"), "exactly one admin user");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success = 1"),
                 "V1 migration recorded exactly once");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '2' AND success = 1"),
+                "V2 migration recorded exactly once");
+        assertEquals(2, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
+                "only V1 and V2 are recorded as successful migrations");
         assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0"),
                 "no failed migrations");
-        assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '2'"),
-                "V2 is owned by T04 and must not exist yet");
+        for (String table : List.of("admin_user", "article", "category", "tag", "article_tag")) {
+            assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.tables "
+                            + "WHERE table_schema = DATABASE() AND table_name = '" + table + "'"),
+                    "table exists: " + table);
+        }
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.tables "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article' "
+                        + "AND table_type = 'BASE TABLE'"),
+                "article table is inspectable");
+        assertEquals(1, count(jdbc, "SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article' "
+                        + "AND index_name = 'ft_article_search' AND index_type = 'FULLTEXT'"),
+                "article fulltext index exists");
+        assertEquals(3, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article' "
+                        + "AND index_name = 'ft_article_search'"),
+                "article fulltext index covers title, excerpt and markdown");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article' "
+                        + "AND index_name = 'uk_article_slug' AND non_unique = 0"),
+                "article slug is unique");
+        assertEquals(3, count(jdbc, "SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article' "
+                        + "AND index_name IN ('idx_article_status_published', 'idx_article_updated', "
+                        + "'idx_article_category')"),
+                "article status/published/updated/category indexes exist");
+        assertEquals(2, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article_tag' "
+                        + "AND index_name = 'idx_article_tag_tag'"),
+                "article_tag reverse index covers tag_id and article_id");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article_tag' "
+                        + "AND index_name = 'PRIMARY' AND column_name = 'article_id' AND seq_in_index = 1"),
+                "article_tag composite primary key starts with article_id");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'article_tag' "
+                        + "AND index_name = 'PRIMARY' AND column_name = 'tag_id' AND seq_in_index = 2"),
+                "article_tag composite primary key ends with tag_id");
     }
 
     private static int count(JdbcTemplate jdbc, String sql) {

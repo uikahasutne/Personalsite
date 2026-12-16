@@ -1,0 +1,56 @@
+section	mysql_version	ngram_token_size	stopword_enabled
+01_settings	8.0.41	2	1
+section	default_stopwords
+02_stopwords	a,about,an,are,as,at,be,by,com,de,en,for,from,how,i,in,is,it,la,of,on,or,that,the,the,this,to,und,was,what,when,where,who,will,with,www
+section	rows_matched
+03_ngram_single_char_long	0
+section	rows_matched
+04_ngram_single_char_zhong	0
+section	slugs
+05_literal_single_char_long	t04-evidence-b
+section	slugs
+06_ngram_two_char_zhongwen_published_only	t04-evidence-a,t04-evidence-b
+section	slugs
+07_ngram_body_ownership	t04-evidence-a,t04-evidence-b
+section	rows_matched
+08_ngram_stopword_at	0
+section	slugs
+09_literal_stopword_at	t04-evidence-a
+section	rows_matched
+10_ngram_symbol_cpp	0
+section	slugs
+11_literal_symbol_cpp	t04-evidence-a
+section	slugs
+12_ngram_percent_100	t04-evidence-a,t04-evidence-d
+section	slugs
+13_literal_escaped_100_percent	t04-evidence-a
+section	slugs
+14_literal_escaped_percent_alone	t04-evidence-a
+section	slugs
+15_literal_escaped_underscore_alone	t04-evidence-a
+section	slugs
+16_literal_escaped_a_b	t04-evidence-a
+section	slugs
+17_draft_visible_without_status_filter	t04-evidence-c
+section	rows_matched
+18_draft_hidden_with_published_filter	0
+section	shanghai_month	slugs
+19_archive_shanghai_month	2098-01	t04-evidence-overlap-ends,t04-evidence-overlap-middle,t04-evidence-overlap-prefix,t04-evidence-overlap-suffix,t04-evidence-overlap-target
+19_archive_shanghai_month	2099-01	t04-evidence-a,t04-evidence-d
+19_archive_shanghai_month	2099-02	t04-evidence-b,t04-evidence-e
+section
+20_explain_match_only
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	article	NULL	fulltext	idx_article_status_published,ft_article_search	ft_article_search	0	const	1	90.00	Using where; Ft_hints: no_ranking; Using filesort
+section
+21_explain_new_match_and_literal
+id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
+1	SIMPLE	article	NULL	fulltext	idx_article_status_published,ft_article_search	ft_article_search	0	const	1	90.00	Using where; Ft_hints: no_ranking; Using filesort
+section	slugs
+22_partial_overlap_ngram_any_bigram	t04-evidence-overlap-ends,t04-evidence-overlap-middle,t04-evidence-overlap-prefix,t04-evidence-overlap-suffix,t04-evidence-overlap-target
+section	slugs
+23_partial_overlap_new_match_and_literal	t04-evidence-overlap-target
+section	probe_rows
+24_before_cleanup	10
+section	probe_rows
+25_after_cleanup	0

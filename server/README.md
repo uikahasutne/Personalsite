@@ -187,3 +187,47 @@ JSON UTF-8；成功直接返回对象；错误统一返回 `{code, message, requ
 - Mockito 在 JDK 24 上使用 inline mock maker 自附加，测试日志有一条 self-attaching 警告，不影响结果；未来升级 JDK 时需按 Mockito 文档改用 agent。
 - 测试会临时将管理员 `enabled` 置 0 再恢复、并递增 `token_version`，均不破坏数据且已验证可重复运行。
 - 未启动或修改任何已存在的 MySQL80 实例；未修改 `server/` 之外的文件；未执行 Git 提交或部署。
+
+## 11. 第二阶段（T04）· 文章、分类标签、归档与中文搜索
+
+按 `docs/CORE.md` 新增文章发布与阅读契约，`V1` 保持不变，新增 `V2__create_article_taxonomy.sql`。
+
+### 11.1 迁移 V2
+
+- 表：`category`、`tag`、`article`、`article_tag`（`article_tag` 复合主键 `(article_id, tag_id)`，反向索引 `(tag_id, article_id)`）。
+- `article`：`slug` 唯一；`idx_article_status_published (status, published_at, id)`、`idx_article_updated (updated_at, id)`、`idx_article_category (category_id, status, published_at, id)`；`FULLTEXT ft_article_search (title, excerpt, markdown) WITH PARSER ngram`；CHECK 约束保证状态只能为 `DRAFT/PUBLISHED`、`published_at` 与状态一致、`view_count >= 0`。
+- 时间字段以 UTC 存入 `DATETIME(3)`；归档按月按 `Asia/Shanghai`（UTC+8）换算。
+
+### 11.2 新增接口
+
+| 方法 | 路径 | 认证 | 成功 | 主要错误 |
+|---|---|---|---|---|
+| GET | `/api/v1/articles?page=&size=&q=&categoryId=&tagId=&month=` | 无 | 200 `{items,page,size,total}`（Summary） | 400 `VALIDATION_ERROR` |
+| GET | `/api/v1/articles/{slug}` | 无 | 200 Detail | 404 `ARTICLE_NOT_FOUND` |
+| POST | `/api/v1/articles/{slug}/views` | 无 | 200 `{viewCount}` | 404 `ARTICLE_NOT_FOUND` |
+| GET | `/api/v1/categories`、`/api/v1/tags` | 无 | 200 CountedTerm[] | — |
+| GET | `/api/v1/archives` | 无 | 200 `[{month,articleCount}]` | — |
+| GET | `/api/v1/admin/articles?page=&size=&q=&status=` | ADMIN | 200 分页 AdminSummary | 400、401、403 |
+| GET | `/api/v1/admin/articles/{id}` | ADMIN | 200 AdminDetail | 400、401、403、404 `ARTICLE_NOT_FOUND` |
+| POST | `/api/v1/admin/articles` | ADMIN | 201 AdminDetail | 400、401、403、409 `SLUG_CONFLICT` |
+| PUT | `/api/v1/admin/articles/{id}` | ADMIN | 200 AdminDetail | 400、401、403、404、409 |
+
+- 统一错误新增 `ARTICLE_NOT_FOUND`（404）与 `SLUG_CONFLICT`（409），中/英/日文案同步。
+- 全部成功体直接返回对象；ID 为十进制字符串，计数为数字，时间为 ISO-8601 UTC。
+- `POST /views` 仅对已发布文章原子递增 `view_count` 并返回最新值；详情 GET 不计数。
+- 编辑输入校验：`title` 必填去首尾空白后 1–150 字符；`slug` 1–120 且匹配 `^[a-z0-9]+(-[a-z0-9]+)*$`；`markdown` 原样存储、最多 500000 字符、发布时非空白；`excerpt` 为空（或空白）时由 Markdown 生成纯文本摘要（≤200 字符），手填去首尾空白后 ≤300；`categoryName` 可空，分类与标签名称去空白后 1–40 字符；`tagNames` 去空白去重后至多 12 个；`status` 仅 `DRAFT`/`PUBLISHED`。
+- 发布事务：文章写入、按名称查找或创建分类/标签、替换 `article_tag` 关系在同一事务内完成；`slug` 唯一冲突（含新建/替换）整体回滚并返回 409 `SLUG_CONFLICT`。
+- 发布时间：首次发布/再发布取当前时间；已发布编辑保持原 `publishedAt`；撤回清空 `publishedAt`；草稿/撤回文章不出现在任何公开接口、关联、计数、归档、搜索中。
+- 列表/详情：公开列表按 `publishedAt DESC, id DESC`，非空筛选取交集；管理列表按 `updatedAt DESC, id DESC`；详情 `previous` 较旧、`next` 较新；`related` 至多 4 项，优先同标签（共享标签数降序，再发布时间/id 降序）再同分类，不含自己与未发布文章。
+- 中文搜索（MySQL 8.0.41，`ngram` ACTIVE，`ngram_token_size=2`）：`q` 去首尾空白后最多 100 字符，覆盖 `title/excerpt/markdown`，全部参数化；正常多字查询以 `MATCH ... AGAINST (? IN NATURAL LANGUAGE MODE)` 作为候选过滤，并 `AND` 转义字面 `LIKE ... ESCAPE '!'` 强制连续字面匹配，因此仅命中任一重叠 bigram、并非连续出现的文章不会返回；当 ngram 候选计数为 0（单字、短停用词如 `at`/`is`、符号如 `C++` 等无法覆盖的字符串）时，服务自动回退为纯转义字面匹配。查询含 `%` 或 `_` 时直接关闭 MATCH 分支，确保通配字符按字面匹配、不扩大结果。EXPLAIN 实测新的 `MATCH AND literal` 查询仍使用 `ft_article_search` 全量索引。实测证据见 `server/evidence/T04-ngram-evidence.sql` 与同名 `.txt`（含确定性部分重叠反例，探测数据行在脚本首尾自行清理）。
+- OpenAPI 覆盖全部新增公开/管理路径、请求/响应 schema 与 `bearerAuth` 管理端安全要求；仅 `local` profile 开放。
+
+### 11.3 测试
+
+- `mvn -f server/pom.xml verify`：当前 63 个测试，覆盖单元校验/摘要/搜索转义、真实 HTTP + 真实 MySQL 的公开与管理文章、分类标签、归档跨月、访问量并发原子递增、分页与筛选交集、草稿泄漏、撤回、权限 401/403、重复 slug 与失败回滚、ngram 连续字面匹配/确定性部分重叠反例/单字/停用词/符号/通配符、OpenAPI 与中英日错误文案、Flyway V1/V2 重启幂等及表/索引断言。
+- 文章集成测试使用唯一 `t04-<runToken>` 前缀并在 `@AfterEach` 仅删除自身创建的 `article/article_tag/tag/category` 行；不使用 Flyway clean/drop，不改动已有数据。真实 HTTP 每个请求独立提交事务，且 InnoDB FULLTEXT 不检索未提交行（已实测），因此未用测试级事务回滚，而采用自有数据清理；纯校验/摘要/转义逻辑为无数据库单元测试。
+- 证据与报告见 `server/T04-REPORT.md`、`server/evidence/` 与 `server/target/`（被 `.gitignore` 忽略）。
+
+### 11.4 运行注意
+
+- 若本机 8080 正运行旧的可执行 jar（`server/target/blog-server-0.1.0-SNAPSHOT.jar`），Windows 会锁定该文件导致 `spring-boot:repackage` 重命名失败；需先停止旧服务再执行 `mvn -f server/pom.xml verify`。不要在未停旧进程时反复构建覆盖该 jar。

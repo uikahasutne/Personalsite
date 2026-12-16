@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.personalsite.blog.article.mapper.ArticleMapper">
+
+    <sql id="articleColumns">
+        a.id, a.slug, a.title, a.excerpt, a.markdown, a.status, a.category_id,
+        a.published_at, a.view_count, a.created_at, a.updated_at
+    </sql>
+
+    <!--
+        Search: MySQL 8 ngram FULLTEXT (token_size=2) is used as the candidate filter for
+        multi-character queries, but a hit on any single overlapping bigram is not enough to
+        return an article: the escaped literal LIKE condition is ANDed so only rows containing
+        the contiguous search text match. The literal condition also serves as the fallback for
+        single characters, short stopwords, symbols and strings the ngram tokenizer cannot
+        cover. % and _ are escaped with '!' so they can never act as SQL wildcards; the service
+        disables the MATCH branch for them and retries with literal-only matching whenever the
+        ngram candidate query produces no rows (stopword-only / symbol-only queries).
+    -->
+    <sql id="articleSearchCondition">
+        <if test="searchActive">
+            AND (
+                <if test="useFulltext">
+                    MATCH(a.title, a.excerpt, a.markdown) AGAINST (#{q} IN NATURAL LANGUAGE MODE)
+                    AND
+                </if>
+                (
+                    a.title LIKE CONCAT('%', #{qLike}, '%') ESCAPE '!'
+                    OR a.excerpt LIKE CONCAT('%', #{qLike}, '%') ESCAPE '!'
+                    OR a.markdown LIKE CONCAT('%', #{qLike}, '%') ESCAPE '!'
+                )
+            )
+        </if>
+    </sql>
+
+    <select id="selectPublishedPage" resultType="com.personalsite.blog.article.domain.Article">
+        SELECT <include refid="articleColumns"/>
+        FROM article a
+        WHERE a.status = 'PUBLISHED'
+        <include refid="articleSearchCondition"/>
+        <if test="categoryId != null">
+            AND a.category_id = #{categoryId}
+        </if>
+        <if test="tagId != null">
+            AND EXISTS (SELECT 1 FROM article_tag atf WHERE atf.article_id = a.id AND atf.tag_id = #{tagId})
+        </if>
+        <if test="publishedFrom != null">
+            AND a.published_at &gt;= #{publishedFrom}
+        </if>
+        <if test="publishedTo != null">
+            AND a.published_at &lt; #{publishedTo}
+        </if>
+        ORDER BY a.published_at DESC, a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countPublishedPage" resultType="long">
+        SELECT COUNT(*)
+        FROM article a
+        WHERE a.status = 'PUBLISHED'
+        <include refid="articleSearchCondition"/>
+        <if test="categoryId != null">
+            AND a.category_id = #{categoryId}
+        </if>
+        <if test="tagId != null">
+            AND EXISTS (SELECT 1 FROM article_tag atf WHERE atf.article_id = a.id AND atf.tag_id = #{tagId})
+        </if>
+        <if test="publishedFrom != null">
+            AND a.published_at &gt;= #{publishedFrom}
+        </if>
+        <if test="publishedTo != null">
+            AND a.published_at &lt; #{publishedTo}
+        </if>
+    </select>
+
+    <select id="selectAdminPage" resultType="com.personalsite.blog.article.domain.Article">
+        SELECT <include refid="articleColumns"/>
+        FROM article a
+        WHERE 1 = 1
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        <include refid="articleSearchCondition"/>
+        ORDER BY a.updated_at DESC, a.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countAdminPage" resultType="long">
+        SELECT COUNT(*)
+        FROM article a
+        WHERE 1 = 1
+        <if test="status != null">
+            AND a.status = #{status}
+        </if>
+        <include refid="articleSearchCondition"/>
+    </select>
+
+    <select id="selectOlderPublished" resultType="com.personalsite.blog.article.domain.Article">
+        SELECT <include refid="articleColumns"/>
+        FROM article a
+        WHERE a.status = 'PUBLISHED'
+          AND (a.published_at &lt; #{publishedAt}
+               OR (a.published_at = #{publishedAt} AND a.id &lt; #{id}))
+        ORDER BY a.published_at DESC, a.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectNewerPublished" resultType="com.personalsite.blog.article.domain.Article">
+        SELECT <include refid="articleColumns"/>
+        FROM article a
+        WHERE a.status = 'PUBLISHED'
+          AND (a.published_at &gt; #{publishedAt}
+               OR (a.published_at = #{publishedAt} AND a.id &gt; #{id}))
+        ORDER BY a.published_at ASC, a.id ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectRelatedByTags" resultType="com.personalsite.blog.article.domain.Article">
+        SELECT <include refid="articleColumns"/>
+        FROM article a
+        JOIN article_tag rel ON rel.article_id = a.id
+        WHERE a.status = 'PUBLISHED'
+          AND a.id &lt;&gt; #{articleId}
+          AND rel.tag_id IN (SELECT own.tag_id FROM article_tag own WHERE own.article_id = #{articleId})
+        GROUP BY a.id
+        ORDER BY COUNT(*) DESC, a.published_at DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectRelatedByCategory" resultType="com.personalsite.blog.article.domain.Article">
+        SELECT <include refid="articleColumns"/>
+        FROM article a
+        WHERE a.status = 'PUBLISHED'
+          AND a.category_id = #{categoryId}
+          AND a.id NOT IN
+          <foreach collection="excludeIds" item="excludedId" open="(" separator="," close=")">
+              #{excludedId}
+          </foreach>
+        ORDER BY a.published_at DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectArchives" resultType="com.personalsite.blog.article.mapper.ArchiveRow">
+        SELECT DATE_FORMAT(DATE_ADD(a.published_at, INTERVAL 8 HOUR), '%Y-%m') AS archive_month,
+               COUNT(*) AS article_count
+        FROM article a
+        WHERE a.status = 'PUBLISHED'
+          AND a.published_at IS NOT NULL
+        GROUP BY archive_month
+        ORDER BY archive_month DESC
+    </select>
+
+</mapper>

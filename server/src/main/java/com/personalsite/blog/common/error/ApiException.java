@@ -51,6 +51,14 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "error.not_found");
     }
 
+    public static ApiException articleNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "ARTICLE_NOT_FOUND", "error.article_not_found");
+    }
+
+    public static ApiException slugConflict() {
+        return new ApiException(HttpStatus.CONFLICT, "SLUG_CONFLICT", "error.slug_conflict");
+    }
+
     public static ApiException methodNotAllowed() {
         return new ApiException(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "error.method_not_allowed");
     }

@@ -1,0 +1,40 @@
+# T04 Maven verify evidence summary (workspace command, real isolated DB 127.0.0.1:13316/blog_test)
+# Source log: server/target/t04-verify-rerun.log
+# Command: mvn -f server/pom.xml verify (8080 stopped by Coordinator; worker did not start any 8080 service)
+
+[INFO] Running com.personalsite.blog.article.service.ArticleInputValidatorTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.118 s -- in com.personalsite.blog.article.service.ArticleInputValidatorTest
+[INFO] Running com.personalsite.blog.article.service.ArticleSearchQueryTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in com.personalsite.blog.article.service.ArticleSearchQueryTest
+[INFO] Running com.personalsite.blog.article.service.ExcerptGeneratorTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.personalsite.blog.article.service.ExcerptGeneratorTest
+[INFO] Running com.personalsite.blog.auth.config.JwtPropertiesTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in com.personalsite.blog.auth.config.JwtPropertiesTest
+[INFO] Running com.personalsite.blog.auth.service.AdminBootstrapRunnerTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.799 s -- in com.personalsite.blog.auth.service.AdminBootstrapRunnerTest
+[INFO] Running com.personalsite.blog.auth.service.JwtServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.312 s -- in com.personalsite.blog.auth.service.JwtServiceTest
+[INFO] Running com.personalsite.blog.auth.service.LoginRateLimiterTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in com.personalsite.blog.auth.service.LoginRateLimiterTest
+[INFO] Running com.personalsite.blog.common.error.GlobalExceptionHandlerTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.039 s -- in com.personalsite.blog.common.error.GlobalExceptionHandlerTest
+[INFO] Running com.personalsite.blog.health.HealthServiceTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.249 s -- in com.personalsite.blog.health.HealthServiceTest
+[INFO] Running com.personalsite.blog.integration.ArticleAdminIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.083 s -- in com.personalsite.blog.integration.ArticleAdminIntegrationTest
+[INFO] Running com.personalsite.blog.integration.ArticleOpenApiIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.756 s -- in com.personalsite.blog.integration.ArticleOpenApiIntegrationTest
+[INFO] Running com.personalsite.blog.integration.ArticlePublicIntegrationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.755 s -- in com.personalsite.blog.integration.ArticlePublicIntegrationTest
+[INFO] Running com.personalsite.blog.integration.ArticleSearchIntegrationTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.172 s -- in com.personalsite.blog.integration.ArticleSearchIntegrationTest
+[INFO] Running com.personalsite.blog.integration.FoundationIntegrationTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.670 s -- in com.personalsite.blog.integration.FoundationIntegrationTest
+[INFO] Running com.personalsite.blog.integration.MigrationRestartIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.559 s -- in com.personalsite.blog.integration.MigrationRestartIntegrationTest
+[INFO] Running com.personalsite.blog.integration.RateLimitIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.057 s -- in com.personalsite.blog.integration.RateLimitIntegrationTest
+[INFO] Results:
+[INFO] Tests run: 63, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+[INFO] Total time:  19.961 s

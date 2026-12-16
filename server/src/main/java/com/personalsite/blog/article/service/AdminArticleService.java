@@ -1,0 +1,170 @@
+package com.personalsite.blog.article.service;
+
+import com.personalsite.blog.article.domain.Article;
+import com.personalsite.blog.article.domain.ArticleStatus;
+import com.personalsite.blog.article.dto.AdminArticleDetail;
+import com.personalsite.blog.article.dto.AdminArticleSummary;
+import com.personalsite.blog.article.dto.ArticleEditRequest;
+import com.personalsite.blog.article.mapper.ArticleMapper;
+import com.personalsite.blog.article.mapper.ArticleTagMapper;
+import com.personalsite.blog.common.error.ApiException;
+import com.personalsite.blog.common.web.PageResponse;
+import com.personalsite.blog.common.web.RequestParams;
+import com.personalsite.blog.taxonomy.service.TaxonomyService;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+@Service
+public class AdminArticleService {
+
+    private final ArticleMapper articleMapper;
+    private final ArticleTagMapper articleTagMapper;
+    private final TaxonomyService taxonomyService;
+    private final ArticleAssembler articleAssembler;
+
+    public AdminArticleService(ArticleMapper articleMapper, ArticleTagMapper articleTagMapper,
+                               TaxonomyService taxonomyService, ArticleAssembler articleAssembler) {
+        this.articleMapper = articleMapper;
+        this.articleTagMapper = articleTagMapper;
+        this.taxonomyService = taxonomyService;
+        this.articleAssembler = articleAssembler;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<AdminArticleSummary> list(String pageRaw, String sizeRaw, String qRaw,
+                                                  String statusRaw) {
+        int page = RequestParams.page(pageRaw);
+        int size = RequestParams.size(sizeRaw);
+        ArticleSearchQuery search = ArticleSearchQuery.of(qRaw);
+        String status = normalizeStatusFilter(statusRaw);
+        boolean useFulltext = search.isUseFulltext();
+        long total = articleMapper.countAdminPage(
+                search.isActive(), useFulltext, search.getText(), search.getLikePattern(), status);
+        if (search.isActive() && useFulltext && total == 0) {
+            // ngram cannot cover single/stopword/symbol-only queries: fall back to literal only.
+            useFulltext = false;
+            total = articleMapper.countAdminPage(
+                    true, false, search.getText(), search.getLikePattern(), status);
+        }
+        List<Article> rows = total == 0
+                ? List.of()
+                : articleMapper.selectAdminPage(
+                        search.isActive(), useFulltext, search.getText(), search.getLikePattern(),
+                        status, size, (long) (page - 1) * size);
+        return new PageResponse<>(articleAssembler.toAdminSummaries(rows), page, size, total);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminArticleDetail detail(String idRaw) {
+        Long id = RequestParams.requiredId(idRaw);
+        Article article = articleMapper.selectArticleById(id);
+        if (article == null) {
+            throw ApiException.articleNotFound();
+        }
+        return articleAssembler.toAdminDetail(article);
+    }
+
+    /**
+     * Creates an article together with its category/tag resolution and relations in one
+     * transaction. A slug conflict rolls back any freshly created category/tag as well.
+     */
+    @Transactional
+    public AdminArticleDetail create(ArticleEditRequest request) {
+        NormalizedArticleInput input = ArticleInputValidator.validate(request);
+        LocalDateTime now = nowUtc();
+        Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), now);
+        List<Long> tagIds = taxonomyService.resolveTagIds(input.tagNames(), now);
+
+        Article article = new Article();
+        article.setSlug(input.slug());
+        article.setTitle(input.title());
+        article.setExcerpt(input.excerpt());
+        article.setMarkdown(input.markdown());
+        article.setStatus(input.status().name());
+        article.setCategoryId(categoryId);
+        article.setPublishedAt(input.status() == ArticleStatus.PUBLISHED ? now : null);
+        article.setViewCount(0L);
+        article.setCreatedAt(now);
+        article.setUpdatedAt(now);
+        try {
+            articleMapper.insertArticle(article);
+        } catch (DuplicateKeyException ex) {
+            throw ApiException.slugConflict();
+        }
+
+        if (!tagIds.isEmpty()) {
+            articleTagMapper.insertBatch(article.getId(), tagIds);
+        }
+        return articleAssembler.toAdminDetail(article);
+    }
+
+    /**
+     * Complete replacement of an article. Editing a published article keeps its original
+     * publish time; withdrawing clears it; republishing starts a new publish time.
+     * Article row, category/tag resolution and article_tag rows share one transaction, so a
+     * duplicate slug or any later failure rolls the whole replacement back.
+     */
+    @Transactional
+    public AdminArticleDetail update(String idRaw, ArticleEditRequest request) {
+        Long id = RequestParams.requiredId(idRaw);
+        NormalizedArticleInput input = ArticleInputValidator.validate(request);
+        Article existing = articleMapper.selectArticleById(id);
+        if (existing == null) {
+            throw ApiException.articleNotFound();
+        }
+        LocalDateTime now = nowUtc();
+        Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), now);
+        List<Long> tagIds = taxonomyService.resolveTagIds(input.tagNames(), now);
+
+        LocalDateTime publishedAt;
+        if (input.status() == ArticleStatus.PUBLISHED) {
+            publishedAt = existing.getPublishedAt() != null ? existing.getPublishedAt() : now;
+        } else {
+            publishedAt = null;
+        }
+        existing.setSlug(input.slug());
+        existing.setTitle(input.title());
+        existing.setExcerpt(input.excerpt());
+        existing.setMarkdown(input.markdown());
+        existing.setStatus(input.status().name());
+        existing.setCategoryId(categoryId);
+        existing.setPublishedAt(publishedAt);
+        existing.setUpdatedAt(now);
+        try {
+            int updated = articleMapper.updateArticle(existing);
+            if (updated != 1) {
+                throw ApiException.articleNotFound();
+            }
+        } catch (DuplicateKeyException ex) {
+            throw ApiException.slugConflict();
+        }
+
+        articleTagMapper.deleteByArticleId(id);
+        if (!tagIds.isEmpty()) {
+            articleTagMapper.insertBatch(id, tagIds);
+        }
+        return articleAssembler.toAdminDetail(existing);
+    }
+
+    private static String normalizeStatusFilter(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String value = raw.strip();
+        ArticleStatus status = ArticleStatus.fromWire(value);
+        if (status == null) {
+            throw ApiException.validation();
+        }
+        return status.name();
+    }
+
+    private static LocalDateTime nowUtc() {
+        return LocalDateTime.now(Clock.systemUTC()).truncatedTo(ChronoUnit.MILLIS);
+    }
+}
