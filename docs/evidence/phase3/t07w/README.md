@@ -1,0 +1,5 @@
+# T07W evidence
+
+- `verify.log` / `verify-report.json` (.local/t07w): 35/35 checks from `verify.cjs`, real Chrome headless against production build `apps/web/dist` on isolated 127.0.0.1:4187 (static server `.local/t07e/serve.cjs`, /api proxied to 127.0.0.1:8080). **Boundary stub clearly marked**: at run time the 8080 process was still the old T04 jar, so ONLY `GET /api/v1/settings` and `GET /api/v1/media/{32hex}` were fulfilled via Playwright route interception with synthetic stub values; health/articles/categories/archives hit the real server.
+- `real-probe.log`: follow-up probe after the 8080 backend was replaced with the V4 build serving real `GET /api/v1/settings` (revision 0 defaults). No stubs; default settings render, navigation and SEO title update, zero page errors.
+- Screenshots (all show stub-sourced settings values; captions/screen-crop only, no credentials): `home-1440-light.png`, `articles-1440-light.png`, `articles-1440-dark.png`, `home-768-light.png`, `home-768-light-reduced.png`, `home-360-light.png`, `home-360-menu-light.png`.

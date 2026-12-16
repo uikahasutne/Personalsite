@@ -47,6 +47,8 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const systemReducedMotion = ref(false);
   const themePreference = ref<ThemePreference>(readStoredTheme());
   const motionPreference = ref<MotionPreference | null>(readStoredMotion());
+  // Site-level motion switch from public settings; false disables all motion.
+  const siteMotionEnabled = ref(true);
   let initialized = false;
 
   const resolvedTheme = computed<ResolvedTheme>(() => {
@@ -56,8 +58,10 @@ export const usePreferencesStore = defineStore('preferences', () => {
     return themePreference.value;
   });
 
-  // An explicit on/off choice wins; otherwise the system reduced-motion setting decides.
+  // A site-wide motion switch can turn motion off; otherwise an explicit
+  // on/off choice wins, and without a choice the system reduced-motion setting decides.
   const resolvedMotion = computed<MotionPreference>(() => {
+    if (!siteMotionEnabled.value) return 'off';
     if (motionPreference.value !== null) return motionPreference.value;
     return systemReducedMotion.value ? 'off' : 'on';
   });
@@ -75,9 +79,16 @@ export const usePreferencesStore = defineStore('preferences', () => {
   }
 
   function toggleMotion(): void {
+    if (!siteMotionEnabled.value) return;
     const next: MotionPreference = resolvedMotion.value === 'on' ? 'off' : 'on';
     motionPreference.value = next;
     writeStorage(MOTION_STORAGE_KEY, next);
+    apply();
+  }
+
+  function setSiteMotion(enabled: boolean): void {
+    if (siteMotionEnabled.value === enabled) return;
+    siteMotionEnabled.value = enabled;
     apply();
   }
 
@@ -115,10 +126,12 @@ export const usePreferencesStore = defineStore('preferences', () => {
   return {
     themePreference,
     motionPreference,
+    siteMotionEnabled,
     resolvedTheme,
     resolvedMotion,
     setTheme,
     toggleMotion,
+    setSiteMotion,
     init,
   };
 });

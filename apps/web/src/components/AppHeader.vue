@@ -2,7 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from '@/i18n';
-import { isNavActive, navItems } from '@/lib/navigation';
+import { isNavActive, resolveVisibleNav } from '@/lib/navigation';
+import { useSettingsStore } from '@/stores/settings';
 import AppIcon from './AppIcon.vue';
 import BrandMark from './BrandMark.vue';
 import MotionToggle from './MotionToggle.vue';
@@ -10,6 +11,12 @@ import ThemeSwitcher from './ThemeSwitcher.vue';
 
 const { t } = useI18n();
 const route = useRoute();
+const settingsStore = useSettingsStore();
+
+const brandName = computed(() => settingsStore.settings?.name ?? t('brand.name'));
+const logo = computed(() => settingsStore.settings?.logo ?? '');
+const visibleNav = computed(() => resolveVisibleNav(settingsStore.settings));
+const hasAnnouncement = computed(() => Boolean(settingsStore.settings?.announcement));
 
 const headerEl = ref<HTMLElement | null>(null);
 const toggleRef = ref<HTMLButtonElement | null>(null);
@@ -17,8 +24,11 @@ const menuOpen = ref(false);
 const scrolled = ref(false);
 
 const isHome = computed(() => route.name === 'home');
-// The home hero sits under a transparent header; it turns into the glass bar once scrolled or while the menu is open.
-const isSolid = computed(() => !isHome.value || scrolled.value || menuOpen.value);
+// The home hero sits under a transparent header; it turns into the glass bar once
+// scrolled, while the menu is open, or when an announcement bar occupies the top.
+const isSolid = computed(
+  () => !isHome.value || scrolled.value || menuOpen.value || hasAnnouncement.value,
+);
 
 function refreshScrolled(): void {
   scrolled.value = window.scrollY > 24;
@@ -87,15 +97,19 @@ onBeforeUnmount(() => {
     }"
   >
     <div class="header-inner">
-      <RouterLink :to="{ name: 'home' }" class="brand-link" :aria-label="t('a11y.brandHome')">
-        <BrandMark />
-        <span class="brand-name">{{ t('brand.name') }}</span>
+      <RouterLink
+        :to="{ name: 'home' }"
+        class="brand-link"
+        :aria-label="t('a11y.brandHome', { name: brandName })"
+      >
+        <BrandMark :logo="logo" />
+        <span class="brand-name">{{ brandName }}</span>
       </RouterLink>
 
       <nav class="desktop-nav" :aria-label="t('nav.legend')">
         <RouterLink
-          v-for="item in navItems"
-          :key="item.routeName"
+          v-for="item in visibleNav"
+          :key="item.key"
           :to="{ name: item.routeName }"
           class="nav-link"
           :class="{ 'is-active': isNavActive(route.name, item.routeName) }"
@@ -127,8 +141,8 @@ onBeforeUnmount(() => {
     <div v-if="menuOpen" id="site-mobile-nav" class="mobile-nav">
       <nav class="mobile-nav-list" :aria-label="t('nav.mobileLegend')">
         <RouterLink
-          v-for="item in navItems"
-          :key="item.routeName"
+          v-for="item in visibleNav"
+          :key="item.key"
           :to="{ name: item.routeName }"
           class="mobile-nav-link"
           :class="{ 'is-active': isNavActive(route.name, item.routeName) }"

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import { useI18n, type MessageKey } from '@/i18n';
+import type { MessageKey } from '@/i18n';
+import { setDetailTitle } from '@/lib/page-meta';
 import HomeView from '@/views/HomeView.vue';
 import NotFoundView from '@/views/NotFoundView.vue';
 
@@ -64,8 +65,9 @@ const router = createRouter({
 });
 
 router.afterEach((to) => {
-  const { t } = useI18n();
-  document.title = t(to.meta.titleKey ?? 'meta.title');
+  if (to.name !== 'article-detail') {
+    setDetailTitle(null);
+  }
 });
 
 export default router;

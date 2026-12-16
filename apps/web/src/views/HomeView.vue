@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   listArchives,
   listArticles,
@@ -15,14 +15,91 @@ import StatePanel from '@/components/StatePanel.vue';
 import { useI18n } from '@/i18n';
 import { monthLabel } from '@/lib/articles';
 import { describeApiError } from '@/lib/errors';
+import { resolveVisibleModules } from '@/lib/navigation';
+import { resolvePageBackground, type SiteSettings } from '@/lib/settings';
+import { useSettingsStore } from '@/stores/settings';
 
 type Phase = 'loading' | 'ready' | 'error';
+type TaxonomyPanel = 'categories' | 'archives';
+
+interface LatestBlock {
+  key: 'latest';
+  kind: 'latest';
+  anchor: 'latest';
+}
+
+interface TaxonomyBlock {
+  key: string;
+  kind: 'taxonomy';
+  anchor: string;
+  panels: TaxonomyPanel[];
+}
+
+type HomeBlock = LatestBlock | TaxonomyBlock;
 
 const LATEST_SIZE = 5;
 const HOME_CATEGORY_LIMIT = 5;
 const HOME_ARCHIVE_LIMIT = 4;
 
 const { t, locale } = useI18n();
+const settingsStore = useSettingsStore();
+
+const settings = computed<SiteSettings | null>(() => settingsStore.settings);
+const brandName = computed(() => settings.value?.name ?? t('brand.name'));
+const signatureText = computed(() =>
+  settings.value ? settings.value.signature : t('hero.signature'),
+);
+const avatarUrl = computed(() => settings.value?.avatar ?? '');
+const avatarFailed = ref(false);
+watch(avatarUrl, () => {
+  avatarFailed.value = false;
+});
+const showAvatar = computed(() => Boolean(avatarUrl.value) && !avatarFailed.value);
+
+const heroBackground = computed(() => resolvePageBackground(settings.value, 'home'));
+const heroStyle = computed<Record<string, string>>(() => {
+  const style: Record<string, string> = {};
+  if (heroBackground.value) {
+    style['--home-art-image'] = `url("${heroBackground.value}")`;
+  }
+  return style;
+});
+const heroClasses = computed(() => ({ 'home-hero--custom': Boolean(heroBackground.value) }));
+
+const visibleModules = computed(() => resolveVisibleModules(settings.value));
+
+// Group adjacent taxonomy modules into the existing two-panel grid while
+// preserving the configured module order.
+const blocks = computed<HomeBlock[]>(() => {
+  const result: HomeBlock[] = [];
+  let pending: TaxonomyPanel[] = [];
+  let groupIndex = 0;
+
+  function flushTaxonomy(): void {
+    if (pending.length === 0) return;
+    groupIndex += 1;
+    result.push({
+      key: `taxonomy-${groupIndex}`,
+      kind: 'taxonomy',
+      anchor: `taxonomy-${groupIndex}`,
+      panels: pending,
+    });
+    pending = [];
+  }
+
+  for (const module of visibleModules.value) {
+    if (module === 'latest') {
+      flushTaxonomy();
+      result.push({ key: 'latest', kind: 'latest', anchor: 'latest' });
+    } else {
+      pending.push(module);
+    }
+  }
+  flushTaxonomy();
+  return result;
+});
+
+const heroScrollTarget = computed(() => `#${blocks.value[0]?.anchor ?? 'status'}`);
 
 const latestPhase = ref<Phase>('loading');
 const latestError = ref('');
@@ -123,10 +200,23 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="home-view">
-    <section class="home-hero" aria-labelledby="hero-heading">
+    <section
+      class="home-hero"
+      :class="heroClasses"
+      :style="heroStyle"
+      aria-labelledby="hero-heading"
+    >
       <div class="home-hero-scrim" aria-hidden="true"></div>
       <div class="home-hero-inner">
         <div class="home-signature">
+          <img
+            v-if="showAvatar"
+            class="hero-avatar"
+            :src="avatarUrl"
+            :alt="t('hero.avatarAlt', { name: brandName })"
+            decoding="async"
+            @error="avatarFailed = true"
+          />
           <p class="hero-kicker reveal">
             <AppIcon name="sparkles" :size="16" />
             <span>{{ t('hero.kicker') }}</span>
@@ -135,189 +225,203 @@ onBeforeUnmount(() => {
             {{ t('hero.title') }}
           </h1>
           <p class="hero-lead reveal reveal-delay-2">{{ t('hero.lead') }}</p>
-          <p class="hero-signature-line reveal reveal-delay-2">
+          <p v-if="signatureText" class="hero-signature-line reveal reveal-delay-2">
             <span class="hero-signature-rule" aria-hidden="true"></span>
-            <span>{{ t('hero.signature') }}</span>
+            <span class="hero-signature-text">{{ signatureText }}</span>
           </p>
         </div>
       </div>
-      <a class="hero-scroll" href="#latest" :aria-label="t('hero.scroll')">
+      <a class="hero-scroll" :href="heroScrollTarget" :aria-label="t('hero.scroll')">
         <span>{{ t('hero.scroll') }}</span>
         <AppIcon name="chevron-down" :size="18" />
       </a>
     </section>
 
     <div class="home-body">
-      <section id="latest" class="home-section" aria-labelledby="latest-heading">
-        <header class="section-head">
-          <div>
-            <p class="section-eyebrow">{{ t('home.latest.eyebrow') }}</p>
-            <h2 id="latest-heading" class="section-title">{{ t('home.latest.title') }}</h2>
-            <p class="section-lead">{{ t('home.latest.description') }}</p>
-          </div>
-          <RouterLink :to="{ name: 'articles' }" class="section-more">
-            <span>{{ t('home.latest.viewAll') }}</span>
-            <AppIcon name="arrow-right" :size="16" />
-          </RouterLink>
-        </header>
-
-        <p v-if="latestPhase === 'loading'" class="sr-only" role="status">
-          {{ t('home.latest.loading') }}
-        </p>
-        <div v-if="latestPhase === 'loading'" class="bento-grid" aria-hidden="true">
-          <div class="skeleton-card bento-card--feature">
-            <div class="skeleton skeleton-line skeleton-line--sm"></div>
-            <div class="skeleton skeleton-line skeleton-line--xl"></div>
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line skeleton-line--md"></div>
-          </div>
-          <div class="skeleton-card bento-card--secondary">
-            <div class="skeleton skeleton-line skeleton-line--sm"></div>
-            <div class="skeleton skeleton-line skeleton-line--lg"></div>
-            <div class="skeleton skeleton-line skeleton-line--md"></div>
-          </div>
-          <div class="skeleton-card bento-card--secondary">
-            <div class="skeleton skeleton-line skeleton-line--sm"></div>
-            <div class="skeleton skeleton-line skeleton-line--lg"></div>
-            <div class="skeleton skeleton-line skeleton-line--md"></div>
-          </div>
-        </div>
-
-        <StatePanel
-          v-else-if="latestPhase === 'error'"
-          tone="error"
-          icon="alert-circle"
-          :title="t('home.latest.errorTitle')"
-          :description="latestError"
-          :retry-label="t('common.retry')"
-          @retry="loadLatest"
-        />
-
-        <StatePanel
-          v-else-if="latest.length === 0"
-          tone="empty"
-          icon="book-open"
-          :title="t('home.latest.emptyTitle')"
-          :description="t('home.latest.emptyDescription')"
-        />
-
-        <div v-else class="bento-grid">
-          <ArticleCard
-            v-for="(article, index) in latest"
-            :key="article.id"
-            v-reveal
-            :article="article"
-            variant="bento"
-            :class="bentoClass(index, latest.length)"
-          />
-        </div>
-      </section>
-
-      <section class="home-taxonomy" :aria-label="t('home.taxonomy.ariaLabel')">
-        <div v-reveal class="home-panel">
-          <header class="panel-head">
+      <template v-for="block in blocks" :key="block.key">
+        <section
+          v-if="block.kind === 'latest'"
+          :id="block.anchor"
+          class="home-section"
+          aria-labelledby="latest-heading"
+        >
+          <header class="section-head">
             <div>
-              <h2 class="section-title section-title--sm">{{ t('home.categories.title') }}</h2>
-              <p class="section-lead">{{ t('home.categories.description') }}</p>
+              <p class="section-eyebrow">{{ t('home.latest.eyebrow') }}</p>
+              <h2 id="latest-heading" class="section-title">{{ t('home.latest.title') }}</h2>
+              <p class="section-lead">{{ t('home.latest.description') }}</p>
             </div>
-            <RouterLink :to="{ name: 'categories' }" class="section-more">
-              <span>{{ t('home.categories.viewAll') }}</span>
+            <RouterLink :to="{ name: 'articles' }" class="section-more">
+              <span>{{ t('home.latest.viewAll') }}</span>
               <AppIcon name="arrow-right" :size="16" />
             </RouterLink>
           </header>
 
-          <p v-if="categoriesPhase === 'loading'" class="sr-only" role="status">
-            {{ t('categories.loading') }}
+          <p v-if="latestPhase === 'loading'" class="sr-only" role="status">
+            {{ t('home.latest.loading') }}
           </p>
-          <div v-if="categoriesPhase === 'loading'" class="panel-skeleton" aria-hidden="true">
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line skeleton-line--md"></div>
-            <div class="skeleton skeleton-line skeleton-line--sm"></div>
-          </div>
-          <StatePanel
-            v-else-if="categoriesPhase === 'error'"
-            compact
-            tone="error"
-            icon="alert-circle"
-            :title="t('home.categories.errorTitle')"
-            :description="categoriesError"
-            :retry-label="t('common.retry')"
-            @retry="loadCategories"
-          />
-          <StatePanel
-            v-else-if="topCategories.length === 0"
-            compact
-            tone="empty"
-            icon="folder"
-            :title="t('home.categories.empty')"
-          />
-          <ul v-else class="tax-list">
-            <li v-for="item in topCategories" :key="item.id">
-              <RouterLink
-                :to="{ name: 'articles', query: { categoryId: item.id } }"
-                class="tax-link"
-                :aria-label="t('categories.openAria', { name: item.name, count: item.articleCount })"
-              >
-                <span class="tax-link-name">{{ item.name }}</span>
-                <span class="tax-link-count">{{ t('categories.articleCount', { count: item.articleCount }) }}</span>
-                <AppIcon name="arrow-right" :size="15" />
-              </RouterLink>
-            </li>
-          </ul>
-        </div>
-
-        <div v-reveal class="home-panel">
-          <header class="panel-head">
-            <div>
-              <h2 class="section-title section-title--sm">{{ t('home.archives.title') }}</h2>
-              <p class="section-lead">{{ t('home.archives.description') }}</p>
+          <div v-if="latestPhase === 'loading'" class="bento-grid" aria-hidden="true">
+            <div class="skeleton-card bento-card--feature">
+              <div class="skeleton skeleton-line skeleton-line--sm"></div>
+              <div class="skeleton skeleton-line skeleton-line--xl"></div>
+              <div class="skeleton skeleton-line"></div>
+              <div class="skeleton skeleton-line skeleton-line--md"></div>
             </div>
-            <RouterLink :to="{ name: 'archives' }" class="section-more">
-              <span>{{ t('home.archives.viewAll') }}</span>
-              <AppIcon name="arrow-right" :size="16" />
-            </RouterLink>
-          </header>
-
-          <p v-if="archivesPhase === 'loading'" class="sr-only" role="status">
-            {{ t('archives.loading') }}
-          </p>
-          <div v-if="archivesPhase === 'loading'" class="panel-skeleton" aria-hidden="true">
-            <div class="skeleton skeleton-line"></div>
-            <div class="skeleton skeleton-line skeleton-line--md"></div>
-            <div class="skeleton skeleton-line skeleton-line--sm"></div>
+            <div class="skeleton-card bento-card--secondary">
+              <div class="skeleton skeleton-line skeleton-line--sm"></div>
+              <div class="skeleton skeleton-line skeleton-line--lg"></div>
+              <div class="skeleton skeleton-line skeleton-line--md"></div>
+            </div>
+            <div class="skeleton-card bento-card--secondary">
+              <div class="skeleton skeleton-line skeleton-line--sm"></div>
+              <div class="skeleton skeleton-line skeleton-line--lg"></div>
+              <div class="skeleton skeleton-line skeleton-line--md"></div>
+            </div>
           </div>
+
           <StatePanel
-            v-else-if="archivesPhase === 'error'"
-            compact
+            v-else-if="latestPhase === 'error'"
             tone="error"
             icon="alert-circle"
-            :title="t('home.archives.errorTitle')"
-            :description="archivesError"
+            :title="t('home.latest.errorTitle')"
+            :description="latestError"
             :retry-label="t('common.retry')"
-            @retry="loadArchives"
+            @retry="loadLatest"
           />
+
           <StatePanel
-            v-else-if="recentArchives.length === 0"
-            compact
+            v-else-if="latest.length === 0"
             tone="empty"
-            icon="archive"
-            :title="t('home.archives.empty')"
+            icon="book-open"
+            :title="t('home.latest.emptyTitle')"
+            :description="t('home.latest.emptyDescription')"
           />
-          <ul v-else class="tax-list tax-list--months">
-            <li v-for="item in recentArchives" :key="item.month">
-              <RouterLink
-                :to="{ name: 'articles', query: { month: item.month } }"
-                class="tax-link"
-                :aria-label="t('archives.openAria', { month: monthLabel(item.month, locale), count: item.articleCount })"
-              >
-                <span class="tax-link-name">{{ monthLabel(item.month, locale) }}</span>
-                <span class="tax-link-count">{{ t('archives.monthCount', { count: item.articleCount }) }}</span>
-                <AppIcon name="arrow-right" :size="15" />
-              </RouterLink>
-            </li>
-          </ul>
-        </div>
-      </section>
+
+          <div v-else class="bento-grid">
+            <ArticleCard
+              v-for="(article, index) in latest"
+              :key="article.id"
+              v-reveal
+              :article="article"
+              variant="bento"
+              :class="bentoClass(index, latest.length)"
+            />
+          </div>
+        </section>
+
+        <section
+          v-else
+          :id="block.anchor"
+          class="home-taxonomy"
+          :aria-label="t('home.taxonomy.ariaLabel')"
+        >
+          <template v-for="panel in block.panels" :key="panel">
+            <div v-if="panel === 'categories'" v-reveal class="home-panel">
+              <header class="panel-head">
+                <div>
+                  <h2 class="section-title section-title--sm">{{ t('home.categories.title') }}</h2>
+                  <p class="section-lead">{{ t('home.categories.description') }}</p>
+                </div>
+                <RouterLink :to="{ name: 'categories' }" class="section-more">
+                  <span>{{ t('home.categories.viewAll') }}</span>
+                  <AppIcon name="arrow-right" :size="16" />
+                </RouterLink>
+              </header>
+
+              <p v-if="categoriesPhase === 'loading'" class="sr-only" role="status">
+                {{ t('categories.loading') }}
+              </p>
+              <div v-if="categoriesPhase === 'loading'" class="panel-skeleton" aria-hidden="true">
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line skeleton-line--md"></div>
+                <div class="skeleton skeleton-line skeleton-line--sm"></div>
+              </div>
+              <StatePanel
+                v-else-if="categoriesPhase === 'error'"
+                compact
+                tone="error"
+                icon="alert-circle"
+                :title="t('home.categories.errorTitle')"
+                :description="categoriesError"
+                :retry-label="t('common.retry')"
+                @retry="loadCategories"
+              />
+              <StatePanel
+                v-else-if="topCategories.length === 0"
+                compact
+                tone="empty"
+                icon="folder"
+                :title="t('home.categories.empty')"
+              />
+              <ul v-else class="tax-list">
+                <li v-for="item in topCategories" :key="item.id">
+                  <RouterLink
+                    :to="{ name: 'articles', query: { categoryId: item.id } }"
+                    class="tax-link"
+                    :aria-label="t('categories.openAria', { name: item.name, count: item.articleCount })"
+                  >
+                    <span class="tax-link-name">{{ item.name }}</span>
+                    <span class="tax-link-count">{{ t('categories.articleCount', { count: item.articleCount }) }}</span>
+                    <AppIcon name="arrow-right" :size="15" />
+                  </RouterLink>
+                </li>
+              </ul>
+            </div>
+
+            <div v-else v-reveal class="home-panel">
+              <header class="panel-head">
+                <div>
+                  <h2 class="section-title section-title--sm">{{ t('home.archives.title') }}</h2>
+                  <p class="section-lead">{{ t('home.archives.description') }}</p>
+                </div>
+                <RouterLink :to="{ name: 'archives' }" class="section-more">
+                  <span>{{ t('home.archives.viewAll') }}</span>
+                  <AppIcon name="arrow-right" :size="16" />
+                </RouterLink>
+              </header>
+
+              <p v-if="archivesPhase === 'loading'" class="sr-only" role="status">
+                {{ t('archives.loading') }}
+              </p>
+              <div v-if="archivesPhase === 'loading'" class="panel-skeleton" aria-hidden="true">
+                <div class="skeleton skeleton-line"></div>
+                <div class="skeleton skeleton-line skeleton-line--md"></div>
+                <div class="skeleton skeleton-line skeleton-line--sm"></div>
+              </div>
+              <StatePanel
+                v-else-if="archivesPhase === 'error'"
+                compact
+                tone="error"
+                icon="alert-circle"
+                :title="t('home.archives.errorTitle')"
+                :description="archivesError"
+                :retry-label="t('common.retry')"
+                @retry="loadArchives"
+              />
+              <StatePanel
+                v-else-if="recentArchives.length === 0"
+                compact
+                tone="empty"
+                icon="archive"
+                :title="t('home.archives.empty')"
+              />
+              <ul v-else class="tax-list tax-list--months">
+                <li v-for="item in recentArchives" :key="item.month">
+                  <RouterLink
+                    :to="{ name: 'articles', query: { month: item.month } }"
+                    class="tax-link"
+                    :aria-label="t('archives.openAria', { month: monthLabel(item.month, locale), count: item.articleCount })"
+                  >
+                    <span class="tax-link-name">{{ monthLabel(item.month, locale) }}</span>
+                    <span class="tax-link-count">{{ t('archives.monthCount', { count: item.articleCount }) }}</span>
+                    <AppIcon name="arrow-right" :size="15" />
+                  </RouterLink>
+                </li>
+              </ul>
+            </div>
+          </template>
+        </section>
+      </template>
 
       <section id="status" class="home-section home-status" aria-labelledby="status-heading">
         <header class="section-head">

@@ -15,13 +15,17 @@ import {
   shanghaiDateKey,
 } from '@/lib/articles';
 import { describeApiError } from '@/lib/errors';
+import { setDetailTitle } from '@/lib/page-meta';
 import type { TocItem } from '@/types/markdown';
+import { useSettingsStore } from '@/stores/settings';
 
 type Phase = 'loading' | 'ready' | 'not-found' | 'error';
 
 const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
+const settingsStore = useSettingsStore();
+const brandName = computed(() => settingsStore.settings?.name ?? t('brand.name'));
 
 const phase = ref<Phase>('loading');
 const detail = ref<Detail | null>(null);
@@ -140,11 +144,13 @@ const readingMinutes = computed(() =>
   detail.value ? estimateReadingMinutes(detail.value.markdown) : 1,
 );
 
-watch(detail, (value) => {
-  if (value) {
-    document.title = `${value.title} · ${t('brand.name')}`;
-  }
-});
+watch(
+  detail,
+  (value) => {
+    setDetailTitle(value ? value.title : null);
+  },
+  { immediate: true },
+);
 
 async function trackView(slugValue: string, token: number): Promise<void> {
   try {
@@ -411,6 +417,7 @@ onBeforeUnmount(() => {
     window.cancelAnimationFrame(scrollFrame);
     scrollFrame = 0;
   }
+  setDetailTitle(null);
 });
 </script>
 
@@ -548,7 +555,7 @@ onBeforeUnmount(() => {
                 <span>{{ t('article.copyright.title') }}</span>
               </p>
               <p class="article-copyright-text">
-                {{ t('article.copyright', { year: copyrightYear, brand: t('brand.name') }) }}
+                {{ t('article.copyright', { year: copyrightYear, brand: brandName }) }}
               </p>
               <p class="article-copyright-source">
                 <span class="article-copyright-source-label">

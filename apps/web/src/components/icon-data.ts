@@ -116,6 +116,16 @@ export const iconShapes = {
     { kind: 'line', x1: 4, y1: 12, x2: 4.01, y2: 12 },
     { kind: 'line', x1: 4, y1: 18, x2: 4.01, y2: 18 },
   ],
+  megaphone: [
+    { kind: 'path', d: 'M4 10.2v3.6l10.5 3.8V6.4L4 10.2Z' },
+    { kind: 'path', d: 'M14.5 9a3 3 0 0 1 0 6' },
+    { kind: 'path', d: 'M7.2 14.8V18' },
+  ],
+  'external-link': [
+    { kind: 'path', d: 'M14 4h6v6' },
+    { kind: 'path', d: 'M20 4 11 13' },
+    { kind: 'path', d: 'M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4' },
+  ],
 } as const satisfies Record<string, readonly IconShape[]>;
 
 export type IconName = keyof typeof iconShapes;

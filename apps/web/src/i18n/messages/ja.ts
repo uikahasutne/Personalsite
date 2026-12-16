@@ -1,17 +1,17 @@
 import type { MessageKey } from './zh-CN';
 
 const ja: Record<MessageKey, string> = {
-  'meta.title': 'パーソナルブログ',
-  'meta.titleHome': 'パーソナルブログ · ゆっくり書いて、丁寧に暮らす',
-  'meta.titleArticles': '記事 · パーソナルブログ',
-  'meta.titleArticle': '記事 · パーソナルブログ',
-  'meta.titleCategories': 'カテゴリー · パーソナルブログ',
-  'meta.titleTags': 'タグ · パーソナルブログ',
-  'meta.titleArchives': 'アーカイブ · パーソナルブログ',
-  'meta.titleNotFound': 'ページが見つかりません · パーソナルブログ',
+  'meta.title': '{brand}',
+  'meta.titleHome': '{brand} · ゆっくり書いて、丁寧に暮らす',
+  'meta.titleArticles': '記事 · {brand}',
+  'meta.titleArticle': '記事 · {brand}',
+  'meta.titleCategories': 'カテゴリー · {brand}',
+  'meta.titleTags': 'タグ · {brand}',
+  'meta.titleArchives': 'アーカイブ · {brand}',
+  'meta.titleNotFound': 'ページが見つかりません · {brand}',
 
   'a11y.skipToContent': 'メインコンテンツへ移動',
-  'a11y.brandHome': 'パーソナルブログ、ホームへ戻る',
+  'a11y.brandHome': '{name}、ホームへ戻る',
 
   'brand.name': 'パーソナルブログ',
 
@@ -22,6 +22,14 @@ const ja: Record<MessageKey, string> = {
   'nav.categories': 'カテゴリー',
   'nav.tags': 'タグ',
   'nav.archives': 'アーカイブ',
+  'nav.moments': 'つぶやき',
+  'nav.music': '音楽コレクション',
+  'nav.games': 'ゲームコレクション',
+  'nav.albums': 'アルバム',
+  'nav.projects': 'プロジェクト',
+  'nav.about': 'プロフィール',
+  'nav.links': 'リンク集',
+  'nav.guestbook': 'ゲストブック',
   'nav.openMenu': 'ナビゲーションメニューを開く',
   'nav.closeMenu': 'ナビゲーションメニューを閉じる',
 
@@ -31,6 +39,7 @@ const ja: Record<MessageKey, string> = {
   'controls.theme.system': 'システム',
   'controls.motion.label': 'モーション',
   'controls.motion.hint': '既定ではシステム設定に従い、いつでも切り替えられます',
+  'controls.motion.siteOff': 'このサイトではモーションが無効です',
 
   'common.loading': '読み込み中…',
   'common.retry': '再試行',
@@ -41,6 +50,7 @@ const ja: Record<MessageKey, string> = {
   'hero.lead':
     '技術記事や個人プロジェクト、音楽やゲーム、アルバム、そして日常の小さな風景をここに少しずつ集めていきます。よければ、ときどき覗いてみてください。',
   'hero.signature': 'どの駅に着いても、書くべき物語がありますように。',
+  'hero.avatarAlt': '{name} のアバター',
   'hero.scroll': '下へスクロール',
 
   'home.latest.eyebrow': '最新',
@@ -207,7 +217,11 @@ const ja: Record<MessageKey, string> = {
 
   'footer.tagline': '技術と暮らし、そして好きなことの記録。',
   'footer.navLegend': 'フッターナビゲーション',
-  'footer.rights': '© {year} パーソナルブログ',
+  'footer.socialLegend': 'ソーシャルリンク',
+  'footer.externalHint': '（新しいウィンドウで開きます）',
+  'footer.rights': '© {year} {brand}',
+
+  'announcement.label': 'お知らせ',
 
   'notFound.eyebrow': '404',
   'notFound.title': 'このページはまだ書かれていません',

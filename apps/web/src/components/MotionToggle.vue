@@ -7,8 +7,11 @@ import AppIcon from './AppIcon.vue';
 
 const { t } = useI18n();
 const store = usePreferencesStore();
-const { resolvedMotion } = storeToRefs(store);
+const { resolvedMotion, siteMotionEnabled } = storeToRefs(store);
 const motionOn = computed(() => resolvedMotion.value === 'on');
+const hint = computed(() =>
+  siteMotionEnabled.value ? t('controls.motion.hint') : t('controls.motion.siteOff'),
+);
 </script>
 
 <template>
@@ -18,7 +21,8 @@ const motionOn = computed(() => resolvedMotion.value === 'on');
     role="switch"
     :aria-checked="motionOn"
     :aria-label="t('controls.motion.label')"
-    :title="t('controls.motion.hint')"
+    :title="hint"
+    :disabled="!siteMotionEnabled"
     @click="store.toggleMotion()"
   >
     <AppIcon name="sparkles" :size="18" />

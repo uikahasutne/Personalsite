@@ -1,0 +1,315 @@
+{
+  "boundaryStub": "GET /api/v1/settings and GET /api/v1/media/* fulfilled by Playwright route (real backend 8080 lacks V4/media)",
+  "total": 35,
+  "passed": 35,
+  "failed": [],
+  "checks": [
+    {
+      "name": "home.brand_logo_avatar_applied",
+      "ok": true,
+      "detail": "星港手记"
+    },
+    {
+      "name": "home.signature_applied",
+      "ok": true,
+      "detail": "慢慢写，慢慢到达。"
+    },
+    {
+      "name": "home.announcement_plain_text_not_html",
+      "ok": true,
+      "detail": {
+        "len": 34
+      }
+    },
+    {
+      "name": "home.footer_plain_text_not_html",
+      "ok": true,
+      "detail": "页脚纯文本：<b>不是粗体</b>"
+    },
+    {
+      "name": "home.socials_secure_external_links",
+      "ok": true,
+      "detail": [
+        {
+          "text": "GitHub（在新窗口打开）",
+          "href": "https://example.com/gh",
+          "target": "_blank",
+          "rel": "noopener noreferrer"
+        }
+      ]
+    },
+    {
+      "name": "home.rights_uses_brand",
+      "ok": true,
+      "detail": "© 2026 星港手记"
+    },
+    {
+      "name": "home.nav_order_and_reserved_hidden",
+      "ok": true,
+      "detail": [
+        [
+          "首页",
+          "/"
+        ],
+        [
+          "归档",
+          "/archives"
+        ],
+        [
+          "文章",
+          "/articles"
+        ]
+      ]
+    },
+    {
+      "name": "home.modules_order_and_reserved_hidden",
+      "ok": true,
+      "detail": {
+        "panels": [
+          "按时间回看"
+        ],
+        "sections": [
+          "taxonomy-1",
+          "latest",
+          "status"
+        ]
+      }
+    },
+    {
+      "name": "home.seo_title_description",
+      "ok": true,
+      "detail": {
+        "title": "星港 SEO"
+      }
+    },
+    {
+      "name": "home.theme_applied_font_sans",
+      "ok": true,
+      "detail": {
+        "accent": "#5A4E80",
+        "bodyFont": "system-ui, \"Microsoft YaHei\", sans-serif"
+      }
+    },
+    {
+      "name": "home.hero_custom_background",
+      "ok": true,
+      "detail": "url(\"/api/v1/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")"
+    },
+    {
+      "name": "contrast.home_light_default_accent",
+      "ok": true,
+      "detail": {
+        "inkOnPaper": 14.23,
+        "mutedOnPaper": 6.58,
+        "accentOnPaper": 6.39,
+        "onAccentOnAccent": 7.4
+      }
+    },
+    {
+      "name": "nav.rereads_settings_on_navigation",
+      "ok": true,
+      "detail": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    {
+      "name": "pages.background_image_applied_with_scrim",
+      "ok": true,
+      "detail": "url(\"/api/v1/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")"
+    },
+    {
+      "name": "seo.non_home_title_uses_seo_title_and_active_nav",
+      "ok": true,
+      "detail": {
+        "title": "文章 · 星港 SEO",
+        "active": "文章"
+      }
+    },
+    {
+      "name": "race.slow_stale_settings_do_not_override_newer",
+      "ok": true,
+      "detail": {
+        "brand": "最新响应",
+        "ann": "最新公告"
+      }
+    },
+    {
+      "name": "error.failed_reload_keeps_last_valid_settings",
+      "ok": true,
+      "detail": {
+        "brand": "最新响应",
+        "dataSettings": "on",
+        "bg": "url(\"/api/v1/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")"
+      }
+    },
+    {
+      "name": "theme.manual_dark_persisted",
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "stored": "dark",
+        "accent": "#A799D3"
+      }
+    },
+    {
+      "name": "contrast.manual_dark_default_accent",
+      "ok": true,
+      "detail": {
+        "inkOnPaper": 15.49,
+        "mutedOnPaper": 10.19,
+        "accentOnPaper": 6.96,
+        "onAccentOnAccent": 6.4
+      }
+    },
+    {
+      "name": "theme.persisted_after_refresh",
+      "ok": true,
+      "detail": {
+        "theme": "dark"
+      }
+    },
+    {
+      "name": "theme.system_follows_os_changes",
+      "ok": true,
+      "detail": {
+        "sysDark": "dark",
+        "sysLight": "light"
+      }
+    },
+    {
+      "name": "motion.site_off_disables_motion_and_toggle",
+      "ok": true,
+      "detail": {
+        "motion": "off",
+        "disabled": true,
+        "toggleTitle": "站点已关闭动效"
+      }
+    },
+    {
+      "name": "contrast.bright_accent_derived_readable",
+      "ok": true,
+      "detail": {
+        "light": {
+          "accentOnPaper": 6.36,
+          "onAccentOnAccent": 7.37
+        },
+        "dark": {
+          "accentOnPaper": 16.72,
+          "onAccentOnAccent": 15.36
+        }
+      }
+    },
+    {
+      "name": "motion.system_reduced_disables_motion",
+      "ok": true,
+      "detail": {
+        "motion": "off",
+        "osReduce": true,
+        "revealedHidden": 0
+      }
+    },
+    {
+      "name": "motion.manual_toggle_overrides_system_when_site_allows",
+      "ok": true,
+      "detail": {
+        "motion": "on",
+        "stored": "on"
+      }
+    },
+    {
+      "name": "fallback.invalid_fields_reset_to_defaults",
+      "ok": true,
+      "detail": {
+        "brand": "个人博客",
+        "socials": [
+          "https://example.com/ok"
+        ]
+      }
+    },
+    {
+      "name": "fallback.invalid_nav_modules_restore_defaults",
+      "ok": true,
+      "detail": {
+        "nav": [
+          "/",
+          "/articles",
+          "/categories",
+          "/tags",
+          "/archives"
+        ],
+        "panels": [
+          "按分类浏览",
+          "按时间回看"
+        ]
+      }
+    },
+    {
+      "name": "fallback.invalid_theme_values_safe",
+      "ok": true,
+      "detail": {
+        "accent": "#5A4E80",
+        "title": "个人博客 · 慢慢写，认真生活"
+      }
+    },
+    {
+      "name": "responsive.360_no_horizontal_overflow",
+      "ok": true,
+      "detail": {
+        "overflowX": 0,
+        "toggleVisible": true
+      }
+    },
+    {
+      "name": "keyboard.mobile_menu_opens_with_enter_and_respects_nav",
+      "ok": true,
+      "detail": {
+        "expanded": "true",
+        "links": [
+          "/",
+          "/archives",
+          "/articles"
+        ]
+      }
+    },
+    {
+      "name": "keyboard.escape_closes_menu_and_restores_focus",
+      "ok": true,
+      "detail": {
+        "expanded": "false",
+        "focusOnToggle": true
+      }
+    },
+    {
+      "name": "responsive.768_no_overflow_settings_nav",
+      "ok": true,
+      "detail": {
+        "overflowX": 0,
+        "nav": [
+          "/",
+          "/archives",
+          "/articles"
+        ]
+      }
+    },
+    {
+      "name": "responsive.1440_dark_page_background",
+      "ok": true,
+      "detail": {
+        "theme": "dark",
+        "overflowX": 0,
+        "bg": "url(\"/api/v1/media/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\")"
+      }
+    },
+    {
+      "name": "diag.no_page_errors",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "diag.no_external_requests",
+      "ok": true,
+      "detail": []
+    }
+  ]
+}

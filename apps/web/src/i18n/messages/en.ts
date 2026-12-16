@@ -1,17 +1,17 @@
 import type { MessageKey } from './zh-CN';
 
 const en: Record<MessageKey, string> = {
-  'meta.title': 'Personal Blog',
-  'meta.titleHome': 'Personal Blog · Write slowly, live attentively',
-  'meta.titleArticles': 'Articles · Personal Blog',
-  'meta.titleArticle': 'Article · Personal Blog',
-  'meta.titleCategories': 'Categories · Personal Blog',
-  'meta.titleTags': 'Tags · Personal Blog',
-  'meta.titleArchives': 'Archives · Personal Blog',
-  'meta.titleNotFound': 'Page Not Found · Personal Blog',
+  'meta.title': '{brand}',
+  'meta.titleHome': '{brand} · Write slowly, live attentively',
+  'meta.titleArticles': 'Articles · {brand}',
+  'meta.titleArticle': 'Article · {brand}',
+  'meta.titleCategories': 'Categories · {brand}',
+  'meta.titleTags': 'Tags · {brand}',
+  'meta.titleArchives': 'Archives · {brand}',
+  'meta.titleNotFound': 'Page Not Found · {brand}',
 
   'a11y.skipToContent': 'Skip to main content',
-  'a11y.brandHome': 'Personal Blog, back to home',
+  'a11y.brandHome': '{name}, back to home',
 
   'brand.name': 'Personal Blog',
 
@@ -22,6 +22,14 @@ const en: Record<MessageKey, string> = {
   'nav.categories': 'Categories',
   'nav.tags': 'Tags',
   'nav.archives': 'Archives',
+  'nav.moments': 'Moments',
+  'nav.music': 'Music',
+  'nav.games': 'Games',
+  'nav.albums': 'Albums',
+  'nav.projects': 'Projects',
+  'nav.about': 'About',
+  'nav.links': 'Links',
+  'nav.guestbook': 'Guestbook',
   'nav.openMenu': 'Open navigation menu',
   'nav.closeMenu': 'Close navigation menu',
 
@@ -31,6 +39,7 @@ const en: Record<MessageKey, string> = {
   'controls.theme.system': 'System',
   'controls.motion.label': 'Motion',
   'controls.motion.hint': 'Follows system by default, can be toggled at any time',
+  'controls.motion.siteOff': 'Motion is disabled for this site',
 
   'common.loading': 'Loading…',
   'common.retry': 'Retry',
@@ -41,6 +50,7 @@ const en: Record<MessageKey, string> = {
   'hero.lead':
     'Technical notes and personal projects will gather here, along with music, games, a photo album, and the small moments of everyday life. Drop by whenever you like.',
   'hero.signature': 'May every arrival hold a story worth telling.',
+  'hero.avatarAlt': 'Avatar of {name}',
   'hero.scroll': 'Scroll down',
 
   'home.latest.eyebrow': 'Latest',
@@ -201,7 +211,11 @@ const en: Record<MessageKey, string> = {
 
   'footer.tagline': 'Writing about tech, life, and what I love.',
   'footer.navLegend': 'Footer navigation',
-  'footer.rights': '© {year} Personal Blog',
+  'footer.socialLegend': 'Social links',
+  'footer.externalHint': '(opens in a new window)',
+  'footer.rights': '© {year} {brand}',
+
+  'announcement.label': 'Site announcement',
 
   'notFound.eyebrow': '404',
   'notFound.title': 'This page has not been written yet',

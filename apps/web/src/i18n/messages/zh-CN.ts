@@ -1,15 +1,15 @@
 const zhCN = {
-  'meta.title': '个人博客',
-  'meta.titleHome': '个人博客 · 慢慢写，认真生活',
-  'meta.titleArticles': '文章 · 个人博客',
-  'meta.titleArticle': '文章 · 个人博客',
-  'meta.titleCategories': '分类 · 个人博客',
-  'meta.titleTags': '标签 · 个人博客',
-  'meta.titleArchives': '归档 · 个人博客',
-  'meta.titleNotFound': '页面未找到 · 个人博客',
+  'meta.title': '{brand}',
+  'meta.titleHome': '{brand} · 慢慢写，认真生活',
+  'meta.titleArticles': '文章 · {brand}',
+  'meta.titleArticle': '文章 · {brand}',
+  'meta.titleCategories': '分类 · {brand}',
+  'meta.titleTags': '标签 · {brand}',
+  'meta.titleArchives': '归档 · {brand}',
+  'meta.titleNotFound': '页面未找到 · {brand}',
 
   'a11y.skipToContent': '跳到主要内容',
-  'a11y.brandHome': '个人博客，返回首页',
+  'a11y.brandHome': '{name}，返回首页',
 
   'brand.name': '个人博客',
 
@@ -20,6 +20,14 @@ const zhCN = {
   'nav.categories': '分类',
   'nav.tags': '标签',
   'nav.archives': '归档',
+  'nav.moments': '碎碎念',
+  'nav.music': '音乐收藏',
+  'nav.games': '游戏收藏',
+  'nav.albums': '相册',
+  'nav.projects': '项目展示',
+  'nav.about': '关于我',
+  'nav.links': '友链',
+  'nav.guestbook': '留言板',
   'nav.openMenu': '打开导航菜单',
   'nav.closeMenu': '关闭导航菜单',
 
@@ -29,6 +37,7 @@ const zhCN = {
   'controls.theme.system': '跟随系统',
   'controls.motion.label': '界面动效',
   'controls.motion.hint': '默认跟随系统，可随时手动开关',
+  'controls.motion.siteOff': '站点已关闭动效',
 
   'common.loading': '正在加载…',
   'common.retry': '重试',
@@ -39,6 +48,7 @@ const zhCN = {
   'hero.lead':
     '这里会慢慢收下技术文章、个人项目，也有音乐、游戏、相册和日常的细碎光景。愿意的话，常来看看。',
   'hero.signature': '愿每一次到站，都有故事可写。',
+  'hero.avatarAlt': '{name} 的头像',
   'hero.scroll': '向下滚动',
 
   'home.latest.eyebrow': 'Latest',
@@ -198,7 +208,11 @@ const zhCN = {
 
   'footer.tagline': '记录技术、生活与所爱。',
   'footer.navLegend': '页脚导航',
-  'footer.rights': '© {year} 个人博客',
+  'footer.socialLegend': '社交链接',
+  'footer.externalHint': '（在新窗口打开）',
+  'footer.rights': '© {year} {brand}',
+
+  'announcement.label': '站点公告',
 
   'notFound.eyebrow': '404',
   'notFound.title': '这一页还没有被写下',
