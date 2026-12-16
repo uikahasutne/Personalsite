@@ -75,6 +75,14 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.CONFLICT, "TERM_IN_USE", "error.term_in_use");
     }
 
+    public static ApiException resourceNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "error.resource_not_found");
+    }
+
+    public static ApiException resourceInUse() {
+        return new ApiException(HttpStatus.CONFLICT, "RESOURCE_IN_USE", "error.resource_in_use");
+    }
+
     public static ApiException mediaNotFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "error.media_not_found");
     }

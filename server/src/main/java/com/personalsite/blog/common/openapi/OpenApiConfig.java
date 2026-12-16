@@ -22,7 +22,7 @@ public class OpenApiConfig {
                 .info(new Info()
                         .title("Personal Blog API")
                         .version("v1")
-                        .description("个人博客后端接口（健康检查、管理员认证、文章发布阅读与草稿删除、分类标签管理与归档、中文搜索、媒体资源与站点配置）"))
+                        .description("个人博客后端接口（健康检查、管理员认证、文章发布阅读与草稿删除、分类标签管理与归档、中文搜索、媒体资源、站点配置及动态/音乐/游戏/相册照片/项目/个人简介模块）"))
                 .components(new Components().addSecuritySchemes("bearerAuth",
                         new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)

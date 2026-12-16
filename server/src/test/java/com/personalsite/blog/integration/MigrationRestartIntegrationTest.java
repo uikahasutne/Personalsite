@@ -97,12 +97,15 @@ class MigrationRestartIntegrationTest {
                 "V3 media migration recorded exactly once");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '4' AND success = 1"),
                 "V4 settings migration recorded exactly once");
-        assertEquals(4, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
-                "only V1, V2, V3 and V4 are recorded as successful migrations");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '5' AND success = 1"),
+                "V5 feature modules migration recorded exactly once");
+        assertEquals(5, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
+                "only V1, V2, V3, V4 and V5 are recorded as successful migrations");
         assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0"),
                 "no failed migrations");
         for (String table : List.of("admin_user", "article", "category", "tag", "article_tag", "media",
-                "site_setting", "media_cleanup_task")) {
+                "site_setting", "media_cleanup_task", "moment", "music", "game", "album", "album_photo",
+                "project", "profile")) {
             assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = DATABASE() AND table_name = '" + table + "'"),
                     "table exists: " + table);

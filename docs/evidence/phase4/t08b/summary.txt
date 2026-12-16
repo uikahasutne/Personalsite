@@ -1,0 +1,2 @@
+[INFO] Tests run: 155, Failures: 0, Errors: 0, Skipped: 2
+[INFO] BUILD SUCCESS

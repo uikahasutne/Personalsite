@@ -57,6 +57,15 @@ public interface MediaMapper {
             + "FROM media WHERE storage_key = #{storageKey}")
     MediaAsset selectMediaByStorageKey(@Param("storageKey") String storageKey);
 
+    /**
+     * Locking read by storage key used by feature-module writers (album photos) that need the
+     * media dimensions after acquiring the shared media row lock in ascending id order. Returns
+     * null when the row is missing or was concurrently deleted.
+     */
+    @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+            + "FROM media WHERE storage_key = #{storageKey} FOR UPDATE")
+    MediaAsset selectMediaByStorageKeyForUpdate(@Param("storageKey") String storageKey);
+
     @Delete("DELETE FROM media WHERE id = #{id}")
     int deleteMediaById(@Param("id") Long id);
 
