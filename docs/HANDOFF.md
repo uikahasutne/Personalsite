@@ -13,3 +13,4 @@ T02E ctx_8a97c432295e 已派发。根 README 已补启动说明，Compose 路径
 最新用户目标为完成第二阶段并在验收通过后直接开始第三阶段，不需再次确认。Orca 汇报时继续按 T04、T05 的各包审查、接线、T06A、T06E 顺序执行，详见 PHASE2-CHECKS。第三阶段 T07 在发布搜索阅读闭环通过后按 ROADMAP 和 PRD 拆分编辑器、媒体、配置和管理，保留导入导出与真实持久化。
 当前 T06A ctx_551dd1df7f9d（run_36b19315bc64）开发中。8080 为新版 PID 10488，运行 .local/t04.jar，原 PID 37204 已停。前后台 5173/5174。待审查后派发 docs/jobs/T06E.md，保留真实发布、阅读、撤回与 Computer Use 证据。第二阶段通过后直接开始第三阶段。
 当前 Orca run_36b19315bc64。T06A ctx_551dd1df7f9d 需审查未保存切换保护；T05V ctx_9c4bca9197d3 需核对 .local/t05v/verify.log 的代码复制、进度、锚点与列表样式。两者交付后运行最新检查并合入，派发 T06E。
+T05V 原 ctx_9c4bca9197d3 已结束，续修 ctx_cf5768f81508。初版检查名见 docs/evidence/phase2/reader-75.txt。T06A 注意查看同路由修订的后继 dispatch，两个任务均完成后再集成。
