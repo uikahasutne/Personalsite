@@ -15,12 +15,16 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { spawn } = require('node:child_process')
 
+// Script lives at docs/evidence/phase3/t07w/verify.cjs, so the repo root is four
+// levels up. All run outputs go to .local/t07w/rerun so the archived evidence in
+// docs/evidence/phase3/t07w (original verify.log/report/screenshots) stays intact.
 const HERE = __dirname
-const ROOT = path.resolve(HERE, '..', '..')
+const ROOT = path.resolve(HERE, '..', '..', '..', '..')
+const OUT = path.join(ROOT, '.local', 't07w', 'rerun')
 const DIST = path.join(ROOT, 'apps', 'web', 'dist')
-const SHOTS = path.join(ROOT, 'docs', 'evidence', 'phase3', 't07w')
-const LOG = path.join(HERE, 'verify.log')
-const REPORT = path.join(HERE, 'verify-report.json')
+const SHOTS = path.join(OUT, 'screenshots')
+const LOG = path.join(OUT, 'verify.log')
+const REPORT = path.join(OUT, 'verify-report.json')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const { chromium } = require(path.join(ROOT, '.local', 'e2e-phase1', 'node_modules', 'playwright-core'))
 const PORT = 4187

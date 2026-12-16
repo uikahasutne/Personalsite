@@ -6,7 +6,10 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { spawn } = require('node:child_process')
-const ROOT = path.resolve(__dirname, '..', '..')
+// Script lives at docs/evidence/phase3/t07w/real-probe.cjs: root is four levels up.
+// Output goes to .local/t07w/rerun so the archived real-probe.log stays intact.
+const ROOT = path.resolve(__dirname, '..', '..', '..', '..')
+const OUT = path.join(ROOT, '.local', 't07w', 'rerun')
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 const { chromium } = require(path.join(ROOT, '.local', 'e2e-phase1', 'node_modules', 'playwright-core'))
 const PORT = 4188
@@ -40,6 +43,7 @@ async function main() {
     log(`${okBrand && okNav && okSeo && settingsResp === 200 && errors.length === 0 ? 'PASS' : 'FAIL'} real.default_settings_render_and_navigation errors=${JSON.stringify(errors)}`)
     await ctx.close()
   } finally { await browser.close().catch(() => {}); child.kill() }
-  fs.writeFileSync(path.join(__dirname, 'real-probe.log'), out.join('\n') + '\n')
+  fs.mkdirSync(OUT, { recursive: true })
+  fs.writeFileSync(path.join(OUT, 'real-probe.log'), out.join('\n') + '\n')
 }
 main().catch((e) => { log(`FATAL ${e.stack || e}`); process.exit(2) })

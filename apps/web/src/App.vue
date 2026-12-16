@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch, watchEffect } from 'vue';
+import { computed, onBeforeUnmount, onMounted, watch, watchEffect } from 'vue';
 import { useRoute } from 'vue-router';
 import AppFooter from '@/components/AppFooter.vue';
 import AppHeader from '@/components/AppHeader.vue';
@@ -39,6 +39,23 @@ watch(
   },
   { immediate: true },
 );
+
+// Returning to the tab re-reads settings so changes saved in the admin appear
+// without a navigation. Hidden tabs never trigger a request; the listener is
+// removed when the app shell unmounts.
+function onVisibilityChange(): void {
+  if (document.visibilityState === 'visible') {
+    void settingsStore.load();
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange);
+});
 
 watchEffect(() => {
   applySiteTheme(settingsStore.settings);
