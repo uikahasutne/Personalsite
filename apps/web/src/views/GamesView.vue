@@ -1,33 +1,31 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   GAME_STATUSES,
   listGames,
   type Game,
   type GamePlayStatus,
 } from '@/api/content';
-import { isAbortError } from '@/api/http';
 import AppIcon from '@/components/AppIcon.vue';
 import StatePanel from '@/components/StatePanel.vue';
 import { useI18n, type MessageKey } from '@/i18n';
-import { formatGameScore, formatHours, safeMediaUrl } from '@/lib/content';
+import { COLLECTIONS_PAGE_SIZE, formatGameScore, formatHours, safeMediaUrl } from '@/lib/content';
 import { describeApiError } from '@/lib/errors';
+import { usePagedList } from '@/lib/pagination';
 
-type Phase = 'loading' | 'ready' | 'error';
 type StatusFilter = 'ALL' | GamePlayStatus;
 
-const PAGE_SIZE = 24;
-
 const { t } = useI18n();
-const phase = ref<Phase>('loading');
-const errorMessage = ref('');
-const games = ref<Game[]>([]);
-const total = ref(0);
 const statusFilter = ref<StatusFilter>('ALL');
 const brokenCovers = ref<Record<string, boolean>>({});
 
-let token = 0;
-let controller: AbortController | null = null;
+const list = usePagedList<Game>({
+  pageSize: COLLECTIONS_PAGE_SIZE,
+  fetchPage: (page, size, signal) => listGames({ page, size }, { signal }),
+  getId: (game) => game.id,
+  describeError: (error) => describeApiError(error, t),
+});
+const { phase, errorMessage, items: games, total, hasMore, loadingMore, loadingAll, loadMoreError } = list;
 
 const statusLabelKeys: Record<GamePlayStatus, MessageKey> = {
   WISHLIST: 'games.status.WISHLIST',
@@ -52,33 +50,30 @@ const cards = computed(() =>
   })),
 );
 
-const visibleCards = computed(() =>
+// A status filter covers every loaded page. When the loaded pages contain no
+// match yet but more pages exist, the remaining pages are scanned one at a
+// time instead of reporting an empty result early.
+const matchingCards = computed(() =>
   statusFilter.value === 'ALL'
     ? cards.value
     : cards.value.filter((card) => card.playStatus === statusFilter.value),
 );
 
-const filterAvailable = computed(() => statusFilter.value === 'ALL' || visibleCards.value.length > 0);
+const filterScanPending = computed(
+  () => statusFilter.value !== 'ALL' && matchingCards.value.length === 0 && hasMore.value,
+);
 
-async function load(): Promise<void> {
-  const current = ++token;
-  controller?.abort();
-  const next = new AbortController();
-  controller = next;
-  phase.value = 'loading';
-  errorMessage.value = '';
-  try {
-    const result = await listGames({ page: 1, size: PAGE_SIZE }, { signal: next.signal });
-    if (current !== token || next.signal.aborted) return;
-    games.value = result.items;
-    total.value = result.total;
-    phase.value = 'ready';
-  } catch (error) {
-    if (current !== token || isAbortError(error)) return;
-    errorMessage.value = describeApiError(error, t);
-    phase.value = 'error';
+watch([statusFilter, hasMore, phase, loadMoreError], () => {
+  if (filterScanPending.value) {
+    if (!loadMoreError.value) void list.loadAll();
+  } else if (loadingAll.value) {
+    list.cancelLoadAll();
   }
-}
+});
+
+onBeforeUnmount(() => {
+  list.cancelLoadAll();
+});
 
 function onCoverError(id: string): void {
   brokenCovers.value = { ...brokenCovers.value, [id]: true };
@@ -92,13 +87,14 @@ function clearFilter(): void {
   statusFilter.value = 'ALL';
 }
 
-onMounted(() => {
-  void load();
-});
+function retryLoadMore(): void {
+  list.clearLoadMoreError();
+  if (filterScanPending.value) void list.loadAll();
+  else void list.loadMore();
+}
 
-onBeforeUnmount(() => {
-  token += 1;
-  controller?.abort();
+onMounted(() => {
+  void list.reload();
 });
 </script>
 
@@ -152,7 +148,7 @@ onBeforeUnmount(() => {
         :title="t('games.error.title')"
         :description="errorMessage"
         :retry-label="t('common.retry')"
-        @retry="load"
+        @retry="list.reload"
       />
 
       <StatePanel
@@ -163,8 +159,28 @@ onBeforeUnmount(() => {
         :description="t('games.empty.description')"
       />
 
+      <div v-else-if="filterScanPending" class="games-scan">
+        <p class="games-scan-status" role="status">
+          <AppIcon name="refresh" :size="16" />
+          <span>{{ t('games.filterScanning') }}</span>
+        </p>
+        <p v-if="loadMoreError" class="games-more-error" role="alert">
+          <AppIcon name="alert-circle" :size="16" />
+          <span>{{ loadMoreError }}</span>
+        </p>
+        <button
+          v-if="loadMoreError"
+          type="button"
+          class="btn btn-secondary btn-compact"
+          @click="retryLoadMore"
+        >
+          <AppIcon name="refresh" :size="16" />
+          <span>{{ t('common.retry') }}</span>
+        </button>
+      </div>
+
       <StatePanel
-        v-else-if="!filterAvailable"
+        v-else-if="statusFilter !== 'ALL' && matchingCards.length === 0"
         tone="empty"
         icon="gamepad"
         :title="t('games.filteredEmpty.title')"
@@ -175,58 +191,79 @@ onBeforeUnmount(() => {
         </button>
       </StatePanel>
 
-      <ul v-else class="games-grid">
-        <li v-for="game in visibleCards" :key="game.id" v-reveal>
-          <article class="games-card" :class="`games-card--${game.playStatus.toLowerCase()}`">
-            <div class="games-cover-wrap">
-              <img
-                v-if="game.coverUrl"
-                class="games-cover"
-                :src="game.coverUrl"
-                :alt="t('games.coverAlt', { title: game.title })"
-                loading="lazy"
-                decoding="async"
-                @error="onCoverError(game.id)"
-              />
-              <div v-else class="games-cover games-cover--fallback" aria-hidden="true">
-                <AppIcon name="gamepad" :size="40" />
+      <template v-else>
+        <ul class="games-grid">
+          <li v-for="game in matchingCards" :key="game.id" v-reveal>
+            <article class="games-card" :class="`games-card--${game.playStatus.toLowerCase()}`">
+              <div class="games-cover-wrap">
+                <img
+                  v-if="game.coverUrl"
+                  class="games-cover"
+                  :src="game.coverUrl"
+                  :alt="t('games.coverAlt', { title: game.title })"
+                  loading="lazy"
+                  decoding="async"
+                  @error="onCoverError(game.id)"
+                />
+                <div v-else class="games-cover games-cover--fallback" aria-hidden="true">
+                  <AppIcon name="gamepad" :size="40" />
+                </div>
+                <span class="games-status" :class="`games-status--${game.playStatus.toLowerCase()}`">
+                  {{ game.statusLabel }}
+                </span>
               </div>
-              <span class="games-status" :class="`games-status--${game.playStatus.toLowerCase()}`">
-                {{ game.statusLabel }}
-              </span>
-            </div>
 
-            <div class="games-body">
-              <div class="games-title-row">
-                <h2 class="games-title">{{ game.title }}</h2>
-                <p v-if="game.score" class="games-rating" :aria-label="t('games.rating', { score: game.score })">
-                  <AppIcon name="star" :size="15" />
-                  <span>{{ game.score }}</span>
+              <div class="games-body">
+                <div class="games-title-row">
+                  <h2 class="games-title">{{ game.title }}</h2>
+                  <p v-if="game.score" class="games-rating" :aria-label="t('games.rating', { score: game.score })">
+                    <AppIcon name="star" :size="15" />
+                    <span>{{ game.score }}</span>
+                  </p>
+                </div>
+
+                <p class="games-meta">
+                  <span v-if="!game.score" class="games-meta-item">{{ t('games.ratingUnrated') }}</span>
+                  <span v-if="game.hoursLabel" class="games-meta-item">
+                    <AppIcon name="clock" :size="15" />
+                    <span>{{ t('games.hours', { hours: game.hoursLabel }) }}</span>
+                  </span>
+                </p>
+
+                <p v-if="game.description" class="games-description">{{ game.description }}</p>
+
+                <blockquote v-if="game.review" class="games-review">
+                  <span class="games-review-label">{{ t('games.reviewTitle') }}</span>
+                  <p>{{ game.review }}</p>
+                </blockquote>
+
+                <p v-if="game.steamAppId" class="games-steam">
+                  {{ t('games.steamHint', { id: game.steamAppId }) }}
                 </p>
               </div>
+            </article>
+          </li>
+        </ul>
 
-              <p class="games-meta">
-                <span v-if="!game.score" class="games-meta-item">{{ t('games.ratingUnrated') }}</span>
-                <span v-if="game.hoursLabel" class="games-meta-item">
-                  <AppIcon name="clock" :size="15" />
-                  <span>{{ t('games.hours', { hours: game.hoursLabel }) }}</span>
-                </span>
-              </p>
-
-              <p v-if="game.description" class="games-description">{{ game.description }}</p>
-
-              <blockquote v-if="game.review" class="games-review">
-                <span class="games-review-label">{{ t('games.reviewTitle') }}</span>
-                <p>{{ game.review }}</p>
-              </blockquote>
-
-              <p v-if="game.steamAppId" class="games-steam">
-                {{ t('games.steamHint', { id: game.steamAppId }) }}
-              </p>
-            </div>
-          </article>
-        </li>
-      </ul>
+        <div v-if="hasMore || loadMoreError" class="games-more">
+          <p v-if="loadMoreError" class="games-more-error" role="alert">
+            <AppIcon name="alert-circle" :size="16" />
+            <span>{{ loadMoreError }}</span>
+          </p>
+          <button
+            v-if="hasMore"
+            type="button"
+            class="btn btn-secondary"
+            :disabled="loadingMore || loadingAll"
+            @click="retryLoadMore"
+          >
+            <AppIcon name="refresh" :size="16" />
+            <span>
+              {{ loadingMore || loadingAll ? t('common.loading') : loadMoreError ? t('common.retry') : t('games.loadMore') }}
+            </span>
+          </button>
+        </div>
+      </template>
     </section>
   </div>
 </template>

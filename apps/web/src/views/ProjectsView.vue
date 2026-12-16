@@ -1,26 +1,23 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { listProjects, type Project, type ProjectStatus } from '@/api/content';
-import { isAbortError } from '@/api/http';
 import AppIcon from '@/components/AppIcon.vue';
 import StatePanel from '@/components/StatePanel.vue';
 import { useI18n, type MessageKey } from '@/i18n';
-import { safeExternalUrl, safeMediaUrl } from '@/lib/content';
+import { COLLECTIONS_PAGE_SIZE, safeExternalUrl, safeMediaUrl } from '@/lib/content';
 import { describeApiError } from '@/lib/errors';
-
-type Phase = 'loading' | 'ready' | 'error';
-
-const PAGE_SIZE = 24;
+import { usePagedList } from '@/lib/pagination';
 
 const { t } = useI18n();
-const phase = ref<Phase>('loading');
-const errorMessage = ref('');
-const projects = ref<Project[]>([]);
-const total = ref(0);
 const brokenCovers = ref<Record<string, boolean>>({});
 
-let token = 0;
-let controller: AbortController | null = null;
+const list = usePagedList<Project>({
+  pageSize: COLLECTIONS_PAGE_SIZE,
+  fetchPage: (page, size, signal) => listProjects({ page, size }, { signal }),
+  getId: (project) => project.id,
+  describeError: (error) => describeApiError(error, t),
+});
+const { phase, errorMessage, items: projects, total, hasMore, loadingMore, loadMoreError } = list;
 
 const statusLabelKeys: Record<ProjectStatus, MessageKey> = {
   PLANNED: 'projects.status.PLANNED',
@@ -39,37 +36,17 @@ const cards = computed(() =>
   })),
 );
 
-async function load(): Promise<void> {
-  const current = ++token;
-  controller?.abort();
-  const next = new AbortController();
-  controller = next;
-  phase.value = 'loading';
-  errorMessage.value = '';
-  try {
-    const result = await listProjects({ page: 1, size: PAGE_SIZE }, { signal: next.signal });
-    if (current !== token || next.signal.aborted) return;
-    projects.value = result.items;
-    total.value = result.total;
-    phase.value = 'ready';
-  } catch (error) {
-    if (current !== token || isAbortError(error)) return;
-    errorMessage.value = describeApiError(error, t);
-    phase.value = 'error';
-  }
-}
-
 function onCoverError(id: string): void {
   brokenCovers.value = { ...brokenCovers.value, [id]: true };
 }
 
-onMounted(() => {
-  void load();
-});
+function loadMore(): void {
+  list.clearLoadMoreError();
+  void list.loadMore();
+}
 
-onBeforeUnmount(() => {
-  token += 1;
-  controller?.abort();
+onMounted(() => {
+  void list.reload();
 });
 </script>
 
@@ -104,7 +81,7 @@ onBeforeUnmount(() => {
         :title="t('projects.error.title')"
         :description="errorMessage"
         :retry-label="t('common.retry')"
-        @retry="load"
+        @retry="list.reload"
       />
 
       <StatePanel
@@ -115,70 +92,91 @@ onBeforeUnmount(() => {
         :description="t('projects.empty.description')"
       />
 
-      <div v-else class="projects-grid">
-        <article
-          v-for="project in cards"
-          :key="project.id"
-          v-reveal
-          class="projects-card"
-          :class="`projects-card--${project.status.toLowerCase()}`"
-        >
-          <div class="projects-cover-wrap">
-            <img
-              v-if="project.coverUrl"
-              class="projects-cover"
-              :src="project.coverUrl"
-              :alt="t('projects.coverAlt', { title: project.title })"
-              loading="lazy"
-              decoding="async"
-              @error="onCoverError(project.id)"
-            />
-            <div v-else class="projects-cover projects-cover--fallback" aria-hidden="true">
-              <AppIcon name="rocket" :size="44" />
+      <template v-else>
+        <div class="projects-grid">
+          <article
+            v-for="project in cards"
+            :key="project.id"
+            v-reveal
+            class="projects-card"
+            :class="`projects-card--${project.status.toLowerCase()}`"
+          >
+            <div class="projects-cover-wrap">
+              <img
+                v-if="project.coverUrl"
+                class="projects-cover"
+                :src="project.coverUrl"
+                :alt="t('projects.coverAlt', { title: project.title })"
+                loading="lazy"
+                decoding="async"
+                @error="onCoverError(project.id)"
+              />
+              <div v-else class="projects-cover projects-cover--fallback" aria-hidden="true">
+                <AppIcon name="rocket" :size="44" />
+              </div>
+              <span class="projects-status" :class="`projects-status--${project.status.toLowerCase()}`">
+                {{ project.statusLabel }}
+              </span>
             </div>
-            <span class="projects-status" :class="`projects-status--${project.status.toLowerCase()}`">
-              {{ project.statusLabel }}
+
+            <div class="projects-body">
+              <h2 class="projects-title">{{ project.title }}</h2>
+              <p v-if="project.description" class="projects-description">{{ project.description }}</p>
+
+              <div v-if="project.techStack.length > 0" class="projects-stack">
+                <h3 class="projects-subhead">{{ t('projects.techStack') }}</h3>
+                <ul class="projects-tags">
+                  <li v-for="tech in project.techStack" :key="tech" class="projects-tag">{{ tech }}</li>
+                </ul>
+              </div>
+
+              <div v-if="project.repoHref || project.demoHref" class="projects-links">
+                <a
+                  v-if="project.demoHref"
+                  class="btn btn-primary btn-compact"
+                  :href="project.demoHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <AppIcon name="external-link" :size="16" />
+                  <span>{{ t('projects.demo') }}</span>
+                  <span class="sr-only">{{ t('projects.externalHint') }}</span>
+                </a>
+                <a
+                  v-if="project.repoHref"
+                  class="btn btn-secondary btn-compact"
+                  :href="project.repoHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <AppIcon name="external-link" :size="16" />
+                  <span>{{ t('projects.repo') }}</span>
+                  <span class="sr-only">{{ t('projects.externalHint') }}</span>
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div v-if="hasMore || loadMoreError" class="projects-more">
+          <p v-if="loadMoreError" class="projects-more-error" role="alert">
+            <AppIcon name="alert-circle" :size="16" />
+            <span>{{ loadMoreError }}</span>
+          </p>
+          <button
+            v-if="hasMore"
+            type="button"
+            class="btn btn-secondary"
+            :disabled="loadingMore"
+            @click="loadMore"
+          >
+            <AppIcon name="refresh" :size="16" />
+            <span>
+              {{ loadingMore ? t('common.loading') : loadMoreError ? t('common.retry') : t('projects.loadMore') }}
             </span>
-          </div>
-
-          <div class="projects-body">
-            <h2 class="projects-title">{{ project.title }}</h2>
-            <p v-if="project.description" class="projects-description">{{ project.description }}</p>
-
-            <div v-if="project.techStack.length > 0" class="projects-stack">
-              <h3 class="projects-subhead">{{ t('projects.techStack') }}</h3>
-              <ul class="projects-tags">
-                <li v-for="tech in project.techStack" :key="tech" class="projects-tag">{{ tech }}</li>
-              </ul>
-            </div>
-
-            <div v-if="project.repoHref || project.demoHref" class="projects-links">
-              <a
-                v-if="project.demoHref"
-                class="btn btn-primary btn-compact"
-                :href="project.demoHref"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <AppIcon name="external-link" :size="16" />
-                <span>{{ t('projects.demo') }}</span>
-                <span class="sr-only">{{ t('projects.externalHint') }}</span>
-              </a>
-              <a
-                v-if="project.repoHref"
-                class="btn btn-secondary btn-compact"
-                :href="project.repoHref"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <AppIcon name="external-link" :size="16" />
-                <span>{{ t('projects.repo') }}</span>
-                <span class="sr-only">{{ t('projects.externalHint') }}</span>
-              </a>
-            </div>
-          </div>
-        </article>
-      </div>
+          </button>
+        </div>
+      </template>
     </section>
   </div>
 </template>

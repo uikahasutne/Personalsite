@@ -1,64 +1,101 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { listAlbums, listPhotos, type Album, type Photo } from '@/api/content';
-import { isAbortError } from '@/api/http';
+import { getAlbum, listAlbums, listPhotos, type Album, type Photo } from '@/api/content';
+import { ApiError, isAbortError } from '@/api/http';
 import AppIcon from '@/components/AppIcon.vue';
 import PhotoLightbox, { type LightboxPhoto } from '@/components/PhotoLightbox.vue';
 import StatePanel from '@/components/StatePanel.vue';
 import { useI18n } from '@/i18n';
-import { safeMediaUrl } from '@/lib/content';
+import { COLLECTIONS_PAGE_SIZE, safeMediaUrl } from '@/lib/content';
 import { describeApiError } from '@/lib/errors';
+import { usePagedList } from '@/lib/pagination';
 
-type Phase = 'loading' | 'ready' | 'error';
-type PhotosPhase = Phase | 'idle';
-
-const ALBUM_PAGE_SIZE = 100;
-const PHOTO_PAGE_SIZE = 24;
+const ALBUM_PAGE_SIZE = COLLECTIONS_PAGE_SIZE;
+const PHOTO_PAGE_SIZE = COLLECTIONS_PAGE_SIZE;
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 
-const albumsPhase = ref<Phase>('loading');
-const albumsError = ref('');
-const albums = ref<Album[]>([]);
-const albumsTotal = ref(0);
-
-const photosPhase = ref<PhotosPhase>('idle');
-const photosError = ref('');
-const photos = ref<Photo[]>([]);
-const photosPage = ref(1);
-const photosTotal = ref(0);
-const loadingMorePhotos = ref(false);
-const photosLoadMoreError = ref('');
 const brokenCovers = ref<Record<string, boolean>>({});
 const brokenPhotos = ref<Record<string, boolean>>({});
 const lightboxIndex = ref<number | null>(null);
 const albumNotFound = ref(false);
-
-let albumsToken = 0;
-let albumsController: AbortController | null = null;
-let photosToken = 0;
-let photosController: AbortController | null = null;
-let photosMoreController: AbortController | null = null;
 
 const albumParam = computed(() => {
   const value = route.query['album'];
   return typeof value === 'string' && value.length > 0 ? value : '';
 });
 
+const albumList = usePagedList<Album>({
+  pageSize: ALBUM_PAGE_SIZE,
+  fetchPage: (page, size, signal) => listAlbums({ page, size }, { signal }),
+  getId: (album) => album.id,
+  describeError: (error) => describeApiError(error, t),
+});
+const {
+  phase: albumsPhase,
+  errorMessage: albumsError,
+  items: albums,
+  total: albumsTotal,
+  hasMore: hasMoreAlbums,
+  loadingMore: loadingMoreAlbums,
+  loadMoreError: albumsLoadMoreError,
+} = albumList;
+
+// Deep-link resolution beyond the loaded album pages: GET /albums/{id}
+// (public detail). 404 means unpublished/missing; other failures are retryable.
+const detailAlbum = ref<Album | null>(null);
+const detailPhase = ref<'idle' | 'loading' | 'error'>('idle');
+const detailError = ref('');
+
 const selectedAlbum = computed<Album | null>(() => {
   if (!albumParam.value) return null;
-  return albums.value.find((album) => album.id === albumParam.value) ?? null;
+  return (
+    albums.value.find((album) => album.id === albumParam.value) ??
+    (detailAlbum.value && detailAlbum.value.id === albumParam.value ? detailAlbum.value : null)
+  );
 });
 
-const albumCards = computed(() =>
-  albums.value.map((album) => ({
+// Album whose photos are currently loaded or loading.
+const activeAlbumId = ref('');
+const activeAlbum = computed<Album | null>(() => {
+  if (!activeAlbumId.value) return null;
+  if (selectedAlbum.value && selectedAlbum.value.id === activeAlbumId.value) return selectedAlbum.value;
+  if (detailAlbum.value && detailAlbum.value.id === activeAlbumId.value) return detailAlbum.value;
+  return albums.value.find((album) => album.id === activeAlbumId.value) ?? null;
+});
+
+const photoList = usePagedList<Photo>({
+  pageSize: PHOTO_PAGE_SIZE,
+  fetchPage: (page, size, signal) =>
+    listPhotos({ albumId: activeAlbumId.value, page, size }, { signal }),
+  getId: (photo) => photo.id,
+  describeError: (error) => describeApiError(error, t),
+});
+const {
+  phase: photosPhase,
+  errorMessage: photosError,
+  items: photos,
+  hasMore: hasMorePhotos,
+  loadingMore: loadingMorePhotos,
+  loadMoreError: photosLoadMoreError,
+} = photoList;
+
+const albumCards = computed(() => {
+  const list = albums.value.map((album) => ({
     ...album,
     coverUrl: brokenCovers.value[album.id] ? '' : safeMediaUrl(album.cover),
-  })),
-);
+  }));
+  // A deep-linked album that sits on a not-yet-loaded page still gets a picker
+  // chip so the current selection is visible and can be returned to.
+  const selected = selectedAlbum.value;
+  if (selected && !list.some((album) => album.id === selected.id)) {
+    list.push({ ...selected, coverUrl: brokenCovers.value[selected.id] ? '' : safeMediaUrl(selected.cover) });
+  }
+  return list;
+});
 
 const photoCards = computed(() =>
   photos.value.map((photo, index) => ({
@@ -68,19 +105,18 @@ const photoCards = computed(() =>
     caption: photo.caption,
     width: photo.width,
     height: photo.height,
-    alt: t('albums.photoAlt', { album: selectedAlbum.value?.title ?? '', index: index + 1 }),
+    alt: t('albums.photoAlt', { album: activeAlbum.value?.title ?? selectedAlbum.value?.title ?? '', index: index + 1 }),
     openLabel: t('albums.photoOpen', { index: index + 1 }),
   })),
 );
 
-const lightboxPhotos = computed<LightboxPhoto[]>(
-  () =>
-    photos.value.map((photo, index) => ({
-      key: photo.id,
-      src: safeMediaUrl(photo.image),
-      alt: t('albums.photoAlt', { album: selectedAlbum.value?.title ?? '', index: index + 1 }),
-      caption: photo.caption,
-    })),
+const lightboxPhotos = computed<LightboxPhoto[]>(() =>
+  photos.value.map((photo, index) => ({
+    key: photo.id,
+    src: safeMediaUrl(photo.image),
+    alt: t('albums.photoAlt', { album: activeAlbum.value?.title ?? selectedAlbum.value?.title ?? '', index: index + 1 }),
+    caption: photo.caption,
+  })),
 );
 
 function openPhoto(photoId: string): void {
@@ -105,85 +141,6 @@ function onPhotoError(id: string): void {
   brokenPhotos.value = { ...brokenPhotos.value, [id]: true };
 }
 
-async function loadAlbums(): Promise<void> {
-  const current = ++albumsToken;
-  albumsController?.abort();
-  const next = new AbortController();
-  albumsController = next;
-  albumsPhase.value = 'loading';
-  albumsError.value = '';
-  try {
-    const result = await listAlbums(
-      { page: 1, size: ALBUM_PAGE_SIZE },
-      { signal: next.signal },
-    );
-    if (current !== albumsToken || next.signal.aborted) return;
-    albums.value = result.items;
-    albumsTotal.value = result.total;
-    albumsPhase.value = 'ready';
-  } catch (error) {
-    if (current !== albumsToken || isAbortError(error)) return;
-    albumsError.value = describeApiError(error, t);
-    albumsPhase.value = 'error';
-  }
-}
-
-async function loadPhotos(albumId: string): Promise<void> {
-  const current = ++photosToken;
-  photosController?.abort();
-  photosMoreController?.abort();
-  const next = new AbortController();
-  photosController = next;
-  photosPhase.value = 'loading';
-  photosError.value = '';
-  photosLoadMoreError.value = '';
-  loadingMorePhotos.value = false;
-  brokenPhotos.value = {};
-  lightboxIndex.value = null;
-  try {
-    const result = await listPhotos(
-      { albumId, page: 1, size: PHOTO_PAGE_SIZE },
-      { signal: next.signal },
-    );
-    if (current !== photosToken || next.signal.aborted) return;
-    photos.value = result.items;
-    photosPage.value = result.page;
-    photosTotal.value = result.total;
-    photosPhase.value = 'ready';
-  } catch (error) {
-    if (current !== photosToken || isAbortError(error)) return;
-    photosError.value = describeApiError(error, t);
-    photosPhase.value = 'error';
-  }
-}
-
-async function loadMorePhotos(): Promise<void> {
-  const album = selectedAlbum.value;
-  if (!album || loadingMorePhotos.value || photos.value.length >= photosTotal.value) return;
-  loadingMorePhotos.value = true;
-  photosLoadMoreError.value = '';
-  photosMoreController?.abort();
-  const next = new AbortController();
-  photosMoreController = next;
-  const current = photosToken;
-  try {
-    const result = await listPhotos(
-      { albumId: album.id, page: photosPage.value + 1, size: PHOTO_PAGE_SIZE },
-      { signal: next.signal },
-    );
-    if (next.signal.aborted || current !== photosToken) return;
-    const known = new Set(photos.value.map((photo) => photo.id));
-    photos.value = [...photos.value, ...result.items.filter((photo) => !known.has(photo.id))];
-    photosPage.value = result.page;
-    photosTotal.value = result.total;
-  } catch (error) {
-    if (isAbortError(error)) return;
-    photosLoadMoreError.value = describeApiError(error, t);
-  } finally {
-    if (!next.signal.aborted) loadingMorePhotos.value = false;
-  }
-}
-
 function selectAlbum(album: Album | null): void {
   const query = { ...route.query };
   if (album) query['album'] = album.id;
@@ -191,51 +148,112 @@ function selectAlbum(album: Album | null): void {
   void router.push({ name: 'albums', query });
 }
 
-// React to album selection once the album list is ready.
-watch(
-  [albumsPhase, albumParam, albums],
-  () => {
-    if (albumsPhase.value !== 'ready') return;
-    if (!albumParam.value) {
-      albumNotFound.value = false;
-      photosToken += 1;
-      photosController?.abort();
-      photosMoreController?.abort();
-      photosPhase.value = 'idle';
-      photos.value = [];
-      photosTotal.value = 0;
-      lightboxIndex.value = null;
+function retryLoadMoreAlbums(): void {
+  albumList.clearLoadMoreError();
+  void albumList.loadMore();
+}
+
+function retryLoadMorePhotos(): void {
+  photoList.clearLoadMoreError();
+  void photoList.loadMore();
+}
+
+function clearActivePhotos(): void {
+  lightboxIndex.value = null;
+  brokenPhotos.value = {};
+  if (activeAlbumId.value) {
+    activeAlbumId.value = '';
+    photoList.dispose();
+  }
+}
+
+let detailToken = 0;
+let detailController: AbortController | null = null;
+
+async function resolveAlbumDetail(id: string): Promise<void> {
+  const current = ++detailToken;
+  detailController?.abort();
+  const controller = new AbortController();
+  detailController = controller;
+  detailPhase.value = 'loading';
+  detailError.value = '';
+  try {
+    const album = await getAlbum(id, { signal: controller.signal });
+    if (current !== detailToken || controller.signal.aborted) return;
+    detailAlbum.value = album;
+    if (albumParam.value === id) {
+      detailPhase.value = 'idle';
+      if (activeAlbumId.value !== album.id) {
+        activeAlbumId.value = album.id;
+        brokenPhotos.value = {};
+        lightboxIndex.value = null;
+        void photoList.reload();
+      }
+    }
+  } catch (error) {
+    if (current !== detailToken || isAbortError(error)) return;
+    if (error instanceof ApiError && error.reason === 'http' && error.status === 404) {
+      detailAlbum.value = null;
+      detailPhase.value = 'idle';
+      albumNotFound.value = true;
+      clearActivePhotos();
       return;
     }
-    if (!selectedAlbum.value) {
-      albumNotFound.value = true;
-      photosToken += 1;
-      photosController?.abort();
-      photosMoreController?.abort();
-      photosPhase.value = 'idle';
-      photos.value = [];
-      photosTotal.value = 0;
-      lightboxIndex.value = null;
+    detailPhase.value = 'error';
+    detailError.value = describeApiError(error, t);
+  }
+}
+
+function retryDetail(): void {
+  if (albumParam.value) void resolveAlbumDetail(albumParam.value);
+}
+
+// Keep the selected album and its photos in sync with the route query.
+// Albums found in the already-loaded pages open instantly; an id that is not in
+// the loaded pages is resolved through the public detail endpoint (and only
+// falls back to sequential page loading if the detail route is unavailable).
+watch(
+  [albumsPhase, albumParam],
+  () => {
+    if (albumsPhase.value !== 'ready') return;
+    const target = albumParam.value;
+    detailToken += 1;
+    detailController?.abort();
+    if (!target) {
+      albumNotFound.value = false;
+      detailAlbum.value = null;
+      detailPhase.value = 'idle';
+      clearActivePhotos();
       return;
     }
     albumNotFound.value = false;
-    void loadPhotos(selectedAlbum.value.id);
+    detailPhase.value = 'idle';
+    if (detailAlbum.value && detailAlbum.value.id !== target) detailAlbum.value = null;
+    const found = albums.value.find((album) => album.id === target);
+    if (found) {
+      if (activeAlbumId.value !== found.id) {
+        activeAlbumId.value = found.id;
+        brokenPhotos.value = {};
+        lightboxIndex.value = null;
+        void photoList.reload();
+      }
+      return;
+    }
+    clearActivePhotos();
+    detailPhase.value = 'loading';
+    albumNotFound.value = false;
+    void resolveAlbumDetail(target);
   },
   { immediate: true },
 );
 
-const hasMorePhotos = computed(() => photos.value.length < photosTotal.value);
-
 onMounted(() => {
-  void loadAlbums();
+  void albumList.reload();
 });
 
 onBeforeUnmount(() => {
-  albumsToken += 1;
-  albumsController?.abort();
-  photosToken += 1;
-  photosController?.abort();
-  photosMoreController?.abort();
+  detailToken += 1;
+  detailController?.abort();
 });
 </script>
 
@@ -268,7 +286,7 @@ onBeforeUnmount(() => {
       :title="t('albums.error.title')"
       :description="albumsError"
       :retry-label="t('common.retry')"
-      @retry="loadAlbums"
+      @retry="albumList.reload"
     />
 
     <StatePanel
@@ -285,8 +303,8 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="albums-chip"
-          :class="{ 'is-active': !selectedAlbum && !albumNotFound }"
-          :aria-pressed="!selectedAlbum && !albumNotFound"
+          :class="{ 'is-active': !albumParam }"
+          :aria-pressed="!albumParam"
           @click="selectAlbum(null)"
         >
           <AppIcon name="image" :size="16" />
@@ -306,7 +324,7 @@ onBeforeUnmount(() => {
       </nav>
 
       <!-- Album grid -->
-      <section v-if="!selectedAlbum && !albumNotFound" aria-labelledby="albums-grid-heading">
+      <section v-if="!albumParam && !albumNotFound" aria-labelledby="albums-grid-heading">
         <h2 id="albums-grid-heading" class="sr-only">{{ t('albums.title') }}</h2>
         <ul class="albums-grid">
           <li v-for="album in albumCards" :key="album.id" v-reveal>
@@ -342,15 +360,57 @@ onBeforeUnmount(() => {
             </button>
           </li>
         </ul>
+
+        <div v-if="hasMoreAlbums || albumsLoadMoreError" class="albums-more albums-more--grid">
+          <p v-if="albumsLoadMoreError" class="albums-more-error" role="alert">
+            <AppIcon name="alert-circle" :size="16" />
+            <span>{{ albumsLoadMoreError }}</span>
+          </p>
+          <button
+            v-if="hasMoreAlbums"
+            type="button"
+            class="btn btn-secondary"
+            :disabled="loadingMoreAlbums"
+            @click="retryLoadMoreAlbums"
+          >
+            <AppIcon name="refresh" :size="16" />
+            <span>
+              {{ loadingMoreAlbums ? t('common.loading') : albumsLoadMoreError ? t('common.retry') : t('albums.loadMore') }}
+            </span>
+          </button>
+        </div>
       </section>
+
+      <!-- Deep link still resolving or failed transiently -->
+      <StatePanel
+        v-else-if="albumParam && !selectedAlbum && detailPhase !== 'error' && !albumNotFound"
+        tone="info"
+        icon="image"
+        :title="t('albums.photosLoading')"
+      />
+
+      <StatePanel
+        v-else-if="detailPhase === 'error'"
+        tone="error"
+        icon="alert-circle"
+        :title="t('albums.retryTitle')"
+        :description="detailError"
+        :retry-label="t('common.retry')"
+        @retry="retryDetail"
+      >
+        <button type="button" class="btn btn-secondary btn-compact" @click="selectAlbum(null)">
+          <AppIcon name="arrow-left" :size="16" />
+          <span>{{ t('albums.backToAlbums') }}</span>
+        </button>
+      </StatePanel>
 
       <!-- Unknown album deep link -->
       <StatePanel
         v-else-if="albumNotFound"
         tone="empty"
         icon="image"
-        :title="t('albums.empty.title')"
-        :description="t('albums.empty.description')"
+        :title="t('albums.notFound.title')"
+        :description="t('albums.notFound.description')"
       >
         <button type="button" class="btn btn-secondary btn-compact" @click="selectAlbum(null)">
           <AppIcon name="arrow-left" :size="16" />
@@ -387,7 +447,7 @@ onBeforeUnmount(() => {
           :title="t('albums.photosError.title')"
           :description="photosError"
           :retry-label="t('common.retry')"
-          @retry="loadPhotos(selectedAlbum.id)"
+          @retry="photoList.reload"
         />
 
         <StatePanel
@@ -428,20 +488,21 @@ onBeforeUnmount(() => {
             </li>
           </ul>
 
-          <div v-if="hasMorePhotos" class="albums-more">
+          <div v-if="hasMorePhotos || photosLoadMoreError" class="albums-more">
             <p v-if="photosLoadMoreError" class="albums-more-error" role="alert">
               <AppIcon name="alert-circle" :size="16" />
               <span>{{ photosLoadMoreError }}</span>
             </p>
             <button
+              v-if="hasMorePhotos"
               type="button"
               class="btn btn-secondary"
               :disabled="loadingMorePhotos"
-              @click="loadMorePhotos"
+              @click="retryLoadMorePhotos"
             >
               <AppIcon name="refresh" :size="16" />
               <span>
-                {{ loadingMorePhotos ? t('common.loading') : photosLoadMoreError ? t('common.retry') : t('moments.pagination.loadMore') }}
+                {{ loadingMorePhotos ? t('common.loading') : photosLoadMoreError ? t('common.retry') : t('albums.loadMorePhotos') }}
               </span>
             </button>
           </div>

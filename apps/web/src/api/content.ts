@@ -204,3 +204,10 @@ export function listProjects(
   const query = buildQueryString({ page: params.page ?? 1, size: params.size ?? 12 });
   return apiGet(`/projects${query}`, (value) => parsePage(value, parseProject), options);
 }
+
+// Public detail endpoint used to resolve album deep links that point at an
+// album beyond the loaded list pages (404 RESOURCE_NOT_FOUND when missing or
+// unpublished).
+export function getAlbum(id: string, options: RequestOptions = {}): Promise<Album> {
+  return apiGet(`/albums/${encodeURIComponent(id)}`, parseAlbum, options);
+}
