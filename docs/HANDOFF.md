@@ -21,3 +21,4 @@ T05V 80 项已核对，T06A ctx_bb14215d6e15 已完成，若续报 ctx_ad095eb94
 2026-12-16 最新 T07M 在 run_36b19315bc64，dispatch ctx_32aa42c85b66，task_ece4ab567db1。新 run_3c897acacdab 为空。dsh 新启动不可用时，利用 Worker 完成后仍在线的会话依次派发，不更换模型。若恢复启动器，先核实无同名活动任务再按 docs/jobs/T07E.md、T07A.md、T07W.md 并行。
 2026-12-16 最新 run_3c897acacdab 已有 Claude Code T07E ctx_5065c8a20987、T07A ctx_7d24487319c5、T07W ctx_9eeb34394ed6。禁止重复派发。Orca 实际启动参数为 deepseek-v4.1-flash-1214[1m]，各终端需本人处理 Bypass Permissions 提示，模型响应未核实。若选择退出，改普通权限模式后按原任务恢复。T07M 仍在原 run，避免重复写 V3。
 最新有效派发 run_3c897acacdab 下 T07E ctx_c7987468097b、T07A ctx_eb2f367c47c8、T07W ctx_14e1e94d756b。后续沿用 --agent claude --model deepseek-flash --effort high。T07M 仍为 ctx_32aa42c85b66。
+T07M 已结束。server 由 T07S 独占，run_3c897acacdab 下 ctx_fdfdf236d1b9，Claude Code deepseek-flash。检查 V4、配置导入保存、删除补偿、并发和迁移。T07I 前需切换服务副本并验证前后台代理，勿操作 3306。

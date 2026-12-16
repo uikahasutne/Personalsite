@@ -21,3 +21,4 @@ T05V 最终复核 80/80 通过，新增实际绘制层级与填充宽度、列�
 2026-12-16 60b75a5 验收后，0a58e97 接入管理端 Markdown 依赖、FormData/DELETE 与媒体客户端。pnpm install --offline、pnpm --filter @blog/admin lint、typecheck、build 依次成功。新接口待 T07M 联调。run_3c897acacdab 四次新启动均 agent_unconfigured，任务数 0。原 T06E 在线会话成功接受 T07M，已释放的 T06A 无法重开。
 第三阶段三项 Claude Code worker-start 均退出 0，随后 Orca 报 needs-input，尚未开始编码。
 2026-12-16 Orca 默认模型名触发 HTTP 400。三个旧派发均确认 stopped。保留原 task ID，显式指定 deepseek-flash 重试，三个 worker-start 退出 0，已见实际工具读取规范。未改全局设置。
+2026-12-16 4954a7b 媒体 V3。Worker 两次 mvn -f server/pom.xml verify 成功。核对 Surefire XML 为 96 项，94 通过，2 项 Windows 符号链接权限跳过，失败及错误为零。隔离库 V1–V3 success=1，media 0 行。真实 HTTP 使用随机端口。当前 8080 仍为 T04。EXIF 方向未还原，删除失败回滚与并发引用待补。
