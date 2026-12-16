@@ -7,3 +7,5 @@
 2026-12-16 ADR-005 已采用。Orca repo kind=folder，当前使用同一工作区独占目录，根锁与 Git 由 Coordinator 管理，后续若切换 Git 项目则优先子工作树。agent installed 有 dsh，ACP 配置出现 deepseek-v4.1-flash，chat show 未提供 Coordinator 具体模型。无需技术栈调整。
 2026-12-16 ADR-006 已采用。避免触碰 MySQL80，独立本地实例替代共享开发库，Compose 单独验收。JWT 采用账号版本撤销，退出影响所有会话，避免另加缓存。接口与版本见 FOUNDATION。均为本地可逆决策。
 2026-12-16 ADR-007 本地采用 pnpm 根锁及安装时自动生成的三个精确版本年龄例外，见 pnpm-workspace.yaml。真实断连测试只中断独立副本的数据库连接，保留主实例运行。
+2026-12-16 ADR-008 已采用。前后台 server 和 preview 关闭 Vite 默认本地跨域授权，仅走同源代理。
+2026-12-16 ADR-009 已采用。按 CORE 分离接口、阅读外壳、渲染与插画。MySQL ngram ACTIVE，分词长度 2，验证单字回退，不增加外部服务。

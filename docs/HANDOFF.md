@@ -8,3 +8,4 @@ T01I 首轮交付未提交。沿用 ctx_221009a29fe3 返修，复核安全初始
 T01I 返修 ctx_6c1ecca94121 已审查合入。后续按 infra/README.md 在 Docker 环境验证，勿将 13316 隔离库结果计为 Compose 验收。
 2026-12-16 2eee35d 为前后台初版，0fd55f2 为后端。服务端 8080 PID 37204，Vite 5173、5174，重启前核对端口。T02W/A 修订中，待收 T02E，补根 README、审查新差异及最终浏览器检查。
 T02E ctx_8a97c432295e 已派发。根 README 已补启动说明，Compose 路径待实测。
+2026-12-16 第一阶段验收通过。见 PROGRESS 和 docs/evidence/phase1。第二阶段按 CORE 和 jobs 各包审查 V2 不改 V1，接入 MarkdownReader、--home-art，统一根锁后启动 T06。8080 仍是 V1，后端交付后需切换。
