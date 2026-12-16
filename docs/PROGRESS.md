@@ -10,3 +10,5 @@ T02E 首次发现代理跨域授权，关闭后复测三个端口两来源 GET �
 ## 2026-12-16 第二阶段执行中
 Orca run_36b19315bc64 四项 worker-start 退出 0，均 ready。验收目标为后台发布后可在访客端中文搜索和阅读，草稿及撤回内容不可见。
 2026-12-16 第二阶段基线。node --check scripts/check-core-readiness.mjs 退出 0。在仍运行 V1 的 8080、5173、5174 执行 node scripts/check-core-readiness.mjs 退出 1，6 项访客请求 404，管理端未认证返回 401。T04 切换到新服务后再运行。
+2026-12-16 T04 第一次根目录 mvn -f server/pom.xml verify 联合筛选失败（62 项中 1 失败），退回 ctx_c69ef0da0f7d，修改 MATCH 部分匹配语义并新增反例。已核对 server/target/t04-verify-rerun.log，63 项通过含 repackage。在 8080 启动 .local/t04.jar，node scripts/check-core-readiness.mjs 7 项通过。
+T05 共享 MarkdownReader 与插画接入。pnpm install --frozen-lockfile、pnpm lint、pnpm typecheck、pnpm --filter @blog/markdown test（59 项）、pnpm build 通过。修正桌面断行后 web lint、typecheck、build 通过。node .local/check-art.cjs 真实 Chrome 390/768/1440 截图见 docs/evidence/phase2。首屏请求 SVG 200，未请求图表与公式库。图表按需包大于 500 kB，最大 elk 约 1.50 MB。原 Worker 的文章交互 189 项基于桩，需 T06E 真实复核。当前 Chrome 正被用户使用，原生 Computer Use 操作留 T06E 复查。

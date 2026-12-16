@@ -7,3 +7,4 @@
 2026-12-16 T02/T03 引入 Vue 访客端、Element Plus 后台、根锁、Spring Boot、Flyway V1 与认证，详见各应用交接及 server/T03-REPORT.md。
 2026-12-16 第一阶段通过。64df953 修订访客状态和表单反馈，7aed084 关闭代理跨域授权。归档检查与脱敏截图。
 2026-12-16 启动 T04/T05 四个并行任务。详细契约见 CORE.md。
+2026-12-16 0a32da8 合入 Flyway V2 及文章 API；c2f560e 合入共享 Markdown、首页插画与访客路由。T06A 已派发。

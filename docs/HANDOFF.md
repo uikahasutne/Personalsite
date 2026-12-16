@@ -11,3 +11,4 @@ T02E ctx_8a97c432295e 已派发。根 README 已补启动说明，Compose 路径
 2026-12-16 第一阶段验收通过。见 PROGRESS 和 docs/evidence/phase1。第二阶段按 CORE 和 jobs 各包审查 V2 不改 V1，接入 MarkdownReader、--home-art，统一根锁后启动 T06。8080 仍是 V1，后端交付后需切换。
 当前运行 run_36b19315bc64。T04 ctx_00cb70655b72，T05W ctx_3175366ab15a，T05R ctx_e2be1e8de23a，T05I ctx_41c3536b2c16。回执 .local/phase2-dispatch，恢复先查 worker-list --environment local --run run_36b19315bc64 和 Git 差异，避免重复派发。
 最新用户目标为完成第二阶段并在验收通过后直接开始第三阶段，不需再次确认。Orca 汇报时继续按 T04、T05 的各包审查、接线、T06A、T06E 顺序执行，详见 PHASE2-CHECKS。第三阶段 T07 在发布搜索阅读闭环通过后按 ROADMAP 和 PRD 拆分编辑器、媒体、配置和管理，保留导入导出与真实持久化。
+当前 T06A ctx_551dd1df7f9d（run_36b19315bc64）开发中。8080 为新版 PID 10488，运行 .local/t04.jar，原 PID 37204 已停。前后台 5173/5174。待审查后派发 docs/jobs/T06E.md，保留真实发布、阅读、撤回与 Computer Use 证据。第二阶段通过后直接开始第三阶段。
