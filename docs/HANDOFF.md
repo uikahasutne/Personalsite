@@ -23,3 +23,4 @@ T05V 80 项已核对，T06A ctx_bb14215d6e15 已完成，若续报 ctx_ad095eb94
 最新有效派发 run_3c897acacdab 下 T07E ctx_c7987468097b、T07A ctx_eb2f367c47c8、T07W ctx_14e1e94d756b。后续沿用 --agent claude --model deepseek-flash --effort high。T07M 仍为 ctx_32aa42c85b66。
 T07M 已结束。server 由 T07S 独占，run_3c897acacdab 下 ctx_fdfdf236d1b9，Claude Code deepseek-flash。检查 V4、配置导入保存、删除补偿、并发和迁移。T07I 前需切换服务副本并验证前后台代理，勿操作 3306。
 T07U 仅测试，见 jobs/T07U.md。V3 独立副本 .local/t07-media-review/service.jar，PID 24068，127.0.0.1:18083，Flyway 关闭以避开 V4 迁移，独立 media 目录。T07U 完成核对清理后确认进程身份并关闭该副本，保留原 8080。
+2026-12-16 19:00 用户恢复开发。原 run_3c897acacdab 同任务续派 T07S ctx_29e57c546ee8、T07U ctx_00eee4966422、T07A ctx_a47aa9608a94、T07W ctx_0b41f4e935aa。仅使用 BotCF deepseek，Claude Code --model deepseek-v4.1-flash-1214 --effort high。项目本地设置已在 Git 本地排除，勿打印或提交凭据。
