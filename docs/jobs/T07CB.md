@@ -1,0 +1,1 @@
+T07CB · T07S 已合入。先读 docs/jobs/T07C.md，执行其中全部后端任务与 mvn verify 真实集成测试。只写 server/，不改前端、Git、现有运行服务或任何已应用迁移。保留 V4 与 13316/blog_test 现有数据，测试只用自建数据。检查 MediaCleanupService.cleanupAfterCommit 的任务删除与失败记录是否在真实独立事务提交，增加针对性检查，若未保证则修复。按 WORKER.md 报告。
