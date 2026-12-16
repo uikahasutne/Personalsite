@@ -83,6 +83,15 @@
   3. 仅查询参数变化在现有 UI 无入口，使用可控 router.push 边界验证；如后续从页面链接附加查询参数，行为已覆盖。
   4. 本轮模型无图像输入，重新生成的截图未人工目视；建议按 HANDOFF 上轮说明复核。
 
+### 复核记录 · 查询参数与哈希变化（2026-12-16）
+- 任务 ID：`task_7c3b4ff1b709`，dispatch `ctx_ad095eb9484e`；协调消息要求确认 query/hash 变化保留未保存输入且不重新 GET；未执行真实登出（不撤销任何会话）。
+- 当前工作区 `ArticleEditView.vue` 的 route watcher 已是多源基本值监听 `watch([() => route.name, () => route.params.id], ...)`（上一轮返修已改，未改回 getter 返回新数组写法）；本轮无需新增代码改动。
+- 实际执行：`node C:\Users\lenovo\AppData\Local\Temp\t06a-selftest\query-hash-guard.cjs`，退出码 0，`QUERY_HASH_OK passed=35 run=mxpnhft36qbu totalGets=3`。经真实 5174 代理与 8080 后端、使用一篇自有测试草稿并打开编辑页后：
+  1. 修改标题为脏值，依次触发仅查询参数 `?probe=1`、查询+哈希 `?probe=1#sec-1`、仅哈希 `#hash-only` 以及同 id 历史条目之间的浏览器后退/前进；每一步 URL 的 search/hash 按预期更新，标题输入始终保持未保存脏值，未出现未保存确认弹窗，未触发 `initialize()` 重置表单。
+  2. 拦截 `GET /api/v1/admin/articles*` 请求计数：初始进入编辑页仅 1 次详情 GET（基线总 GET 3 次，含进入列表的列表 GET）；此后所有 query/hash 变化及同 id 后退/前进期间 GET 总数保持不变，详情 GET 始终为 1 次，确认未重新请求。
+  3. 浏览器 console/page error 为空；未执行登出，未改变管理员 `token_version`。
+- 数据清理：本轮 `t06a-%` 测试文章、`T06A分类%`、`T06A标签%` 清理后残留均为 0；既有并发 T05V 数据（26 篇）未改动；已提交的 15 张截图未改动。
+
 ---
 
 # T02A 交付报告 · apps/admin

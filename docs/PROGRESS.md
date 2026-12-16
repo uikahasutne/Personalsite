@@ -16,3 +16,4 @@ T05 共享 MarkdownReader 与插画接入。pnpm install --frozen-lockfile、pnp
 2026-12-16 T05V 首轮 node .local/t05v/verify.cjs 75 项通过。核对 572、573、574 为 DRAFT，报告包含撤回后公开详情和计数 404。代码复制按 Windows 换行归一后逐字符通过。复核实图与 review-before.log，桌面 50% 进度条在页头下方被挡，平板 ul 和 ol 计算样式为 none，仍需追踪可见性修订。
 2026-12-16 T06A 自报 328 + 43 检查，含边界模拟 PUT 断连和 401。Coordinator 审查工作台、编辑页、列表、请求客户端及守卫，目视复核手机编辑和桌面管理列表。T05V review-after 复核 768 无序/有序标记及 1440 阅读条位于页头上方，截图已归档。集成运行 pnpm lint、pnpm typecheck、pnpm build 和 node scripts/check-core-readiness.mjs 全部退出 0，图表大分块警告仍有。
 T05V 最终复核 80/80 通过，新增实际绘制层级与填充宽度、列表样式检查，数据库复核 632–634 均为草稿。T06A 返修复现 query 导致输入重置，改为多源监听，Worker 报告 37 项守卫与 328 项回归通过。
+2026-12-16 T06A 复核 query-hash-guard.cjs 35 项通过，切换 query/hash 和同 ID 前进后退未增加详情 GET。原 T06E 因 Insufficient Balance 中断，按用户要求在同一 dsh 会话重试，已恢复编写 verify.cjs。node scripts/check-core-readiness.mjs 7 项通过。原生 Computer Use 重置后缺少 @oai/cua/tinyskyAlt，改用 Orca 内置浏览器实点分类、标签、归档，均见正确空态。未登录打开 /articles/new 跳转登录并保留 redirect，空提交提示请输入密码。
