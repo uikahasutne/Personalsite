@@ -29,3 +29,4 @@ T07U 已复核并关闭专用 18083 PID 24068，原 8080 健康 UP。V4 已在�
 T07W 续修 ctx_b4e0e475cf58。T07I 还需补非默认图片、文章详情的真实展示。T07A 仍需确认设置及媒体桩清除后再合入。
 T07CA 与 T07A 文件范围已拆分。两者交付后 Coordinator 必须接线 /taxonomy 到 TaxonomyView.vue、管理导航与三语 meta，补真实内容管理 UI 验收。
 T07I 使用 Coordinator 修订后的 .local/t07i/verify.cjs；勿用未修正的 response.status。合入最终管理界面后再跑，必要时更新选择器，不降断言。T07I 图片专项脚本 .local/t07i/images.cjs。
+T07CA 真实验收脚本派发 ctx_85a1032d69e1，worker-show 已确认 input_accepted，避免重复派发。T07CB 交付后切换 8080 并在隔离库执行 .local/t07ca/live.cjs，仍需真实删除、分类标签 CRUD、权限和视觉复核。
