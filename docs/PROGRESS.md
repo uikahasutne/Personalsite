@@ -6,3 +6,6 @@
 ## 2026-12-16 第一阶段通过 · 7aed084
 访客 5173、后台 5174、服务端 8080、MySQL 8.0.41 13316 实际启动。认证迁移证据见上。pnpm install --frozen-lockfile、pnpm lint、pnpm typecheck、pnpm build 退出 0。Computer Use Chrome 复核折叠详情 200 UP、请求编号及空表单提示间距。目视复核 360/390、768、1440，截图见 apps/admin/screenshots 和 docs/evidence/phase1。
 T02E 首次发现代理跨域授权，关闭后复测三个端口两来源 GET 与 OPTIONS 共 12 组均无授权头。node .local/e2e-phase1/verify.cjs 退出 0，8 基线与 64 流程检查通过。真实 Chrome 登录、刷新、二次登录、退出及重放拒绝，6 个页面 API 响应零授权头和 Cookie。Docker 运行与恢复留 T11。
+最终 T02E ctx_0890f9de4b4f 严格复跑新增 4 项来源检查，12 基线 + 64 浏览器流程全部通过。检查清单已更新。
+## 2026-12-16 第二阶段执行中
+Orca run_36b19315bc64 四项 worker-start 退出 0，均 ready。验收目标为后台发布后可在访客端中文搜索和阅读，草稿及撤回内容不可见。
