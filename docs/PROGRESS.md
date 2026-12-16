@@ -34,3 +34,4 @@ T07U node .local/t07-media-review/ui/verify.cjs 69/69 通过，4188 代理 V3 18
 2026-12-16 第四阶段启动，四个 worker-start 退出 0，Claude Code deepseek-v4.1-flash-1214 high。
 T07A 最终复核 70/70 通过，已归档 14 张脱敏截图与检查名称。真实只读探针覆盖管理设置、媒体和公开设置，写入使用浏览器契约桩。真实配置保存另见 T07I，真实媒体上传与删除另见 T07U 和图片专项。
 T08W/P c0e04be：dist-player 清理后 Coordinator 重跑 pnpm --filter @blog/web lint 退出 0。确认 App 常驻 GlobalPlayer、/music 路由。T08W 测试 112/112，实际归档 32 张截图，复核总览；T08P 32/32，复核手机播放器。均使用接口及媒体边界桩。真实联调和外部音源待验。
+V5 已确认迁移 1–5 各成功，Surefire 155 项中 153 通过，2 符号链接权限跳过。本地 V5 的 moments/music/games/albums/photos/projects/profile 直接及 5173 代理 GET 均 200，5174 未认证管理 GET 均 401。仅为空数据和鉴权检查。
