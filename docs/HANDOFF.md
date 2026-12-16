@@ -2,3 +2,4 @@
 新会话先读 AGENTS、角色规范、TASKS、PROGRESS、DECISIONS，再按当前任务读取相关 PRD、设计、架构和验收条目。核对 Git 状态，不假设旧会话仍可用。
 交接模板：当前阶段 / 任务 ID / 所有者 / 分支或工作区 / 已修改文件 / 接口契约 / 已执行命令及结果 / 未解决问题 / 下一步 / 需用户确认事项。
 初始状态：尚未启动实现，无代码或测试结果。
+2026-12-16 第一阶段 main，Orca run_5d6cfa6c8da0。先查 orchestration worker-list --environment local --run run_5d6cfa6c8da0 和 git status，避免重复派发。见 TASKS、jobs、FOUNDATION、PROGRESS。Coordinator 负责根文件、packages/theme、docs。隔离库已启动，凭据仅在忽略目录 .local，重启使用 mysqld --no-defaults --datadir=A:\Personalsite\.local\mysql --bind-address=127.0.0.1 --port=13316 --mysqlx=OFF，勿再次初始化。收件后逐包审查、锁定依赖并集成，阶段二未开放。

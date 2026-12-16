@@ -1,0 +1,12 @@
+personal-blog-spec.zip
+.local/
+.env*
+!.env.example
+node_modules/
+dist/
+target/
+coverage/
+*.log
+*.tsbuildinfo
+.idea/
+.vscode/

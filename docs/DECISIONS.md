@@ -4,3 +4,5 @@
 - ADR-003：独立管理后台、Markdown 可迁移、本地存储抽象。
 - ADR-004：Astra Coordinator、DeepSeek Worker；实际 Orca 调度能力待核实。
 新增记录格式：日期、状态、背景、备选方案、决策、理由、影响、是否需用户确认。
+2026-12-16 ADR-005 已采用。Orca repo kind=folder，当前使用同一工作区独占目录，根锁与 Git 由 Coordinator 管理，后续若切换 Git 项目则优先子工作树。agent installed 有 dsh，ACP 配置出现 deepseek-v4.1-flash，chat show 未提供 Coordinator 具体模型。无需技术栈调整。
+2026-12-16 ADR-006 已采用。避免触碰 MySQL80，独立本地实例替代共享开发库，Compose 单独验收。JWT 采用账号版本撤销，退出影响所有会话，避免另加缓存。接口与版本见 FOUNDATION。均为本地可逆决策。

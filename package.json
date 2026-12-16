@@ -1,0 +1,1 @@
+{"name":"personalsite","private":true,"packageManager":"pnpm@12.11.2","scripts":{"lint":"pnpm -r lint","typecheck":"pnpm -r typecheck","build":"pnpm -r build"}}
