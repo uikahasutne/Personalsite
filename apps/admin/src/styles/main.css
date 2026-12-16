@@ -1,0 +1,342 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--body);
+  --font-serif: var(--title);
+  --font-mono: var(--mono);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-edge: var(--edge);
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --radius-card: calc(var(--radius) * 1.25);
+}
+
+:root {
+  --danger: #a4263f;
+}
+
+:root[data-theme="dark"] {
+  --danger: #ff9db0;
+}
+
+@layer base {
+  html {
+    font-size: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color var(--duration) ease,
+      color var(--duration) ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--title);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  #app {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .boot-loading {
+    display: grid;
+    min-height: 100dvh;
+    place-items: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+}
+
+/* 公共玻璃表面与卡片 */
+.glass-surface {
+  background-color: var(--glass);
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  border-radius: calc(var(--radius) * 1.25);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+}
+
+.glass-card {
+  --el-card-bg-color: var(--glass);
+  --el-card-border-color: transparent;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
+  border-radius: calc(var(--radius) * 1.25);
+  background-color: var(--glass);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+  transition:
+    border-color var(--duration) ease,
+    box-shadow var(--duration) ease,
+    background-color var(--duration) ease;
+}
+
+.glass-card .el-card__body {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+}
+
+/* 跳到主要内容链接 */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2000;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transform: translateY(-200%);
+  transition: transform var(--duration) ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+/* Element Plus 主题变量映射到根 design tokens */
+:root,
+html.dark {
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: color-mix(in srgb, var(--accent) 72%, var(--paper));
+  --el-color-primary-light-5: color-mix(in srgb, var(--accent) 52%, var(--paper));
+  --el-color-primary-light-7: color-mix(in srgb, var(--accent) 32%, var(--paper));
+  --el-color-primary-light-8: color-mix(in srgb, var(--accent) 22%, var(--paper));
+  --el-color-primary-light-9: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  --el-color-primary-dark-2: color-mix(in srgb, var(--accent) 80%, var(--ink));
+  --el-color-danger: var(--danger);
+  --el-color-danger-light-9: color-mix(in srgb, var(--danger) 10%, var(--paper));
+  --el-color-error: var(--danger);
+  --el-color-error-light-9: color-mix(in srgb, var(--danger) 10%, var(--paper));
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink);
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: color-mix(in srgb, var(--muted) 70%, transparent);
+  --el-border-color: var(--edge);
+  --el-border-color-light: color-mix(in srgb, var(--edge) 75%, transparent);
+  --el-border-color-lighter: color-mix(in srgb, var(--edge) 55%, transparent);
+  --el-border-color-extra-light: color-mix(in srgb, var(--edge) 40%, transparent);
+  --el-fill-color-blank: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  --el-fill-color-light: color-mix(in srgb, var(--accent) 8%, var(--paper));
+  --el-fill-color-lighter: color-mix(in srgb, var(--accent) 4%, var(--paper));
+  --el-bg-color: var(--paper);
+  --el-bg-color-overlay: color-mix(in srgb, var(--paper) 94%, var(--ink));
+  --el-mask-color: color-mix(in srgb, var(--paper) 80%, transparent);
+  --el-border-radius-base: 0.75rem;
+  --el-border-radius-small: 0.5rem;
+  --el-font-family: var(--body);
+  --el-box-shadow-light: var(--shadow);
+}
+
+.el-button {
+  font-family: var(--body);
+  font-size: 0.9375rem;
+  transition:
+    background-color var(--duration) ease,
+    border-color var(--duration) ease,
+    color var(--duration) ease,
+    box-shadow var(--duration) ease;
+}
+
+.el-button--large {
+  min-height: 2.75rem;
+}
+
+.el-button--primary {
+  --el-button-text-color: var(--on-accent);
+  --el-button-bg-color: var(--accent);
+  --el-button-border-color: var(--accent);
+  --el-button-hover-text-color: var(--on-accent);
+  --el-button-hover-bg-color: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  --el-button-hover-border-color: color-mix(in srgb, var(--accent) 88%, var(--ink));
+  --el-button-active-text-color: var(--on-accent);
+  --el-button-active-bg-color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  --el-button-active-border-color: color-mix(in srgb, var(--accent) 78%, var(--ink));
+  --el-button-disabled-text-color: var(--on-accent);
+  --el-button-disabled-bg-color: color-mix(in srgb, var(--accent) 55%, var(--paper));
+  --el-button-disabled-border-color: color-mix(in srgb, var(--accent) 55%, var(--paper));
+  font-weight: 600;
+}
+
+.el-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.el-input {
+  --el-input-border-color: var(--el-border-color);
+  --el-input-focus-border-color: var(--accent);
+  --el-input-bg-color: var(--el-fill-color-blank);
+  --el-input-text-color: var(--ink);
+  --el-input-placeholder-color: var(--el-text-color-placeholder);
+  --el-input-icon-color: var(--muted);
+}
+
+.el-input--large .el-input__wrapper {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem;
+}
+
+.el-input__wrapper {
+  border-radius: 0.75rem;
+  background-color: var(--el-input-bg-color);
+  box-shadow: 0 0 0 1px var(--el-border-color) inset;
+  transition:
+    box-shadow var(--duration) ease,
+    background-color var(--duration) ease;
+}
+
+.el-input__wrapper:hover {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, var(--edge)) inset;
+}
+
+.el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent) inset;
+}
+
+.el-input__inner {
+  font-size: 1rem;
+}
+
+.el-input__inner:focus-visible {
+  outline: none;
+}
+
+.el-input__inner::placeholder {
+  color: var(--el-text-color-placeholder);
+}
+
+.el-form-item__label {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.el-form-item__error {
+  font-size: 0.875rem;
+  color: var(--danger);
+}
+
+.el-form-item.is-error .el-input__wrapper {
+  box-shadow: 0 0 0 1px var(--danger) inset;
+}
+
+.el-form-item.is-error .el-input__wrapper.is-focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 55%, transparent) inset;
+}
+
+.el-tag {
+  border-radius: 999px;
+  font-family: var(--body);
+  font-size: 0.875rem;
+}
+
+.el-dropdown__popper.el-popper {
+  border-radius: 0.875rem;
+  border-color: var(--edge);
+  background-color: var(--el-bg-color-overlay);
+}
+
+.el-dropdown-menu {
+  background-color: transparent;
+  padding: 0.375rem;
+}
+
+.el-dropdown-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.el-dropdown-menu__item.is-active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.el-dropdown-menu__item:not(.is-disabled):hover,
+.el-dropdown-menu__item:not(.is-disabled):focus {
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.theme-check {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.el-alert {
+  border-radius: 0.875rem;
+  font-size: 0.9375rem;
+}
+
+.el-alert--warning.is-light {
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  color: var(--ink);
+}
+
+.el-alert--warning.is-light .el-alert__icon {
+  color: var(--accent);
+}
+
+.el-alert--success.is-light {
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--paper));
+  color: var(--ink);
+}
+
+.el-alert--success.is-light .el-alert__icon {
+  color: var(--accent);
+}
+
+.el-alert__title {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-motion="on">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="个人博客管理后台，仅限管理员登录使用。" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>个人博客管理后台</title>
+    <script>
+      ;(function () {
+        var mode = 'system'
+        try {
+          var stored = window.localStorage.getItem('blog-admin-theme')
+          if (stored === 'light' || stored === 'dark' || stored === 'system') {
+            mode = stored
+          }
+        } catch (_error) {
+          // 本地存储不可用时回退为跟随系统
+        }
+        var prefersDark =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches
+        var isDark = mode === 'dark' || (mode === 'system' && prefersDark)
+        var root = document.documentElement
+        root.dataset.theme = isDark ? 'dark' : 'light'
+        root.classList.toggle('dark', isDark)
+        var prefersReducedMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        root.dataset.motion = prefersReducedMotion ? 'off' : 'on'
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="boot-loading" role="status" aria-live="polite">正在加载管理后台…</div>
+    </div>
+    <noscript>管理后台需要启用 JavaScript 才能正常运行。</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,100 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
+
+import { ApiError } from '@/api/http'
+import { translate, type MessageKey } from '@/i18n'
+import { useAuthStore } from '@/stores/auth'
+import { loginLocation, resolveSafeRedirect } from './session'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean
+    guestOnly?: boolean
+    titleKey?: MessageKey
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/LoginView.vue'),
+    meta: { guestOnly: true, titleKey: 'meta.login' },
+  },
+  {
+    path: '/',
+    component: () => import('@/layouts/AdminLayout.vue'),
+    meta: { requiresAuth: true },
+    children: [
+      { path: '', redirect: { name: 'dashboard' } },
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('@/views/DashboardView.vue'),
+        meta: { titleKey: 'meta.dashboard' },
+      },
+    ],
+  },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
+    meta: { titleKey: 'meta.notFound' },
+  },
+]
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+  scrollBehavior(_to, _from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  },
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
+
+  if (requiresAuth) {
+    if (!auth.hasSession) return loginLocation('required', to.fullPath)
+    if (auth.isExpired()) {
+      auth.clearSession()
+      return loginLocation('expired', to.fullPath)
+    }
+    if (!auth.verified) {
+      try {
+        await auth.loadMe({ notifyUnauthorized: false })
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) {
+          return loginLocation('expired', to.fullPath)
+        }
+        // 会话仍在但校验失败：允许进入工作台并展示带重试的错误状态
+      }
+    }
+    return true
+  }
+
+  if (to.meta.guestOnly) {
+    if (auth.hasSession && !auth.isExpired()) {
+      if (auth.verified) return resolveSafeRedirect(to.query.redirect)
+      try {
+        await auth.loadMe({ notifyUnauthorized: false })
+        return resolveSafeRedirect(to.query.redirect)
+      } catch {
+        auth.clearSession()
+        return true
+      }
+    }
+    if (auth.hasSession && auth.isExpired()) auth.clearSession()
+    return true
+  }
+
+  return true
+})
+
+router.afterEach((to) => {
+  const pageTitle = to.meta.titleKey ? translate(to.meta.titleKey) : null
+  document.title = pageTitle ? `${pageTitle} · ${translate('app.name')}` : translate('app.name')
+})
+
+export default router

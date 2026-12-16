@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light" data-motion="on">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f1ecfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#181428" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="description"
+      content="个人博客站点入口：主题与动效偏好、真实服务状态。"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%239381C9'/%3E%3Cpath d='M16 7.5l1.9 5.1 5.1 1.9-5.1 1.9L16 21.5l-1.9-5.1L9 14.5l5.1-1.9L16 7.5Z' fill='%23fff'/%3E%3C/svg%3E"
+    />
+    <title>个人博客</title>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var theme = 'system';
+        var motion = null;
+        try {
+          var storedTheme = window.localStorage.getItem('personalsite:theme');
+          if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'system') {
+            theme = storedTheme;
+          }
+          var storedMotion = window.localStorage.getItem('personalsite:motion');
+          if (storedMotion === 'on' || storedMotion === 'off') {
+            motion = storedMotion;
+          }
+        } catch (error) {
+          // localStorage may be unavailable (private mode or blocked storage).
+        }
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        root.dataset.theme =
+          theme === 'dark' || (theme === 'system' && prefersDark) ? 'dark' : 'light';
+        var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        root.dataset.motion = motion !== null ? motion : prefersReduced ? 'off' : 'on';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
