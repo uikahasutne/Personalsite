@@ -17,3 +17,4 @@ T05V 原 ctx_9c4bca9197d3 已结束，续修 ctx_cf5768f81508。初版检查名�
 T06E 已派发 ctx_701cc989b91b，勿重复启动。T06A 同路由 query/hash 改动需核实 watch 未重置表单。待所有关联 Worker 稳定后复核 T06E、原生界面和令牌撤销，不可提前宣布阶段通过。
 T05V 80 项已核对，T06A ctx_bb14215d6e15 已完成，若续报 ctx_ad095eb9484e 有改动再审。接续 T06E ctx_701cc989b91b，验收成功后直接启动 T07。
 2026-12-16 同一 T06E ctx_701cc989b91b 已重试，消息 msg_a61ce3c006d4。其他账号测试已结束，允许末尾真实撤销。需检查 .local/e2e-phase2/ 结果、失败记录、脱敏截图及本轮草稿状态。阶段通过后更新五份记录，按 BACKOFFICE 先接入管理端共享依赖和媒体客户端，再并发 T07M/E/A/W，最后串行 T07S 与 T07C。
+2026-12-16 T06E 通过。报告 .local/e2e-phase2/verify-report.json，保留测试草稿。第三阶段基于 BACKOFFICE，服务仍运行 .local/t04.jar，后续切换需先确认进程和隔离库。
