@@ -168,6 +168,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@blog/markdown':
+        specifier: workspace:*
+        version: link:../../packages/markdown
       '@blog/theme':
         specifier: workspace:*
         version: link:../../packages/theme

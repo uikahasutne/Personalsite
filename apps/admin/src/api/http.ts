@@ -20,7 +20,7 @@ export class ApiError extends Error {
 }
 
 export interface ApiRequestOptions {
-  method?: 'GET' | 'POST' | 'PUT'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
   token?: string
   /**
@@ -75,7 +75,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
 
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const multipart = body instanceof FormData
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
   try {
@@ -84,7 +85,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       response = await fetch(path, {
         method,
         headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: multipart ? body : JSON.stringify(body),
         credentials: 'omit',
         cache: 'no-store',
         signal: controller.signal,
