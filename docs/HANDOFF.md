@@ -35,3 +35,4 @@ T08 run_3d6a1ef307c8，T08A ctx_5e4a2f677c63、T08B ctx_7673a04ac60d、T08P ctx_
 T08W 原分支已合入，GamesView/ProjectsView/AlbumsView 分页续修 ctx_38a3dc5c903f。T08I 验证真实后端、播放器跨路由和后台数据持久化。
 V5 8080 PID 8868 使用 .local/t08-v5.jar，已关闭 47560。T08B 修复后需重新切换。T08I ctx_a48ce9766da6 仅预检，待各模块交接后执行真实集成。
 T08A 续修 ctx_fa57b4dea386，待复核宽度与真实照片保存。T08I 完整模式避免与其他写入测试并发。
+已复制最新后端至 .local/t08-profile.jar，待 T08A 停止写入后再替换 8080 的旧 V5 进程，保持隔离库和 .local/media。T08I 需在新进程健康后独占执行并复核清理及截图。

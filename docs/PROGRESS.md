@@ -36,3 +36,4 @@ T07A 最终复核 70/70 通过，已归档 14 张脱敏截图与检查名称。�
 T08W/P c0e04be：dist-player 清理后 Coordinator 重跑 pnpm --filter @blog/web lint 退出 0。确认 App 常驻 GlobalPlayer、/music 路由。T08W 测试 112/112，实际归档 32 张截图，复核总览；T08P 32/32，复核手机播放器。均使用接口及媒体边界桩。真实联调和外部音源待验。
 V5 已确认迁移 1–5 各成功，Surefire 155 项中 153 通过，2 符号链接权限跳过。本地 V5 的 moments/music/games/albums/photos/projects/profile 直接及 5173 代理 GET 均 200，5174 未认证管理 GET 均 401。仅为空数据和鉴权检查。
 T08A 核对真实 V5 27 项、模拟 87 项通过，见 evidence/phase4/t08a.txt。抽查移动和平板布局、桌面相册与音乐截图，主题控件文字受挤，照片实测与布局返修中。原截图含账号显示，未归档。
+T08B 离线 verify 160 项，158 通过，2 项 Windows 符号链接跳过。简介写入与删除检查统一解析本地媒体。T08W 多页筛选、深链与重试使用边界数据。Coordinator 修复取消请求清除新请求状态和页内去重，pnpm --filter @blog/web lint、typecheck、build 和 node .local/t08w/verify-pagination.cjs 均退出 0（29/29）。抽查 360px 项目加载更多截图，按钮与页脚分离。
