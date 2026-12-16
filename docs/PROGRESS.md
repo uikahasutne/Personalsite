@@ -28,3 +28,4 @@ T07U node .local/t07-media-review/ui/verify.cjs 69/69 通过，4188 代理 V3 18
 2026-12-16 V4 运行副本 8080，GET /api/v1/settings 经 8080、5173、5174 均 200、revision=0。node scripts/check-core-readiness.mjs 7 项通过。Orca 内置浏览器实查标题、签名和无文章状态。Coordinator 重跑 mvn -f server/pom.xml verify 退出 0，129 项中 127 通过、2 项符号链接权限跳过。T07A 暂存的 localStorage 桩和旧脚本 404 需移除并复查。
 2026-12-16 复核 T07W 7 张截图。35 项浏览器检查针对设置和媒体使用桩，real-probe.log 单独验证 V4 默认品牌、签名、首页与文章导航。未把默认值探针当成跨端非默认主题验收。
 2975703 已修正标签可见时重读。Coordinator 修复新增归档脚本 ROOT 和输出位置，node docs/evidence/phase3/t07w/visibility-verify.cjs 7/7 通过，可见性事件与一次设置响应模拟，其余为真实 V4。
+2026-12-16 T07I 首轮 128/130，脚本把 Playwright response.status 方法当数值。改为 status() 并检查非空令牌，node .local/t07i/verify.cjs 复跑退出 0，130/130，恢复配置 revision 6。两次 GET 故障通过拦截模拟。复核 12 张截图总览。node .local/t07i/images.cjs 退出 0，真实 V4 上传 201、配置引用删除 409、首页样式、Logo、详情背景与 Markdown 图片加载通过，删除 204、公开文章 404，复核 SQL 草稿 1194、媒体 296 和清理队列无残留，原配置恢复至 revision 8。
