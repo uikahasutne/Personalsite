@@ -8,6 +8,7 @@ import com.personalsite.blog.common.error.ApiException;
 import com.personalsite.blog.common.web.JsonFields;
 import com.personalsite.blog.common.web.RequestParams;
 import com.personalsite.blog.media.service.MediaReferenceGuard;
+import com.personalsite.blog.media.service.MediaUrls;
 import com.personalsite.blog.music.service.MomentTimes;
 import com.personalsite.blog.profile.domain.ProfileEntity;
 import com.personalsite.blog.profile.dto.ProfileView;
@@ -60,7 +61,15 @@ public class ProfileService {
     /**
      * Complete replacement of the profile singleton. Accepts exactly {intro,avatar,socials,techStack};
      * referenced media rows are locked in the shared order before the update so a concurrent media
-     * delete is either observed (409) or rejected (400).
+     * delete is either observed (409) or rejected (400). Local media URLs referenced by the Markdown
+     * intro are extracted with the same {@link MediaUrls#extractKeys(CharSequence...)} parser used
+     * by articles, so embedded images are protected exactly like the avatar.
+     *
+     * Lock order: the singleton profile row is locked first (same pattern as site settings), then
+     * every referenced media row by primary key in ascending id order via {@link MediaReferenceGuard}.
+     * Media deletion locks its target media row first and only plain-reads profile inside its
+     * snapshot, so no transaction holds a media lock while waiting for the profile row lock and
+     * the two paths cannot deadlock.
      */
     @Transactional
     public ProfileView save(JsonNode body) {
@@ -90,6 +99,8 @@ public class ProfileService {
         String intro = JsonFields.requireMaxText(body, "intro", MAX_INTRO);
         Set<String> mediaKeys = new LinkedHashSet<>();
         String avatar = JsonFields.optionalMedia(body, "avatar", mediaKeys);
+        // Markdown intro may embed local media images; protect them with the article parser.
+        mediaKeys.addAll(MediaUrls.extractKeys(intro));
         List<SocialLink> socials = validateSocials(body.get("socials"));
         List<String> techStack = JsonFields.shortTextList(body, "techStack", MAX_TECH, MAX_TECH_ITEM);
         return new ValidatedProfile(intro, avatar, socials, techStack, Set.copyOf(mediaKeys));

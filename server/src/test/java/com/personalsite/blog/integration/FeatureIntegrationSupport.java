@@ -55,7 +55,12 @@ abstract class FeatureIntegrationSupport extends MediaIntegrationSupport {
         String like = featurePrefix + "%";
         jdbcTemplate.update("DELETE FROM album_photo WHERE album_id IN (SELECT id FROM album WHERE title LIKE ?)", like);
         jdbcTemplate.update("DELETE FROM album WHERE title LIKE ?", like);
-        jdbcTemplate.update("DELETE FROM moment WHERE text LIKE ?", like);
+        // Moments created without text (images only) are identified by this run's own uploaded
+        // media naming prefix; only keys from this run's uploads are matched, nothing else is touched.
+        jdbcTemplate.update("DELETE FROM moment WHERE text LIKE ? OR EXISTS ("
+                        + "SELECT 1 FROM media x WHERE x.original_name LIKE ? "
+                        + "AND JSON_CONTAINS(moment.images, JSON_QUOTE(CONCAT('/api/v1/media/', x.storage_key))))",
+                like, namePrefix + "%");
         jdbcTemplate.update("DELETE FROM music WHERE title LIKE ?", like);
         jdbcTemplate.update("DELETE FROM game WHERE title LIKE ?", like);
         jdbcTemplate.update("DELETE FROM project WHERE title LIKE ?", like);

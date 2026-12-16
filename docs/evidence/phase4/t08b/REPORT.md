@@ -17,3 +17,11 @@
 - `music.audioUrl` accepts absolute HTTPS URLs (spec: 合法音源和外链只接受绝对 HTTPS). Admin UI text mentions local media address for audio; backend contract per FEATURES accepts HTTPS only. No backend fetching; no test audio binaries committed.
 - No git commit was made (Coordinator maintains Git per task instructions).
 - Existing 8080 process was not restarted; live browser verification belongs to T08I.
+
+## Review follow-up: profile intro media protection
+- Change: `ProfileService.validate` now adds `MediaUrls.extractKeys(intro)` to the media key set locked via `MediaReferenceGuard.lockAndRequireExisting` (same parser and lock order as articles: profile row `FOR UPDATE` first, then media rows by ascending primary id). `FeatureMediaReferenceChecker` checks `profile.intro` via `FeatureMediaReferenceMapper.selectProfileIntro()` + `MediaUrls.extractKeys`, so embedded local media URLs protect the media on delete.
+- Lock order audit: profile save locks profile row then media rows (ascending id); media delete locks its media row first, then plain-reads profile inside `countReferences`/`selectProfileIntro` (consistent snapshot, no shared lock), so no cycle is possible.
+- Tests: `FeatureProfileMediaIntegrationTest` (5): intro-only reference -> delete 409 MEDIA_IN_USE, metadata/payload intact; removing reference -> delete 204 + 404; missing local key (alone and mixed with a valid key) -> 400 VALIDATION_ERROR with profile unchanged and valid media still deletable; profile-save-wins vs media-delete-wins lock races; 5-round barrier race with no dangling reference.
+- `FeatureIntegrationSupport` cleanup now also deletes image-only moments created by its own test uploads (matched via this run's `namePrefix` media keys).
+- Commands: `mvn -o test -Dtest=FeatureProfileMediaIntegrationTest` -> 5/5 pass; `mvn -f server/pom.xml -o verify` -> exit 0, 160 tests, 0 failures/errors, 2 pre-existing symlink skips (`docs/evidence/phase3/t08b/mvn-verify-profile-intro.log`).
+- DB after run: feature tables contain no T08B rows; profile singleton restored to empty defaults; no t07m test media rows; the single remaining album row belongs to another worker and was not touched. No service restarted.
