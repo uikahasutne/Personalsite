@@ -6,3 +6,4 @@
 Orca structured dsh 回执 ready，T02W ctx_6ef1fff79892、T02A ctx_d88f811a7dcc、T03 ctx_17f5dfc8c1c7、T01I ctx_221009a29fe3。详见 .local/dispatch。
 T01I 首轮交付未提交。沿用 ctx_221009a29fe3 返修，复核安全初始化与备份失败路径后再合入。
 T01I 返修 ctx_6c1ecca94121 已审查合入。后续按 infra/README.md 在 Docker 环境验证，勿将 13316 隔离库结果计为 Compose 验收。
+2026-12-16 2eee35d 为前后台初版，0fd55f2 为后端。服务端 8080 PID 37204，Vite 5173、5174，重启前核对端口。T02W/A 修订中，待收 T02E，补根 README、审查新差异及最终浏览器检查。
