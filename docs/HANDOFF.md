@@ -18,3 +18,4 @@ T06E 已派发 ctx_701cc989b91b，勿重复启动。T06A 同路由 query/hash �
 T05V 80 项已核对，T06A ctx_bb14215d6e15 已完成，若续报 ctx_ad095eb9484e 有改动再审。接续 T06E ctx_701cc989b91b，验收成功后直接启动 T07。
 2026-12-16 同一 T06E ctx_701cc989b91b 已重试，消息 msg_a61ce3c006d4。其他账号测试已结束，允许末尾真实撤销。需检查 .local/e2e-phase2/ 结果、失败记录、脱敏截图及本轮草稿状态。阶段通过后更新五份记录，按 BACKOFFICE 先接入管理端共享依赖和媒体客户端，再并发 T07M/E/A/W，最后串行 T07S 与 T07C。
 2026-12-16 T06E 通过。报告 .local/e2e-phase2/verify-report.json，保留测试草稿。第三阶段基于 BACKOFFICE，服务仍运行 .local/t04.jar，后续切换需先确认进程和隔离库。
+2026-12-16 最新 T07M 在 run_36b19315bc64，dispatch ctx_32aa42c85b66，task_ece4ab567db1。新 run_3c897acacdab 为空。dsh 新启动不可用时，利用 Worker 完成后仍在线的会话依次派发，不更换模型。若恢复启动器，先核实无同名活动任务再按 docs/jobs/T07E.md、T07A.md、T07W.md 并行。
