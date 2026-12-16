@@ -22,6 +22,8 @@ import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -71,6 +73,22 @@ public class GlobalExceptionHandler {
                                                                     HttpServletResponse response) {
         return respond(request, response, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
                 "error.unsupported_media_type", null);
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleFileTooLarge(MaxUploadSizeExceededException ex,
+                                                            HttpServletRequest request,
+                                                            HttpServletResponse response) {
+        return respond(request, response, HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE",
+                "error.file_too_large", null);
+    }
+
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMalformedMultipart(MultipartException ex,
+                                                                  HttpServletRequest request,
+                                                                  HttpServletResponse response) {
+        return respond(request, response, HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "error.validation", null);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)

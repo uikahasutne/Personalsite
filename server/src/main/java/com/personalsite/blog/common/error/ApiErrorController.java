@@ -48,6 +48,7 @@ public class ApiErrorController implements ErrorController {
             case METHOD_NOT_ALLOWED -> new String[]{"METHOD_NOT_ALLOWED", "error.method_not_allowed"};
             case UNSUPPORTED_MEDIA_TYPE -> new String[]{"UNSUPPORTED_MEDIA_TYPE", "error.unsupported_media_type"};
             case TOO_MANY_REQUESTS -> new String[]{"RATE_LIMITED", "error.rate_limited"};
+            case PAYLOAD_TOO_LARGE -> new String[]{"FILE_TOO_LARGE", "error.file_too_large"};
             case SERVICE_UNAVAILABLE -> new String[]{"SERVICE_UNAVAILABLE", "error.service_unavailable"};
             default -> status.is4xxClientError()
                     ? new String[]{"VALIDATION_ERROR", "error.validation"}

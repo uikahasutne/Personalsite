@@ -47,6 +47,14 @@ public interface ArticleMapper {
     @Select("SELECT view_count FROM article WHERE slug = #{slug} AND status = 'PUBLISHED'")
     Long selectPublishedViewCount(@Param("slug") String slug);
 
+    /**
+     * Counts all articles (drafts and published) whose content embeds the given literal media
+     * URL pattern. Used by the media delete reference guard.
+     */
+    @Select("SELECT COUNT(*) FROM article WHERE title LIKE #{pattern} OR excerpt LIKE #{pattern} "
+            + "OR markdown LIKE #{pattern}")
+    long countByMediaUrl(@Param("pattern") String pattern);
+
     // ---- statements implemented in resources/mapper/ArticleMapper.xml ----
 
     List<Article> selectPublishedPage(@Param("searchActive") boolean searchActive,

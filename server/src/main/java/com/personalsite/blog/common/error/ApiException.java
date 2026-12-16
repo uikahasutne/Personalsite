@@ -59,6 +59,22 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.CONFLICT, "SLUG_CONFLICT", "error.slug_conflict");
     }
 
+    public static ApiException mediaNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "MEDIA_NOT_FOUND", "error.media_not_found");
+    }
+
+    public static ApiException mediaInUse() {
+        return new ApiException(HttpStatus.CONFLICT, "MEDIA_IN_USE", "error.media_in_use");
+    }
+
+    public static ApiException invalidImage() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "error.invalid_image");
+    }
+
+    public static ApiException fileTooLarge() {
+        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "FILE_TOO_LARGE", "error.file_too_large");
+    }
+
     public static ApiException methodNotAllowed() {
         return new ApiException(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "error.method_not_allowed");
     }

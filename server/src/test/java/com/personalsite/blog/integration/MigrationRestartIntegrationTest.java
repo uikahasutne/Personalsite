@@ -93,11 +93,13 @@ class MigrationRestartIntegrationTest {
                 "V1 migration recorded exactly once");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '2' AND success = 1"),
                 "V2 migration recorded exactly once");
-        assertEquals(2, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
-                "only V1 and V2 are recorded as successful migrations");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '3' AND success = 1"),
+                "V3 media migration recorded exactly once");
+        assertEquals(3, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
+                "only V1, V2 and V3 are recorded as successful migrations");
         assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0"),
                 "no failed migrations");
-        for (String table : List.of("admin_user", "article", "category", "tag", "article_tag")) {
+        for (String table : List.of("admin_user", "article", "category", "tag", "article_tag", "media")) {
             assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = DATABASE() AND table_name = '" + table + "'"),
                     "table exists: " + table);
@@ -135,6 +137,29 @@ class MigrationRestartIntegrationTest {
                         + "WHERE table_schema = DATABASE() AND table_name = 'article_tag' "
                         + "AND index_name = 'PRIMARY' AND column_name = 'tag_id' AND seq_in_index = 2"),
                 "article_tag composite primary key ends with tag_id");
+
+        assertEquals(8, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'media'"),
+                "media table has the eight contract columns");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'media' "
+                        + "AND column_name = 'storage_key' AND column_type = 'char(32)' AND is_nullable = 'NO'"),
+                "media storage_key is CHAR(32) NOT NULL");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'media' "
+                        + "AND index_name = 'uk_media_storage_key' AND non_unique = 0"),
+                "media storage_key is unique");
+        assertEquals(2, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'media' "
+                        + "AND index_name = 'idx_media_created'"),
+                "media list order index covers created_at and id");
+        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.statistics "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'media' "
+                        + "AND index_name = 'idx_media_original_name' AND column_name = 'original_name'"),
+                "media original_name filter index exists");
+        assertEquals(4, count(jdbc, "SELECT COUNT(*) FROM information_schema.table_constraints "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'media' AND constraint_type = 'CHECK'"),
+                "media size/dimension/key/mime check constraints exist");
     }
 
     private static int count(JdbcTemplate jdbc, String sql) {

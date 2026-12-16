@@ -231,3 +231,43 @@ JSON UTF-8；成功直接返回对象；错误统一返回 `{code, message, requ
 ### 11.4 运行注意
 
 - 若本机 8080 正运行旧的可执行 jar（`server/target/blog-server-0.1.0-SNAPSHOT.jar`），Windows 会锁定该文件导致 `spring-boot:repackage` 重命名失败；需先停止旧服务再执行 `mvn -f server/pom.xml verify`。不要在未停旧进程时反复构建覆盖该 jar。
+
+## 12. 第三阶段（T07M）· 媒体图片与 V3
+
+按 `docs/BACKOFFICE.md` 实现媒体 API、`StorageService` 本地存储与 `V3__create_media.sql`；`V1`/`V2` 未改动。
+
+### 12.1 迁移 V3
+
+- 新增 `media` 表：`id BIGINT AUTO_INCREMENT`、`storage_key CHAR(32)` 唯一、`original_name VARCHAR(255)`、`mime_type VARCHAR(32)`、`size_bytes BIGINT`、`width/height INT`、`created_at DATETIME(3)`（UTC）。
+- 索引：`uk_media_storage_key (storage_key)`、`idx_media_created (created_at, id)`、`idx_media_original_name (original_name)`。
+- CHECK 约束：`storage_key` 长度 32、`mime_type` 仅 `image/png`/`image/jpeg`、`size_bytes` 1–8388608、宽高 1–8192 且总像素 ≤ 20000000。
+
+### 12.2 接口
+
+| 方法 | 路径 | 认证 | 成功 | 主要错误 |
+|---|---|---|---|---|
+| POST | `/api/v1/admin/media` | ADMIN | 201 `Media` | 400 `VALIDATION_ERROR`/`INVALID_IMAGE`、401、403、413 `FILE_TOO_LARGE`、415 |
+| GET | `/api/v1/admin/media?page=&size=&q=` | ADMIN | 200 分页 `Media` | 400、401、403 |
+| DELETE | `/api/v1/admin/media/{id}` | ADMIN | 204 无响应体 | 400、401、403、404 `MEDIA_NOT_FOUND`、409 `MEDIA_IN_USE` |
+| GET | `/api/v1/media/{key}` | 无 | 200 规范化图片字节（`image/png` 或 `image/jpeg`） | 404 `MEDIA_NOT_FOUND` |
+
+- `Media = {id,originalName,mimeType,sizeBytes,width,height,url,createdAt}`；`id` 为十进制字符串，`url` 固定 `/api/v1/media/{key}`，`key` 为小写 32 位随机十六进制串；`sizeBytes` 是规范化后实际返回字节数；`createdAt` 为 UTC ISO-8601。
+- 上传仅接受 `multipart/form-data` 单个 `file` 字段（拒绝多余字段、多文件、错误字段名、缺失文件、非 multipart 415）；`originalName` 去除路径分隔符前后仅保留文件名（控制字符、空名、`.`/`..`、超过 255 字符拒绝）。
+- 实际内容校验：仅按解码器识别的真实 PNG/JPEG 接受（忽略文件名扩展名与客户端 Content-Type），伪造图片/SVG/GIF/BMP 等 400 `INVALID_IMAGE`；上传原始文件大小、每边 8192 像素、总像素 2000 万、规范化后大小均受限，超限 413 `FILE_TOO_LARGE`。
+- 规范化：用 ImageIO 读取像素后重绘到新画布并按格式重编码（PNG 保留透明通道；JPEG 以质量 0.92 重编码），源 EXIF/COM/tEXt 等元数据全部丢弃；规范化结果 ≤ 8 MiB。JPEG EXIF Orientation 不会应用到像素（随元数据一起移除），见报告风险。
+- 列表：`page` 默认 1、`size` 默认 20 最大 100；`q` 去首尾空白后最多 100 字符，按 `original_name` 包含匹配（字面转义 `%`/`_`/`!`，不成为通配符）；按 `created_at DESC, id DESC` 排序；拒绝未知/重复参数。
+- 删除：存在任意文章（含草稿）的 `title/excerpt/markdown` 含固定媒体 URL 时 409 `MEDIA_IN_USE`；`MediaReferenceChecker` 为 T07S 配置引用检查预留扩展点；成功后同时删除元数据与存储对象（存储删除失败时事务回滚保留元数据）。
+- `StorageService` 抽象（`put/get/delete/exists`）当前由 `LocalStorageService` 实现：可配置 `app.media.storage-dir`（环境变量 `MEDIA_STORAGE_DIR`，默认 `./data/media`，目录在首次写入时创建）；对象路径 `<root>/<key前两位>/<key>`；key 白名单校验、拒绝根/分片/对象符号链接、拒绝路径逃逸；写入先落到分片内临时文件再原子移动且不覆盖已有对象；随机 key 冲突重试；异常信息与 API 响应均不含磁盘路径。上传后元数据写入失败会补偿删除已写入对象。
+
+### 12.3 配置与 OpenAPI
+
+- `application.yml`：`spring.servlet.multipart.max-file-size=8MB`、`max-request-size=10MB`、`server.tomcat.max-swallow-size=16MB`（保证超限上传收到统一 413 JSON 而非连接重置）；`app.media.storage-dir=${MEDIA_STORAGE_DIR:./data/media}`。
+- `GlobalExceptionHandler` 新增 `MaxUploadSizeExceededException -> 413 FILE_TOO_LARGE`、`MultipartException -> 400 VALIDATION_ERROR`；`ApiErrorController` 的容器 413 也映射 `FILE_TOO_LARGE`；统一错误新增 `MEDIA_NOT_FOUND`、`MEDIA_IN_USE`、`INVALID_IMAGE`、`FILE_TOO_LARGE`，中/英/日文案同步。
+- OpenAPI 文档新增 `/api/v1/admin/media`（GET/POST）、`/api/v1/admin/media/{id}`（DELETE，`bearerAuth`）、`/api/v1/media/{key}`（GET 公开）与 `Media` schema（不含 storageKey/磁盘路径）。
+
+### 12.4 测试与验证
+
+- `mvn -f server/pom.xml verify`（连续运行两次，第二次验证 V3 迁移幂等）：**BUILD SUCCESS，Tests run: 96, Failures: 0, Errors: 0, Skipped: 2**（2 个符号链接用例因 Windows 当前用户无创建符号链接权限被 JUnit assumption 跳过）。
+- 新增单元测试：`ImageNormalizerTest`（PNG/JPEG 规范化、去元数据、伪造格式、超限/像素/边长、边界 8192）、`LocalStorageServiceTest`（读写删、拒绝覆盖、非法 key/路径、根/对象符号链接跳过）、`MediaServiceTest`（Mockito：上传失败补偿、存储失败不写元数据、key 冲突重试、原名净化、引用删除、通配符转义、缺失资源）、`GlobalExceptionHandlerTest` 追加 413/畸形 multipart。
+- 新增集成测试：`MediaIntegrationTest`（真实 HTTP + MySQL + 临时存储目录：上传/立即公开访问/去元数据/响应无磁盘路径、伪 PNG 检测、认证 401/403、参数与未知字段校验、超限 413、列表顺序/分页/通配符字面过滤、草稿/已发布/摘录/标题引用保护、删除与缺失）、`MediaRestartIntegrationTest`（同库同临时目录重启两次：V3 不重复、媒体元数据与规范化字节持久、重启后删除清理）、`MediaOpenApiIntegrationTest`（文档/schema/security 与三语错误文案）；`MigrationRestartIntegrationTest` 更新为 V1/V2/V3 三次成功迁移并断言 media 表列/索引/CHECK 约束。
+- 测试使用唯一 `t07m-<runToken>` 前缀，`@AfterEach` 仅清理自有 article/tag/category/media 行与自有存储对象；存储根均为系统临时目录并在类结束后删除；未使用 Flyway clean/drop，未修改已有数据。只读核验隔离库：`flyway_schema_history` V1/V2/V3 均 success=1 且无失败记录；`media` 表 0 行；无 `t07m-%` 残留文章；管理员仍 1 行。详细记录见 `server/T07M-REPORT.md`。
