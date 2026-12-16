@@ -1,0 +1,116 @@
+live-report
+PASS live login via real backend
+PASS node token acquired
+PASS live albums list renders (empty or list)
+PASS live album created via UI (POST 201 parsed)
+PASS live album persisted with published=true
+PASS live album update persists title & sortOrder
+PASS live album list shows created album
+PASS live media list reachable
+PASS live profile saved
+PASS live 动态 list loads without error
+PASS live 音乐 list loads without error
+PASS live 游戏 list loads without error
+PASS live 项目 list loads without error
+PASS live 照片 list loads without error
+PASS live moment created via UI
+PASS live moment publish makes it public
+PASS live moment withdraw hides it publicly
+PASS live music created via UI
+PASS live game created via UI with decimal rating/hours
+PASS live project created via UI with techStack
+PASS live cleanup moments delete 204
+PASS live cleanup music delete 204
+PASS live cleanup games delete 204
+PASS live cleanup projects delete 204
+PASS live cleanup album delete 204
+PASS live no unexpected console errors
+PASS live no page errors
+report-mock
+PASS login lands on dashboard via real backend
+PASS navigation lists all modules
+PASS albums empty state visible
+PASS album created and navigated to edit
+PASS album persisted in boundary
+PASS album list shows 2 items
+PASS empty title validation shown
+PASS validation focuses invalid field
+PASS unsaved dialog shown on leave
+PASS cancel keeps input and route
+PASS photos empty state
+PASS photo requires album and image
+PASS photo dimensions read from media
+PASS photo created with albumId
+PASS album filter narrows photos
+PASS in-use delete shows conflict error in dialog
+PASS non-empty album delete refused with in-use message
+PASS albums initial same sortOrder blocks swap gracefully
+PASS move up swaps sortOrder and persists
+PASS moments empty state
+PASS moment requires text or images
+PASS moment image slot keeps value
+PASS moment created with images
+PASS conflict dialog opens with server timestamp
+PASS conflict keep editing preserves local input
+PASS conflict reload loads server version
+PASS publish sets published and publishedAt
+PASS music requires title artist and a source
+PASS non-https external link rejected
+PASS credentialed URL rejected
+PASS local media audioUrl rejected (V5: HTTPS only)
+PASS music created with https sources
+PASS rating with two decimals rejected
+PASS game created with rating/hours/steam
+PASS techStack dedupes
+PASS project created with techStack
+PASS profile social url validated
+PASS profile saved
+PASS profile markdown preview renders heading
+PASS music page 1 shows 10 items
+PASS total summary shows 13
+PASS music page 2 shows 3 items
+PASS previous page restores page 1
+PASS 1440 desktop nav visible
+PASS 1440 albums list no horizontal overflow
+PASS 1440 moment editor no horizontal overflow
+PASS 1440 profile no horizontal overflow
+PASS 1440-dark desktop nav visible
+PASS 1440-dark albums list no horizontal overflow
+PASS 1440-dark moment editor no horizontal overflow
+PASS 1440-dark profile no horizontal overflow
+PASS 768 mobile nav collapsed by default
+PASS 768 mobile nav opens on toggle
+PASS 768 mobile nav grouped
+PASS 768 mobile nav links >=44px
+PASS 768 Escape closes mobile nav
+PASS 768 albums list no horizontal overflow
+PASS 768 moment editor no horizontal overflow
+PASS 768 profile no horizontal overflow
+PASS 768-dark mobile nav collapsed by default
+PASS 768-dark mobile nav opens on toggle
+PASS 768-dark mobile nav grouped
+PASS 768-dark mobile nav links >=44px
+PASS 768-dark Escape closes mobile nav
+PASS 768-dark albums list no horizontal overflow
+PASS 768-dark moment editor no horizontal overflow
+PASS 768-dark profile no horizontal overflow
+PASS 360 mobile nav collapsed by default
+PASS 360 mobile nav opens on toggle
+PASS 360 mobile nav grouped
+PASS 360 mobile nav links >=44px
+PASS 360 Escape closes mobile nav
+PASS 360 albums list no horizontal overflow
+PASS 360 moment editor no horizontal overflow
+PASS 360 profile no horizontal overflow
+PASS 360-dark mobile nav collapsed by default
+PASS 360-dark mobile nav opens on toggle
+PASS 360-dark mobile nav grouped
+PASS 360-dark mobile nav links >=44px
+PASS 360-dark Escape closes mobile nav
+PASS 360-dark albums list no horizontal overflow
+PASS 360-dark moment editor no horizontal overflow
+PASS 360-dark profile no horizontal overflow
+PASS en-US locale renders translated nav
+PASS ja-JP locale renders translated nav
+PASS no unexpected console errors
+PASS no page errors

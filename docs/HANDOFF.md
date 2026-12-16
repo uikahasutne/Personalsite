@@ -34,3 +34,4 @@ T07CA 真实验收脚本派发 ctx_85a1032d69e1，worker-show 已确认 input_ac
 T08 run_3d6a1ef307c8，T08A ctx_5e4a2f677c63、T08B ctx_7673a04ac60d、T08P ctx_1e61bd1b0358、T08W ctx_dfafb582b2d3。T07A 仅收尾临时证据，勿重复启动。
 T08W 原分支已合入，GamesView/ProjectsView/AlbumsView 分页续修 ctx_38a3dc5c903f。T08I 验证真实后端、播放器跨路由和后台数据持久化。
 V5 8080 PID 8868 使用 .local/t08-v5.jar，已关闭 47560。T08B 修复后需重新切换。T08I ctx_a48ce9766da6 仅预检，待各模块交接后执行真实集成。
+T08A 续修 ctx_fa57b4dea386，待复核宽度与真实照片保存。T08I 完整模式避免与其他写入测试并发。
