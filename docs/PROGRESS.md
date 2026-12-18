@@ -40,3 +40,4 @@ T08B 离线 verify 160 项，158 通过，2 项 Windows 符号链接跳过。简
 2026-12-18 已恢复隔离 MySQL 13316，启动 t08-profile.jar。Invoke-RestMethod 直连 8080 及 5173、5174 代理 /api/v1/health 均 UP。上轮 review-run.log 104/104，照片 52、相册 66、媒体 804 清理均 204，待核对截图与源码。
 T08A 已核对 320 × 180 保存与重开记录、清理响应和三张截图。1024 英文保留分组换行，详见 evidence/phase4/t08a-review。
 2026-12-18 14:47 T08I 断线后在原 dispatch 续写。四个本地端口停止监听时预检 7/40，恢复后 Coordinator 执行 node .local/t08i/verify.cjs --preflight 退出 0，40/40，含隔离库身份及 Flyway V5。完整浏览器流程待验。
+2026-12-18 20:29 恢复四个服务，在 .local/t08i/coordinator.cjs 副本移除直接文件删除，提前记录创建 ID。首轮修正 originalName，第二轮执行到音乐时 89 项已通过，但等待校验提示超时。脚本保留了有效外链，已改为两项均空再检查。两轮分别删除 7、10 条自建记录，残留检查通过。完整验收待续。

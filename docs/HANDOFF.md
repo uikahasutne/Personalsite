@@ -39,3 +39,4 @@ T08A 续修 ctx_fa57b4dea386，待复核宽度与真实照片保存。T08I 完�
 2026-12-18 运行进程更新为 MySQL 13684、后端 3956、管理端 29552、访客端 1912。重启前先核对实际端口和命令。已完成新版 jar 切换，待 T08A 复核后独占执行 T08I。
 T08A 已结束写入，T08I ctx_cdea030eddea 交付后可独占联调。
 2026-12-18 14:47 管理端 24400，访客端 41136，隔离库 40004，后端 19324。若四端口均空闲可用 .local/restart-v5.ps1 恢复，再执行 T08I --preflight。完整模式待 Worker 补全并审查后运行。
+续跑只用 .local/t08i/coordinator.cjs，勿并行运行 verify.cjs。T08I-live 独占写入，最多三轮，核查 live.json 的 fatal、failed、restore 和 cleanup。20:26 重新启动后管理端 33192、访客端 15828、MySQL 18104、后端 1912。
