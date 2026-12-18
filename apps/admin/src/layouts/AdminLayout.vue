@@ -186,7 +186,7 @@ onMounted(() => {
 <template>
   <div class="admin-shell">
     <a class="skip-link" href="#main-content">{{ t('common.skipToMain') }}</a>
-    <header class="admin-header">
+    <header class="admin-header" :class="{ 'is-nav-open': navOpen }">
       <div class="admin-header__inner">
         <RouterLink :to="{ name: 'dashboard' }" class="brand" :aria-label="t('app.name')">
           <BrandMark :size="34" />
@@ -329,6 +329,12 @@ onMounted(() => {
   box-sizing: border-box;
 }
 
+.admin-header.is-nav-open .admin-header__inner {
+  align-content: flex-start;
+  height: 100vh;
+  height: 100dvh;
+}
+
 .admin-menu-toggle {
   display: inline-flex;
   align-items: center;
@@ -363,17 +369,22 @@ onMounted(() => {
   gap: 0.75rem;
   order: 3;
   min-width: 0;
-  max-height: calc(100dvh - 5.5rem);
-  padding: 0.25rem 0 0.5rem;
+  min-height: 0;
+  max-height: calc(100dvh - 9.5rem);
+  padding: 0.25rem 0.25rem 0.75rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-nav.is-open {
   display: flex;
+  flex: 1 1 auto;
 }
 
 .admin-nav__group {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
@@ -436,14 +447,35 @@ onMounted(() => {
 }
 
 .admin-nav__link:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 @media (min-width: 64rem) {
   .admin-header__inner {
-    flex-wrap: nowrap;
-    gap: 0.75rem;
+    display: grid;
+    grid-template-areas:
+      'brand actions'
+      'nav nav';
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.375rem 1rem;
+    padding-top: 0.625rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .admin-header.is-nav-open .admin-header__inner {
+    height: auto;
+  }
+
+  .brand {
+    grid-area: brand;
+    justify-self: start;
+  }
+
+  .admin-header__actions {
+    grid-area: actions;
+    justify-self: end;
   }
 
   .admin-menu-toggle {
@@ -453,21 +485,26 @@ onMounted(() => {
   .admin-nav,
   .admin-nav.is-open {
     display: flex;
-    flex: 1 1 auto;
+    grid-area: nav;
+    flex: initial;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.5rem;
     order: 0;
     max-height: none;
+    min-height: 0;
     padding: 0;
     overflow: visible;
   }
 
   .admin-nav__group {
+    flex: 0 1 auto;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.125rem;
+    max-width: 100%;
   }
 
   .admin-nav__group + .admin-nav__group {
@@ -493,15 +530,47 @@ onMounted(() => {
 
   .admin-nav__link {
     gap: 0.3rem;
-    padding: 0 0.55rem;
+    padding: 0 0.5rem;
     border-radius: 999px;
     font-size: 0.875rem;
     white-space: nowrap;
   }
 
+  .admin-nav__link:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+
   .admin-nav__icon {
     width: 1rem;
     height: 1rem;
+  }
+}
+
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  .admin-header__inner {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .admin-nav,
+  .admin-nav.is-open {
+    gap: 0.25rem 0.375rem;
+  }
+
+  .admin-nav__group + .admin-nav__group {
+    padding-left: 0.375rem;
+  }
+
+  .admin-nav__link {
+    gap: 0.25rem;
+    padding: 0 0.4rem;
+    font-size: 0.8125rem;
+  }
+
+  .admin-nav__icon {
+    width: 0.9375rem;
+    height: 0.9375rem;
   }
 }
 
@@ -541,9 +610,16 @@ onMounted(() => {
 
 .admin-header__actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+  max-width: 100%;
+}
+
+.admin-header__actions :deep(.theme-trigger) {
+  flex: none;
+  white-space: nowrap;
 }
 
 .user-chip {

@@ -38,3 +38,4 @@ V5 已确认迁移 1–5 各成功，Surefire 155 项中 153 通过，2 符号�
 T08A 核对真实 V5 27 项、模拟 87 项通过，见 evidence/phase4/t08a.txt。抽查移动和平板布局、桌面相册与音乐截图，主题控件文字受挤，照片实测与布局返修中。原截图含账号显示，未归档。
 T08B 离线 verify 160 项，158 通过，2 项 Windows 符号链接跳过。简介写入与删除检查统一解析本地媒体。T08W 多页筛选、深链与重试使用边界数据。Coordinator 修复取消请求清除新请求状态和页内去重，pnpm --filter @blog/web lint、typecheck、build 和 node .local/t08w/verify-pagination.cjs 均退出 0（29/29）。抽查 360px 项目加载更多截图，按钮与页脚分离。
 2026-12-18 已恢复隔离 MySQL 13316，启动 t08-profile.jar。Invoke-RestMethod 直连 8080 及 5173、5174 代理 /api/v1/health 均 UP。上轮 review-run.log 104/104，照片 52、相册 66、媒体 804 清理均 204，待核对截图与源码。
+T08A 已核对 320 × 180 保存与重开记录、清理响应和三张截图。1024 英文保留分组换行，详见 evidence/phase4/t08a-review。

@@ -393,12 +393,12 @@ export function validateCollectionForm(
         errors.image = { key: 'validation.imageUrl' }
       }
       checkText(errors, 'caption', form.caption, MAX_CAPTION_CHARS, false, 'edit.field.caption')
+      // width/height are read-only: the server derives them from the locked media row and rejects
+      // unknown fields (V5 PhotoService ALLOWED omits dimensions), so they are display-only here.
       input = {
         albumId: form.albumId,
         image: form.image,
         caption: form.caption,
-        width: form.width,
-        height: form.height,
         sortOrder: base.sortOrder,
         published: form.published,
       }
