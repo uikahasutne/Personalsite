@@ -1,0 +1,810 @@
+{
+  "residual": {
+    "items": [],
+    "mediaRows": [],
+    "cleanupRows": []
+  },
+  "started": "2026-12-18T12:43:29.763Z",
+  "failed": [],
+  "fatal": null,
+  "checks": [
+    {
+      "name": "env.credentials_present",
+      "ok": true
+    },
+    {
+      "name": "env.origin_local_web",
+      "ok": true
+    },
+    {
+      "name": "env.origin_local_admin",
+      "ok": true
+    },
+    {
+      "name": "env.origin_local_api",
+      "ok": true
+    },
+    {
+      "name": "readiness.web_index",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_index",
+      "ok": true
+    },
+    {
+      "name": "readiness.health_api",
+      "ok": true
+    },
+    {
+      "name": "isolation.db_url",
+      "ok": true
+    },
+    {
+      "name": "isolation.db_identity",
+      "ok": true
+    },
+    {
+      "name": "isolation.flyway_v5",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_profile",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_settings",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_moments",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_music",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_games",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_albums",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_photos",
+      "ok": true
+    },
+    {
+      "name": "readiness.public_projects",
+      "ok": true
+    },
+    {
+      "name": "readiness.proxy_profile_web",
+      "ok": true
+    },
+    {
+      "name": "readiness.proxy_profile_admin",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_moments_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_music_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_games_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_albums_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_photos_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_projects_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_profile_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_settings_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_media_unauth_401",
+      "ok": true
+    },
+    {
+      "name": "readiness.admin_profile_unauth_401_admin_proxy",
+      "ok": true
+    },
+    {
+      "name": "readiness.chrome_binary",
+      "ok": true
+    },
+    {
+      "name": "readiness.playwright_core",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_moment",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_music",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_game",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_album",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_album_photo",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_project",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_profile",
+      "ok": true
+    },
+    {
+      "name": "isolation.table_site_setting",
+      "ok": true
+    },
+    {
+      "name": "backup.captured",
+      "ok": true
+    },
+    {
+      "name": "admin.login_ui_dashboard",
+      "ok": true
+    },
+    {
+      "name": "admin.login_no_token_in_storage",
+      "ok": true
+    },
+    {
+      "name": "media.upload_cover",
+      "ok": true
+    },
+    {
+      "name": "media.upload_photoA",
+      "ok": true
+    },
+    {
+      "name": "media.upload_photoB",
+      "ok": true
+    },
+    {
+      "name": "media.upload_intro",
+      "ok": true
+    },
+    {
+      "name": "album.cover_picked_local_media",
+      "ok": true
+    },
+    {
+      "name": "album.create_ui_201_draft",
+      "ok": true
+    },
+    {
+      "name": "visibility.album_draft_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "visibility.album_draft_not_in_public_list",
+      "ok": true
+    },
+    {
+      "name": "album.publish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "photo.image_picked_and_dims_read",
+      "ok": true
+    },
+    {
+      "name": "photo.create_ui_201_draft_dims_server",
+      "ok": true
+    },
+    {
+      "name": "visibility.photo_draft_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "visibility.photo_draft_not_in_public_list",
+      "ok": true
+    },
+    {
+      "name": "photo.second_image_picked",
+      "ok": true
+    },
+    {
+      "name": "photo.create_ui_201_published_dims_server",
+      "ok": true
+    },
+    {
+      "name": "album.delete_nonempty_ui_409_kept",
+      "ok": true
+    },
+    {
+      "name": "album.still_exists_after_409",
+      "ok": true
+    },
+    {
+      "name": "media.delete_referenced_ui_409",
+      "ok": true
+    },
+    {
+      "name": "media.referenced_still_public_after_409",
+      "ok": true
+    },
+    {
+      "name": "moment.image_picked",
+      "ok": true
+    },
+    {
+      "name": "moment.create_ui_201_draft",
+      "ok": true
+    },
+    {
+      "name": "visibility.moment_draft_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "visibility.moment_draft_not_in_public_list",
+      "ok": true
+    },
+    {
+      "name": "moment.edit_ui_put_persisted",
+      "ok": true
+    },
+    {
+      "name": "moment.publish_ui_put_publishedAt_set",
+      "ok": true
+    },
+    {
+      "name": "moment.published_public_detail",
+      "ok": true
+    },
+    {
+      "name": "moment.withdraw_ui_put_keeps_publishedAt",
+      "ok": true
+    },
+    {
+      "name": "moment.withdrawn_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "moment.republish_ui_same_first_publishedAt",
+      "ok": true
+    },
+    {
+      "name": "game.cover_picked",
+      "ok": true
+    },
+    {
+      "name": "game.create_ui_201_draft_fields",
+      "ok": true
+    },
+    {
+      "name": "visibility.game_draft_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "visibility.game_draft_not_in_public_list",
+      "ok": true
+    },
+    {
+      "name": "game.edit_ui_put_persisted",
+      "ok": true
+    },
+    {
+      "name": "game.publish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "game.published_public_detail",
+      "ok": true
+    },
+    {
+      "name": "game.withdraw_ui_put_public_404",
+      "ok": true
+    },
+    {
+      "name": "game.republish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "music.cover_picked",
+      "ok": true
+    },
+    {
+      "name": "music.create_ui_201_draft_fields",
+      "ok": true
+    },
+    {
+      "name": "visibility.music_draft_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "visibility.music_draft_not_in_public_list",
+      "ok": true
+    },
+    {
+      "name": "music.validation_requires_audio_or_external",
+      "ok": true
+    },
+    {
+      "name": "music.validation_rejects_non_https_audio",
+      "ok": true
+    },
+    {
+      "name": "music.edit_ui_put_persisted",
+      "ok": true
+    },
+    {
+      "name": "music.publish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "music.published_public_detail",
+      "ok": true
+    },
+    {
+      "name": "music.withdraw_ui_put_public_404",
+      "ok": true
+    },
+    {
+      "name": "music.republish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "music.missing_source_create_201",
+      "ok": true
+    },
+    {
+      "name": "project.cover_picked",
+      "ok": true
+    },
+    {
+      "name": "project.create_ui_201_draft_fields",
+      "ok": true
+    },
+    {
+      "name": "visibility.project_draft_public_detail_404",
+      "ok": true
+    },
+    {
+      "name": "visibility.project_draft_not_in_public_list",
+      "ok": true
+    },
+    {
+      "name": "project.edit_ui_put_persisted",
+      "ok": true
+    },
+    {
+      "name": "project.publish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "project.published_public_detail",
+      "ok": true
+    },
+    {
+      "name": "project.withdraw_ui_put_public_404",
+      "ok": true
+    },
+    {
+      "name": "project.republish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "album.edit_ui_put_persisted",
+      "ok": true
+    },
+    {
+      "name": "photo.edit_and_publish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "photo.public_list_album_filtered",
+      "ok": true
+    },
+    {
+      "name": "album.withdraw_hides_photos_public",
+      "ok": true
+    },
+    {
+      "name": "album.republish_ui_put",
+      "ok": true
+    },
+    {
+      "name": "profile.save_ui_put",
+      "ok": true
+    },
+    {
+      "name": "settings.save_ui_put_nav_and_modules",
+      "ok": true
+    },
+    {
+      "name": "persist.public_moments_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_games_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_music_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_albums_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_projects_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_photos_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_profile_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.public_settings_after_refresh",
+      "ok": true
+    },
+    {
+      "name": "persist.admin_list_moment_visible",
+      "ok": true
+    },
+    {
+      "name": "network.admin_flow_no_external_requests",
+      "ok": true
+    },
+    {
+      "name": "console.admin_flow_no_unexpected_errors",
+      "ok": true
+    },
+    {
+      "name": "console.admin_flow_no_page_errors",
+      "ok": true
+    },
+    {
+      "name": "network.admin_flow_failed_responses_only_expected_conflicts",
+      "ok": true
+    },
+    {
+      "name": "guest.nav_visible_pages_follow_settings",
+      "ok": true
+    },
+    {
+      "name": "guest.nav_home_first",
+      "ok": true
+    },
+    {
+      "name": "guest.nav_reserved_not_linked",
+      "ok": true
+    },
+    {
+      "name": "home.modules_order_follows_settings",
+      "ok": true
+    },
+    {
+      "name": "home.collections_entries_follow_enabled_nav_order",
+      "ok": true
+    },
+    {
+      "name": "home.moments_module_shows_published_moment",
+      "ok": true
+    },
+    {
+      "name": "home.hero_signature_visible",
+      "ok": true
+    },
+    {
+      "name": "guest.moments_page_text_and_image",
+      "ok": true
+    },
+    {
+      "name": "guest.moments_page_only_one_own_visible",
+      "ok": true
+    },
+    {
+      "name": "guest.music_page_shows_own_track",
+      "ok": true
+    },
+    {
+      "name": "guest.music_card_has_cover",
+      "ok": true
+    },
+    {
+      "name": "guest.games_page_fields",
+      "ok": true
+    },
+    {
+      "name": "guest.games_page_cover_loaded",
+      "ok": true
+    },
+    {
+      "name": "guest.albums_page_cover_loaded",
+      "ok": true
+    },
+    {
+      "name": "guest.albums_detail_two_photos_lazy_loaded",
+      "ok": true
+    },
+    {
+      "name": "album.lightbox_open_keyboard_focus_and_first",
+      "ok": true
+    },
+    {
+      "name": "album.lightbox_arrow_right_next",
+      "ok": true
+    },
+    {
+      "name": "album.lightbox_arrow_left_prev",
+      "ok": true
+    },
+    {
+      "name": "album.lightbox_escape_closes",
+      "ok": true
+    },
+    {
+      "name": "album.lightbox_focus_restored_to_photo_button",
+      "ok": true
+    },
+    {
+      "name": "guest.projects_page_fields",
+      "ok": true
+    },
+    {
+      "name": "guest.about_markdown_rendered",
+      "ok": true
+    },
+    {
+      "name": "guest.about_tech_stack",
+      "ok": true
+    },
+    {
+      "name": "guest.about_intro_image_loaded",
+      "ok": true
+    },
+    {
+      "name": "player.audio_element_single_outside_and_preload_none",
+      "ok": true
+    },
+    {
+      "name": "player.no_autoplay_on_route_visit",
+      "ok": true
+    },
+    {
+      "name": "player.click_plays_boundary_wav_in_same_element",
+      "ok": true
+    },
+    {
+      "name": "player.dock_shows_track_title",
+      "ok": true
+    },
+    {
+      "name": "player.same_element_across_route",
+      "ok": true
+    },
+    {
+      "name": "player.time_continues_across_route",
+      "ok": true
+    },
+    {
+      "name": "player.still_in_time_across_route",
+      "ok": true
+    },
+    {
+      "name": "player.dock_persists_on_other_route",
+      "ok": true
+    },
+    {
+      "name": "player.pause_stops_time",
+      "ok": true
+    },
+    {
+      "name": "player.pause_button_shows_play_state",
+      "ok": true
+    },
+    {
+      "name": "player.no_extra_boundary_requests_during_navigation",
+      "ok": true
+    },
+    {
+      "name": "player.source_failure_shows_error",
+      "ok": true
+    },
+    {
+      "name": "player.source_failure_retry_reissues_request",
+      "ok": true
+    },
+    {
+      "name": "player.source_failure_retry_recovers_after_boundary_fix",
+      "ok": true
+    },
+    {
+      "name": "a11y.reduced_motion_disables_motion_without_overflow",
+      "ok": true
+    },
+    {
+      "name": "visual.guest_no_horizontal_overflow_at_matrix",
+      "ok": true
+    },
+    {
+      "name": "network.guest_shots_no_external_requests",
+      "ok": true
+    },
+    {
+      "name": "visual.admin_no_horizontal_overflow_at_matrix",
+      "ok": true
+    },
+    {
+      "name": "network.admin_no_external_requests",
+      "ok": true
+    },
+    {
+      "name": "console.admin_no_unexpected_errors",
+      "ok": true
+    },
+    {
+      "name": "console.admin_no_page_errors",
+      "ok": true
+    },
+    {
+      "name": "admin.logout_ui_returns_login",
+      "ok": true
+    },
+    {
+      "name": "network.guest_no_unexpected_external_requests",
+      "ok": true
+    },
+    {
+      "name": "console.guest_no_unexpected_errors",
+      "ok": true
+    },
+    {
+      "name": "console.guest_no_page_errors",
+      "ok": true
+    },
+    {
+      "name": "network.guest_failed_responses_only_expected",
+      "ok": true
+    },
+    {
+      "name": "restore.profile",
+      "ok": true
+    },
+    {
+      "name": "restore.settings",
+      "ok": true
+    },
+    {
+      "name": "cleanup.no_failed_deletes",
+      "ok": true
+    },
+    {
+      "name": "cleanup.no_residual_owned_data",
+      "ok": true
+    }
+  ],
+  "passed": 176,
+  "requests": [
+    "POST /api/v1/admin/auth/login -> 200",
+    "GET /api/v1/admin/auth/me -> 200",
+    "GET /api/v1/admin/albums?page=1&size=10 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "GET /api/v1/media/7bf69424cb2dbcb19e51650499be10c9 -> 200",
+    "GET /api/v1/media/0b6899f5968c7edd90e1c68b1bbc0ad8 -> 200",
+    "GET /api/v1/media/e387102293409e0fcf9905fa92cac5fa -> 200",
+    "GET /api/v1/media/2b3e03db1c7bb9eb2c958bbe519868d1 -> 200",
+    "POST /api/v1/admin/albums -> 201",
+    "PUT /api/v1/admin/albums/70 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=100 -> 200",
+    "GET /api/v1/admin/photos?page=1&size=10 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=100 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "POST /api/v1/admin/photos -> 201",
+    "GET /api/v1/admin/albums?page=1&size=100 -> 200",
+    "GET /api/v1/admin/photos?page=1&size=10 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=100 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "POST /api/v1/admin/photos -> 201",
+    "GET /api/v1/admin/albums?page=1&size=10 -> 200",
+    "DELETE /api/v1/admin/albums/70 -> 409",
+    "GET /api/v1/admin/media?page=1&size=20 -> 200",
+    "DELETE /api/v1/admin/media/817 -> 409",
+    "GET /api/v1/admin/media?page=1&size=20 -> 200",
+    "GET /api/v1/admin/moments?page=1&size=10 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "POST /api/v1/admin/moments -> 201",
+    "PUT /api/v1/admin/moments/123 -> 200",
+    "PUT /api/v1/admin/moments/123 -> 200",
+    "PUT /api/v1/admin/moments/123 -> 200",
+    "PUT /api/v1/admin/moments/123 -> 200",
+    "GET /api/v1/admin/games?page=1&size=10 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "POST /api/v1/admin/games -> 201",
+    "PUT /api/v1/admin/games/51 -> 200",
+    "PUT /api/v1/admin/games/51 -> 200",
+    "PUT /api/v1/admin/games/51 -> 200",
+    "PUT /api/v1/admin/games/51 -> 200",
+    "GET /api/v1/admin/music?page=1&size=10 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "POST /api/v1/admin/music -> 201",
+    "PUT /api/v1/admin/music/70 -> 200",
+    "PUT /api/v1/admin/music/70 -> 200",
+    "PUT /api/v1/admin/music/70 -> 200",
+    "PUT /api/v1/admin/music/70 -> 200",
+    "GET /api/v1/admin/music?page=1&size=10 -> 200",
+    "POST /api/v1/admin/music -> 201",
+    "GET /api/v1/admin/projects?page=1&size=10 -> 200",
+    "GET /api/v1/admin/media?page=1&size=12 -> 200",
+    "POST /api/v1/admin/projects -> 201",
+    "PUT /api/v1/admin/projects/59 -> 200",
+    "PUT /api/v1/admin/projects/59 -> 200",
+    "PUT /api/v1/admin/projects/59 -> 200",
+    "PUT /api/v1/admin/projects/59 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=10 -> 200",
+    "GET /api/v1/admin/albums/70 -> 200",
+    "PUT /api/v1/admin/albums/70 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=100 -> 200",
+    "GET /api/v1/admin/photos?page=1&size=10 -> 200",
+    "GET /api/v1/admin/photos/59 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=100 -> 200",
+    "PUT /api/v1/admin/photos/59 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=10 -> 200",
+    "GET /api/v1/admin/albums/70 -> 200",
+    "PUT /api/v1/admin/albums/70 -> 200",
+    "GET /api/v1/admin/albums?page=1&size=10 -> 200",
+    "GET /api/v1/admin/albums/70 -> 200",
+    "PUT /api/v1/admin/albums/70 -> 200",
+    "GET /api/v1/admin/profile -> 200",
+    "PUT /api/v1/admin/profile -> 200",
+    "GET /api/v1/admin/settings -> 200",
+    "PUT /api/v1/admin/settings -> 200",
+    "GET /api/v1/admin/moments?page=1&size=10 -> 200"
+  ],
+  "total": 176,
+  "deleted": 12,
+  "restore": {
+    "profile": {
+      "attempted": true,
+      "restored": true,
+      "status": 200,
+      "reason": "已恢复本轮前备份"
+    },
+    "settings": {
+      "attempted": true,
+      "restored": true,
+      "status": 200,
+      "reason": "已恢复本轮前备份"
+    }
+  },
+  "finished": "2026-12-18T12:45:44.976Z"
+}
