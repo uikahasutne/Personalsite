@@ -66,3 +66,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V6 · 共享壁纸
 2026-12-20。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有大分块提示。node .local/scene.cjs、writeflow.cjs、notecheck.cjs、life-extra.cjs 回归通过。node .local/scrollbars.cjs 复现传统滚动条导致 15px 宽度变化，修正后通过。node .local/geometry.cjs 在 360、390、1024、1152、1440 宽度采样 3392 帧，壁纸节点、几何位置、图源和站标文档位置稳定。按用户要求未使用 Computer Use，未测真机或其他浏览器。
+
+## M1 V6 · 栏目动效
+2026-12-20。文章、笔记和生活按导航顺序左右淡入，桌面金色下划线跟随移动。首页保留原有淡入淡出。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json 和 pnpm --filter @blog/web build 通过，存在大分块提示。node .local/sections.cjs 按导航激活及动画完成状态验证前进、后退、连点、关闭动效和系统减少动态。node .local/geometry.cjs 验证五宽度壁纸稳定，node .local/life-extra.cjs 验证音乐连续播放和生活接口。未使用 Computer Use，未测真机。

@@ -78,18 +78,54 @@ const paused = ref(localStorage.studioMotion === 'off');
 const still = computed(() => systemStill.value || paused.value);
 const backdrop = ref<HTMLElement>();
 const surface = ref<HTMLElement>();
+const navigation = ref<HTMLElement>();
 if (layout === 'd') {
-  let exit: Animation | undefined;
+  let motion: Animation | undefined;
+  let underline: Animation | undefined;
+  const visiblePage = () => Array.from(surface.value?.querySelectorAll('main') ?? [])
+    .find((element) => element.getClientRects().length);
+  function cancelMotion() {
+    motion?.cancel();
+    underline?.cancel();
+  }
+  watch(still, cancelMotion);
   const remove = router.beforeResolve(async (to, from) => {
-    exit?.cancel();
-    const crossesHome = landing.value !== (to.path.replace(/\/$/, '') === pages[0] && !to.query.post);
-    if (still.value || document.hidden || from.path === to.path || !crossesHome) return;
-    const content = landing.value ? welcomePage.value?.$el : surface.value;
+    const target = pages.indexOf(to.path.replace(/\/$/, ''));
+    if (still.value || document.hidden || from.path === to.path || target < 0 || target === page.value) return;
+    const crossesHome = landing.value || target === 0;
+    const content = landing.value ? welcomePage.value?.$el : crossesHome ? surface.value : visiblePage();
     if (!(content instanceof HTMLElement)) return;
-    exit = content.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 145, easing: 'ease-in' });
-    await exit.finished.catch(() => {});
+    const start = getComputedStyle(content);
+    const origin = { opacity: start.opacity, transform: start.transform };
+    cancelMotion();
+    const offset = crossesHome ? 0 : Math.sign(page.value - target) * 14;
+    motion = content.animate([origin, { opacity: 0, transform: `translateX(${offset}px)` }],
+      { duration: crossesHome ? 145 : 115, easing: 'ease-in' });
+    await motion.finished.catch(() => {});
   });
-  onUnmounted(remove);
+  watch(page, (current, previous) => {
+    if (still.value || document.hidden || current < 0 || previous < 0) return;
+    const timing = { duration: 350, easing: 'cubic-bezier(.2,.75,.25,1)' };
+    // Keep the paper, wallpaper and music player in place. Only move the visible section.
+    if (current && previous) {
+      const distance = Math.sign(current - previous) * Math.min(40, innerWidth * .06);
+      motion = visiblePage()?.animate([
+        { opacity: 0, transform: `translateX(${distance}px)` },
+        { opacity: 1, transform: 'none' },
+      ], timing);
+    }
+    const links = navigation.value?.querySelectorAll<HTMLElement>(':scope > a, .article-nav > a');
+    const before = links?.[previous];
+    const after = links?.[current];
+    if (!before || !after || innerWidth <= 700 || !('pseudoElement' in KeyframeEffect.prototype)) return;
+    const delta = before.getBoundingClientRect().left - after.getBoundingClientRect().left;
+    underline = after.animate([{ transform: `translateX(${delta}px)` }, { transform: 'none' }],
+      { ...timing, pseudoElement: '::after' });
+  }, { flush: 'post' });
+  onUnmounted(() => {
+    cancelMotion();
+    remove();
+  });
 }
 function drift(event: PointerEvent) {
   if (!backdrop.value || !scene || !landing.value || still.value || event.pointerType !== 'mouse' || innerWidth < 900) return;
@@ -235,7 +271,7 @@ function jump(id: string) {
         </RouterLink>
         <a v-else class="brand" :href="slug ? back : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
         }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
-        <nav v-if="home && !slug" :class="{ open }">
+        <nav v-if="home && !slug" ref="navigation" :class="{ open }">
           <template v-if="layout === 'd'">
             <template v-for="(path, i) in pages" :key="path">
               <ArticleMenu

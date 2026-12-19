@@ -752,6 +752,21 @@ body:has(dialog[open]) {
   text-underline-offset: 9px;
   text-decoration-thickness: 2px;
 }
+@media (min-width: 701px) {
+  .d .bar :is(nav, .article-nav) > a[aria-current='page'] {
+    position: relative;
+    text-decoration: none;
+  }
+  .d .bar :is(nav, .article-nav) > a[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 6px;
+    height: 2px;
+    border-radius: 1px;
+    background: #dfa759;
+    pointer-events: none;
+  }
+}
 .d .brand {
   font-size: 19px;
 }
