@@ -24,7 +24,7 @@ const cover = ref<HTMLDialogElement>();
         </svg>
           GitHub</a>
         <button @click="cover?.showModal()">
-          <img src="/hill.png" alt="" />{{ welcome.sea }}
+          {{ welcome.sea }}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
         </button>
       </div>
@@ -88,11 +88,6 @@ em {
   gap: 26px;
   color: var(--muted);
   font-size: 14px;
-}
-.links img {
-  width: 47px;
-  height: 29px;
-  border-radius: 3px;
 }
 .links button svg {
   width: 14px;

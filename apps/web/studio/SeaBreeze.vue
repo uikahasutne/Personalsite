@@ -56,8 +56,8 @@ const tide = Array.from(
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
-  --sea: #378384;
-  --ochre: #c88436;
+  --sea: #dcfaff;
+  --ochre: #ffdc91;
 }
 [data-theme='dark'] .breeze {
   --sea: #83c7c5;

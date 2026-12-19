@@ -800,12 +800,35 @@ body:has(dialog[open]) {
   isolation: isolate;
   position: relative;
   min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  --ink: #fffef9;
+  --muted: #f5fbff;
+  --accent: #ffe0a2;
+  --paper: #16364a;
+  --edge: #ffffff40;
+  --shade: #0526391a;
+  color: var(--ink);
+  background:
+    linear-gradient(var(--shade), var(--shade)),
+    linear-gradient(#07273f99, transparent 24%, transparent 70%, #031927ad),
+    radial-gradient(ellipse at center, #07263ec2, #092b4859 48%, transparent 78%),
+    url('/hill.png') 60% center / cover no-repeat var(--paper);
+}
+[data-theme='dark'] .d.landing {
+  --shade: #05193191;
+  --accent: #a0f5ee;
+}
+.d.landing .welcome {
+  flex: 1;
+}
+.d.landing :is(header, .welcome section, footer) {
+  text-shadow: 0 1px 5px #041929a8;
 }
 .d.landing header {
   background: transparent;
 }
 .d.landing footer a {
-  background: var(--paper);
   padding: 0 14px;
 }
 .d .tools .motion-switch svg {
@@ -828,7 +851,6 @@ body:has(dialog[open]) {
     animation: arrive 0.22s ease-out;
   }
   .d:not(.still) .feed a img,
-  .d:not(.still) .links img,
   .d:not(.still) .links svg {
     transition:
       scale 0.38s ease,
@@ -836,9 +858,6 @@ body:has(dialog[open]) {
   }
   .d:not(.still) .feed a:is(:hover, :focus-visible) img {
     scale: 1.018;
-  }
-  .d:not(.still) .links button:hover img {
-    scale: 1.14;
   }
   .d:not(.still) .links button:hover svg {
     translate: 2px -2px;

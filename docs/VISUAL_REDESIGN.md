@@ -29,3 +29,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## D 原型 · 文章与海风动效
 文章栏目移除个人资料，悬停文章可按分栏浏览标题，列表展示封面、标题与摘要。首页延续头像的海青和暖金，海鸟与潮线保持静止，粒子在两侧缓慢移动。手机中段避开昵称和链接。风形按钮记住动效偏好，系统减少动态效果优先。截图见 docs/evidence/visual/breeze*.jpg 与 v61440*.jpg。
+
+## D 透明首页
+复用 hill.png 全屏铺底，导航、自述与页脚直接叠在海景上。去看海显示无遮挡原图。分栏菜单保留深色底。五档宽度自动化检查通过，按用户要求停用 Computer Use。
