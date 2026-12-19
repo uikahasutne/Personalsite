@@ -48,3 +48,6 @@ V05 pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p
 
 ## D 原型 · 文章与海风动效
 V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/breeze.cjs、node .local/v6.cjs 和 pnpm --filter @blog/web build 通过，构建提示大分块。自动化覆盖 360、390、768、1024、1440 像素。按用户要求停止 Computer Use，动效未做该项复核。
+
+## M1 · 海湾与窗边
+2026-12-20，6.2 Sol 辅助访谈初稿、双栏菜单和自动化，主负责人核对修订、实现首页并复核截图。pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有大于 500kB 的分块提示。本地 node .local/scene.cjs 验证两稿五档宽度、双主题、导航、简介、动效偏好。node .local/m1flow.cjs 覆盖 1080/390 键盘、触摸、空态、模拟错误重试、长标题、文章分类往返、壁纸和模拟空闲。修复重试失焦后通过。node .local/v6.cjs 旧 D 回归通过。按用户要求未用 Computer Use。未验非空真实 API、低端真机、逐点文字对比度。

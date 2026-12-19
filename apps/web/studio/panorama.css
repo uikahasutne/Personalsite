@@ -1,0 +1,128 @@
+.d.panorama.landing {
+  --paper: #102b38;
+  --ink: #fffaf0;
+  --muted: #f4fbfd;
+  --accent: #ffd294;
+  --night: #07172b12;
+  --photo: url('/hill.png') 60% center;
+  --light: radial-gradient(ellipse at 50% 46%, #031f37b5, #09273d50 43%, transparent 76%);
+  background: var(--paper);
+  overflow: clip;
+}
+[data-theme=dark] .d.panorama.landing {
+  --night: #00152a8f;
+  --accent: #9beae3;
+}
+.d.panorama.window.landing {
+  --photo: url('/desk.png') 53% center;
+  --light: linear-gradient(75deg,#102322dc, #182515ad 38%,transparent 75%);
+  --paper: #192d29;
+}
+.panorama .backdrop, .panorama .backdrop::after {
+  position:absolute;
+  inset:-9px;
+  pointer-events:none;
+}
+.panorama .backdrop {
+  z-index:-2;
+  background: var(--photo) / cover no-repeat;
+  transition: translate 1.3s ease-out;
+}
+.panorama .backdrop::after {
+  content:'';
+  background:linear-gradient(var(--night),var(--night)),linear-gradient(#041b30dc,transparent 25%),var(--light);
+  transition:opacity .45s;
+}
+.panorama .breeze svg {display:none}
+.d.panorama .bar {max-width:1450px;width:90%;height:84px;gap:3vw}
+.d.panorama .brand {font:normal 20px KaiTi,serif;letter-spacing:.08em;gap:9px}
+.panorama nav {font-size:14px;gap:clamp(14px,2.2vw,34px)}
+.d.panorama .tools button {border:0;width:40px}
+.panorama .tools svg {width:19px}
+.d.panorama .welcome {
+  min-height:0;
+  padding:40px 5% 120px;
+}
+.panorama .welcome .portrait {
+  border-radius:50%;
+  border:2px solid #fffc;
+  width:clamp(80px,7vw,104px);
+  box-shadow:0 5px 25px #031a2f36;
+  margin:0;
+  transition:scale .35s;
+}
+.panorama .avatar:hover img {scale:1.05}
+.panorama .welcome h1 {
+  font:normal clamp(48px,5.4vw,88px)/1.15 Georgia,serif;
+  letter-spacing:-.055em;
+  margin:12px 0 0;
+}
+.panorama .welcome p {
+  font:400 clamp(17px,1.5vw,24px)/1.7 KaiTi,STKaiti,serif;
+  margin:16px 0 0;
+  letter-spacing:.12em;
+  max-width:none;
+}
+.panorama .welcome .links {margin-top:24px;gap:4px}
+.panorama .links a {width:44px;height:44px}
+.panorama .links a svg {width:24px;filter:drop-shadow(0 1px 3px #001b27ad)}
+.d.window .welcome {place-items:end start;padding:72px 9vw 13vh;text-align:left}
+.window .welcome section {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 22px}
+.window .welcome .portrait {width:clamp(54px,5vw,82px)}
+.window .welcome h1 {font-style:italic;margin:0;font-size:clamp(44px,6.6vw,120px)}
+.window .welcome :is(p,.links) {grid-column:1/-1;justify-content:flex-start}
+.window .welcome .links {margin:10px 0 0 -10px}
+.panorama .bio {
+  border:none;
+  background:var(--paper);
+  color:var(--ink);
+  padding:36px;
+  border-radius:14px;
+}
+.bio::backdrop {background:#031c30a3}
+.bio img {width:64px;margin-bottom:16px}
+.bio p {margin:12px 0 22px}
+.bio button {float:right}
+.bio a {line-height:44px;color:var(--accent)}
+.panorama .restore {position:absolute;inset:0;z-index:5;width:100%;height:100%;cursor:zoom-out}
+.panorama.wallpaper :is(header,.welcome section,.breeze,.backdrop::after) {visibility:hidden;opacity:0}
+.panorama .ripple {position:absolute;width:80px;height:80px;translate:-50% -50%;border:1px solid #fff;border-radius:50%;pointer-events:none}
+@media(min-width:980px){
+  .bay.landing nav {margin:0;position:absolute;left:50%;translate:-50%}
+  .bay.landing .article-nav .bridge {left:50%;right:auto;translate:-50%;width:530px}
+}
+@media(max-width:700px){
+  .d.panorama .bar {width:94%;height:66px}
+  .d.panorama .brand {font-size:17px;gap:5px}
+  .d.panorama .tools button {width:36px}
+  .panorama nav.open {gap:0;border-radius:12px}
+  .d.panorama .welcome {padding:36px 4vw 98px}
+  .panorama .welcome h1 {font-size:12vw}
+  .panorama .welcome p {font-size:4.3vw;letter-spacing:.04em}
+  .d.window .welcome {padding:48px 7vw 14vh}
+  .d.panorama.window.landing {--light:linear-gradient(0deg,#051b1ae6, #14231b85 41%, transparent 75%)}
+  .window .welcome section {gap:10px;display:block}
+  .window .welcome h1 {font-size:14vw;margin-top:12px}
+}
+@media(max-height:550px){
+  .d.panorama .welcome {padding-block:12px 32px}
+  .panorama .welcome .portrait {width:50px}
+  .panorama .welcome :is(h1,p,.links) {margin-top:4px}
+}
+.panorama.landing .brand img {display:none}
+.panorama .article-nav .catalog {border-radius:12px}
+.panorama.landing .article-nav .catalog {
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(16px);
+}
+@media(min-width:701px){
+  .panorama .article-nav .bridge {width:min(530px,86vw)}
+}
+.panorama.still .backdrop {translate:none!important}
+.panorama.landing :is(header,.welcome section,.breeze) {transition:opacity .35s}
+.panorama.idle :is(header,.welcome section,.breeze,.backdrop::after) {
+  opacity:0;
+  transition:opacity 1.8s;
+  pointer-events:none;
+}
+.panorama.wallpaper .breeze i, .panorama.idle .breeze i {animation-play-state:paused}

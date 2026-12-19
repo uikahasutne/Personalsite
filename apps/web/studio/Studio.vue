@@ -4,6 +4,7 @@ import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read,
 import { useRoute } from 'vue-router';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
+import './panorama.css';
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
 const route = useRoute();
@@ -19,7 +20,24 @@ const home = ['a', 'b', 'c', 'd'].includes(layout);
 const source = params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
 const slug = params.get('post') || '';
-const back = (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode);
+const view = params.get('scene');
+const scene = layout === 'd' && (view === 'bay' || view === 'window') ? view : '';
+const variant = scene ? '&scene=' + scene : '';
+const back = (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode) + variant +
+  (scene && params.has('category') ? '&category=' + encodeURIComponent(params.get('category')!) : '');
+const profile = ref<HTMLDialogElement>();
+const wallpaper = ref(false);
+const restore = ref<HTMLButtonElement>();
+const viewButton = ref<HTMLButtonElement>();
+watch(wallpaper, async (active) => {
+  await nextTick();
+  (active ? restore : viewButton).value?.focus();
+});
+watch(page, () => (wallpaper.value = false));
+function showProfile() {
+  open.value = false;
+  profile.value?.showModal();
+}
 const dark = ref(
   localStorage.studioTheme
     ? localStorage.studioTheme === 'dark'
@@ -49,6 +67,26 @@ function toggleMotion() {
 }
 const matchMediaSmall = matchMedia('(max-width:700px)').matches;
 const open = ref(false);
+const idle = ref(false);
+watchEffect((cleanup) => {
+  if (!scene || !landing.value || still.value || wallpaper.value || open.value) return;
+  let timer: number;
+  const wake = () => {
+    idle.value = false;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (!document.querySelector('dialog[open], .bridge, :focus-visible')) idle.value = true;
+    }, 60000);
+  };
+  const events = ['pointermove', 'pointerdown', 'keydown', 'focusin', 'focusout'];
+  events.forEach((event) => window.addEventListener(event, wake));
+  wake();
+  cleanup(() => {
+    clearTimeout(timer);
+    idle.value = false;
+    events.forEach((event) => window.removeEventListener(event, wake));
+  });
+});
 const rows = ref<Post[]>([]);
 const phase = ref('loading');
 const filter = ref('');
@@ -105,7 +143,7 @@ if (layout === 'd' && !slug) {
   );
 } else if (home) void load();
 function change(event: Event) {
-  location.assign(route.path + '?mode=' + (event.target as HTMLSelectElement).value);
+  location.assign(route.path + '?mode=' + (event.target as HTMLSelectElement).value + variant);
 }
 function jump(id: string) {
   open.value = false;
@@ -115,15 +153,18 @@ function jump(id: string) {
 }
 </script>
 <template>
-  <div :class="[layout, { story: slug, still, landing }]" @keydown.esc="open = false">
+  <div
+    :class="[layout, scene, { story: slug, still, landing, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    @keydown.esc="open = false; wallpaper = false"
+  >
     <header
       @focusout="
         !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) && (open = false)
       "
     >
       <div class="bar">
-        <a class="brand" :href="slug ? back : layout === 'd' ? '/d?mode=' + mode : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
-        }}<small v-if="home && !slug" class="badge">{{ modes[mode] }}</small></a>
+        <a class="brand" :href="slug ? back : layout === 'd' ? '/d?mode=' + mode + variant : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ scene ? editions.d : author.site
+        }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" :class="{ open }">
           <template v-if="layout === 'd'">
             <template v-for="(path, i) in pages" :key="path">
@@ -137,10 +178,11 @@ function jump(id: string) {
                 @retry="load(true)"
                 @close="open = false"
               />
-              <RouterLink v-else :to="{ path, query: route.query }" @click="open = false">{{
+              <RouterLink v-else :to="{ path, query: scene ? { mode, scene } : route.query }" @click="open = false">{{
                 labels.coast[i]
               }}</RouterLink>
             </template>
+            <button v-if="scene" @click="showProfile">关于</button>
             <button v-if="!landing" class="utility-link" @click="jump('utilities')">日历与音乐</button>
           </template>
           <template v-else>
@@ -156,6 +198,9 @@ function jump(id: string) {
         </nav>
         <a v-else-if="slug" :href="back">← 返回{{ page === 1 ? '文章' : '首页' }}</a>
         <div class="tools">
+          <button v-if="scene && landing" ref="viewButton" title="欣赏壁纸" aria-label="欣赏壁纸" @click="wallpaper = true; open = false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
+          </button>
           <button :aria-label="dark ? '切换浅色' : '切换深色'" @click="toggle">
             <svg viewBox="0 0 24 24">
               <path v-if="!dark" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
@@ -193,7 +238,10 @@ function jump(id: string) {
     </header>
     <main v-if="!home" class="compare wrap">
       <h1>首页原型评审</h1>
-      <p>同一组演示手记，四种翻阅方式。页脚可切换数据。</p>
+      <p>两套新首页使用演示资料。下方保留 A–D 原型作对照。</p>
+      <a href="/d?scene=bay"><img src="/hill.png" alt="" />海湾 · 中轴署名</a>
+      <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
+      <p>早期方案</p>
       <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
         key.toUpperCase()
       }}&emsp;{{ label }} ↗</a>
@@ -216,7 +264,7 @@ function jump(id: string) {
         目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
       </aside>
     </main>
-    <WelcomePage v-else-if="landing" ref="welcomePage" />
+    <WelcomePage v-else-if="landing" ref="welcomePage" :scene="scene" :still="still" @about="showProfile" />
     <CoastHome
       v-else-if="layout === 'd' && !slug"
       :still="still"
@@ -310,7 +358,15 @@ function jump(id: string) {
         </section>
       </div>
     </main>
-    <footer class="wrap" :class="{ quiet: landing }">
+    <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
+      <img :src="author.avatar" alt="" />
+      <h2>{{ author.name }}</h2>
+      <p>{{ author.intro }}</p>
+      <a :href="author.github">GitHub ↗</a>
+      <button autofocus @click="profile?.close()">关闭</button>
+    </dialog>
+    <button v-if="scene && landing && wallpaper" ref="restore" class="restore" aria-label="返回首页" @click="wallpaper = false" />
+    <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
       <a href="/">对比首页原型</a>
       <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
       <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">

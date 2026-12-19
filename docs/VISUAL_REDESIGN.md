@@ -35,3 +35,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## D 首页自定义链接
 移除去看海和原图弹窗。页脚可编辑 GitHub 旁的一个可选链接，支持站内路径和 HTTP(S)。仅在当前浏览器的原型地址下保存。五档宽度测试通过。
+
+## M1 · 海湾与窗边
+[五轮决策](VISUAL_INTERVIEW.md) 与 [第一里程碑](VISUAL_M1.md) 以 2026-12-20 确认为准。V01–07 为早期沿革。新稿移除页脚、演示徽章与固定飞鸟潮线，保留 D 的自定义链接数据。

@@ -2,6 +2,24 @@
 import SeaBreeze from './SeaBreeze.vue';
 import { ref } from 'vue';
 import { author, welcome } from './edition';
+const props = defineProps<{ scene: string; still: boolean }>();
+defineEmits<{ about: [] }>();
+const backdrop = ref<HTMLElement>();
+function drift(event: PointerEvent) {
+  if (!backdrop.value || props.still || event.pointerType !== 'mouse' || innerWidth < 900) return;
+  backdrop.value.style.translate = (0.5 - event.clientX / innerWidth) * 14 + 'px ' +
+    (0.5 - event.clientY / innerHeight) * 10 + 'px';
+}
+function ripple(event: PointerEvent) {
+  if (!props.scene || props.still || (event.target as HTMLElement).closest('a,button')) return;
+  const ring = document.createElement('i');
+  ring.className = 'ripple';
+  ring.style.left = event.pageX + 'px';
+  ring.style.top = event.pageY + 'px';
+  (event.currentTarget as HTMLElement).append(ring);
+  ring.animate([{ scale: 0.1, opacity: 0.8 }, { scale: 1, opacity: 0 }], 680)
+    .finished.finally(() => ring.remove());
+}
 const editor = ref<HTMLDialogElement>();
 const storageKey = 'studio.homeLink';
 type Link = { label: string; url: string };
@@ -48,26 +66,36 @@ function save(next?: Link) {
 }
 </script>
 <template>
-  <main class="welcome">
+  <main class="welcome" @pointermove="drift" @pointerdown="ripple">
+    <div v-if="scene" ref="backdrop" class="backdrop" />
     <SeaBreeze />
     <section>
-      <img class="portrait" :src="author.avatar" alt="" />
-      <h1>
-        {{ welcome.hello }}<strong>{{ author.name }}</strong>
-      </h1>
-      <p>
-        {{ welcome.start
-        }}<span><em>{{ welcome.focus }}</em>{{ welcome.end }}</span>
-      </p>
+      <template v-if="scene">
+        <button class="avatar" aria-label="关于我" @click="$emit('about')">
+          <img class="portrait" :src="author.avatar" alt="" />
+        </button>
+        <h1>{{ author.name }}</h1>
+        <p>{{ author.intro }}</p>
+      </template>
+      <template v-else>
+        <img class="portrait" :src="author.avatar" alt="" />
+        <h1>
+          {{ welcome.hello }}<strong>{{ author.name }}</strong>
+        </h1>
+        <p>
+          {{ welcome.start
+          }}<span><em>{{ welcome.focus }}</em>{{ welcome.end }}</span>
+        </p>
+      </template>
       <div class="links">
-        <a :href="author.github"><svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M8 20v-3c-4 1-4-2-6-2m14 5v-3c0-1 0-2-1-2 4-1 6-3 6-6 0-2-1-3-2-4 .2-1 0-2-.4-3-2 .2-3 1-4 1.5a11 11 0 0 0-5.2 0C8 2.7 7 2.2 5.4 2 5 3 4.8 4 5 5 4 6 3 7 3 9c0 3 2 5 6 6-1 0-1 1-1 2"
-          />
-        </svg>
-          GitHub</a>
-        <a v-if="link" class="shortcut" :href="link.url">
-          {{ link.label }}
+        <a :href="author.github" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true">
+                                                                      <path
+                                                                        d="M8 20v-3c-4 1-4-2-6-2m14 5v-3c0-1 0-2-1-2 4-1 6-3 6-6 0-2-1-3-2-4 .2-1 0-2-.4-3-2 .2-3 1-4 1.5a11 11 0 0 0-5.2 0C8 2.7 7 2.2 5.4 2 5 3 4.8 4 5 5 4 6 3 7 3 9c0 3 2 5 6 6-1 0-1 1-1 2"
+                                                                      />
+                                                                    </svg>
+          <template v-if="!scene">GitHub</template></a>
+        <a v-if="link" class="shortcut" :href="link.url" :title="link.label" :aria-label="link.label">
+          <template v-if="!scene">{{ link.label }}</template>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
         </a>
       </div>

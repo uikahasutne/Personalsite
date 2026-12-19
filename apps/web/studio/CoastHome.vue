@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, watch, ref, nextTick, defineAsyncComponent } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { section, coverFor, author, type Post } from './edition';
 import MonthIndex from './MonthIndex.vue';
 import SideMusic from './SideMusic.vue';
 import { getArticle } from '../src/api/articles';
 const props = defineProps<{ still: boolean; tab: number; rows: Post[]; mode: string; phase: string }>();
+const route = useRoute();
+const router = useRouter();
+const variant = computed(() => route.query.scene === 'bay' || route.query.scene === 'window');
 defineEmits<{ retry: [] }>();
 const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
@@ -18,23 +22,45 @@ const sheet = ref<HTMLDialogElement>();
 const error = ref(false);
 const demo = computed(() => !['api', 'empty'].includes(props.mode));
 const group = computed(() => props.rows.filter((p) => section(p, props.mode) === props.tab));
-const category = ref('');
-const categories = computed(() => [...new Set(group.value.map((p) => p.category).filter(Boolean))]);
+const localCategory = ref('');
+const category = computed(() => {
+  if (!variant.value) return localCategory.value;
+  return props.tab === 0 && typeof route.query.category === 'string' ? route.query.category : '';
+});
+function categoryName(post: Post) {
+  return variant.value ? post.category || '未分类' : post.category;
+}
+const categories = computed(() => [...new Set(group.value.map(categoryName).filter(Boolean))]);
 const filtered = computed(() =>
-  group.value.filter((p) => !category.value || p.category === category.value),
+  group.value.filter((p) => !category.value || categoryName(p) === category.value),
 );
 function filterBy(name: string) {
-  category.value = name;
-  date.value = '';
+  if (variant.value) {
+    void router.push({ query: { ...route.query, category: name || undefined } });
+  } else {
+    localCategory.value = name;
+    date.value = '';
+  }
+}
+function postHref(post: Post) {
+  if (!variant.value) return route.path + '?mode=' + props.mode + '&post=' + post.slug;
+  return router.resolve({ path: route.path, query: { ...route.query, mode: props.mode, post: post.slug } }).href;
+}
+function readPost(event: MouseEvent, post: Post) {
+  if (variant.value && props.tab === 0) return;
+  event.preventDefault();
+  void openPost(post);
 }
 const visible = computed(() => filtered.value.filter((p) => !date.value || p.date === date.value));
 watch(
   () => props.tab,
   () => {
-    filterBy('');
+    localCategory.value = '';
+    date.value = '';
     sheet.value?.close();
   },
 );
+watch(category, () => (date.value = ''));
 function jump(id: string) {
   document.getElementById(id)?.scrollIntoView({
     behavior: props.still ? 'instant' : 'smooth',
@@ -99,8 +125,8 @@ async function openPost(p: Post) {
           <a
             v-for="p in visible"
             :key="p.slug"
-            :href="$route.path + '?mode=' + mode + '&post=' + p.slug"
-            @click.exact.prevent="openPost(p)"
+            :href="postHref(p)"
+            @click.exact="readPost($event, p)"
           >
             <template v-if="tab === 0">
               <img v-if="coverFor(p, mode)" :src="coverFor(p, mode)" alt="" loading="lazy" />
