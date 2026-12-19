@@ -1,0 +1,60 @@
+import { posts } from './posts';
+import { getArticle, listArticles, type Summary } from '../src/api/articles';
+
+export const author = {
+  name: 'uikahasutne',
+  site: "uikahasutne's Blog",
+  avatar: '/mark.svg',
+  github: 'https://github.com/uikahasutne',
+  intro: '写代码，也带着相机四处走走。',
+  notice: '海边散步系列更新到了第三篇。',
+};
+export const shelf = [
+  ['动态', '今天走了两站路。潮水退下去，才看见防波堤上的小螃蟹。'],
+  ['项目', '拾色簿 · 把沿途的照片整理成一份按月份翻阅的色谱。'],
+  ['音乐', '傍晚的站台 · 一段电车进站前的环境录音'],
+  ['游戏', '星露谷物语 · 第二年的春天，终于种满了一整片草莓。'],
+];
+export const editions = { a: '日系个人空间', b: '作者杂志', c: '海岸来信' };
+export const modes = {
+  demo: '演示',
+  api: '真实文章',
+  empty: '空数据',
+  long: '长标题',
+  loading: '加载中',
+  error: '错误',
+};
+export const labels = {
+  zh: ['首页', '文章', '生活', '关于我'],
+  en: ['Home', 'Writing', 'Life', 'About'],
+  ja: ['ホーム', '記事', '暮らし', '自己紹介'],
+};
+export type Post = (typeof posts)[number];
+const convert = (p: Summary): Post => ({
+  slug: p.slug,
+  title: p.title,
+  excerpt: p.excerpt,
+  date: p.publishedAt?.slice(0, 10) ?? '',
+  category: p.category?.name ?? '',
+  cover: '',
+  markdown: '',
+});
+export async function read(mode: string, slug: string, retry: boolean): Promise<Post[]> {
+  if (mode === 'error' && !retry) throw Error();
+  if (mode === 'empty') return [];
+  if (mode === 'api') {
+    if (slug) {
+      const p = await getArticle(slug);
+      return [{ ...convert(p), markdown: p.markdown }];
+    }
+    return (await listArticles()).items.map(convert);
+  }
+  const rows =
+    mode === 'long'
+      ? posts.map((p) => ({
+          ...p,
+          title: p.title + ' · ' + '阅读与旅行'.repeat(15) + 'VeryLongTitle'.repeat(6),
+        }))
+      : posts;
+  return slug ? rows.filter((p) => p.slug === slug) : rows;
+}
