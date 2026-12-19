@@ -32,3 +32,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## D 透明首页
 复用 hill.png 全屏铺底，导航、自述与页脚直接叠在海景上。去看海显示无遮挡原图。分栏菜单保留深色底。五档宽度自动化检查通过，按用户要求停用 Computer Use。
+
+## D 首页自定义链接
+移除去看海和原图弹窗。页脚可编辑 GitHub 旁的一个可选链接，支持站内路径和 HTTP(S)。仅在当前浏览器的原型地址下保存。五档宽度测试通过。

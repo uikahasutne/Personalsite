@@ -2,7 +2,50 @@
 import SeaBreeze from './SeaBreeze.vue';
 import { ref } from 'vue';
 import { author, welcome } from './edition';
-const cover = ref<HTMLDialogElement>();
+const editor = ref<HTMLDialogElement>();
+const storageKey = 'studio.homeLink';
+type Link = { label: string; url: string };
+function valid(link: Link) {
+  if (typeof link?.label !== 'string' || !link.label.trim() || typeof link.url !== 'string') return false;
+  try {
+    const target = new URL(link.url, location.origin);
+    if (link.url.startsWith('/')) return target.origin === location.origin;
+    return /^https?:\/\//i.test(link.url) && ['https:', 'http:'].includes(target.protocol);
+  } catch {
+    return false;
+  }
+}
+function loadLink() {
+  try {
+    const saved: Link = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    if (valid(saved)) return saved;
+  } catch {
+    // The optional shortcut can be absent when storage is unavailable.
+  }
+}
+const link = ref(loadLink());
+const draft = ref({ label: '', url: '' });
+const error = ref('');
+function edit() {
+  draft.value = link.value ? { ...link.value } : { label: '', url: '' };
+  error.value = '';
+  editor.value?.showModal();
+}
+defineExpose({ edit });
+function save(next?: Link) {
+  if (next && !valid(next)) {
+    error.value = welcome.invalid;
+    return;
+  }
+  try {
+    if (next) localStorage.setItem(storageKey, JSON.stringify(next));
+    else localStorage.removeItem(storageKey);
+    link.value = next;
+    editor.value?.close();
+  } catch {
+    error.value = welcome.failed;
+  }
+}
 </script>
 <template>
   <main class="welcome">
@@ -23,15 +66,25 @@ const cover = ref<HTMLDialogElement>();
           />
         </svg>
           GitHub</a>
-        <button @click="cover?.showModal()">
-          {{ welcome.sea }}
+        <a v-if="link" class="shortcut" :href="link.url">
+          {{ link.label }}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
-        </button>
+        </a>
       </div>
     </section>
-    <dialog ref="cover" :aria-label="welcome.sea" @click="cover?.close()">
-      <img src="/hill.png" alt="山坡尽头，海湾和自行车" />
-      <button autofocus>{{ welcome.close }} ×</button>
+    <dialog ref="editor" :aria-label="welcome.edit">
+      <form @submit.prevent="save(draft)" @input="error = ''">
+        <h2>{{ welcome.edit }}</h2>
+        <small>{{ welcome.hint }}</small>
+        <label>{{ welcome.label }}<input v-model.trim="draft.label" autofocus maxlength="24" required placeholder="我的文章" /></label>
+        <label>{{ welcome.url }}<input v-model.trim="draft.url" inputmode="url" required placeholder="/d/articles" /></label>
+        <div v-if="error" role="alert">{{ error }}</div>
+        <div class="actions">
+          <button v-if="link" type="button" @click="save()">{{ welcome.remove }}</button>
+          <button type="button" @click="editor?.close()">{{ welcome.cancel }}</button>
+          <button type="submit">{{ welcome.save }}</button>
+        </div>
+      </form>
     </dialog>
   </main>
 </template>
@@ -76,43 +129,63 @@ em {
   text-decoration-thickness: 2px;
 }
 .links,
-.links a,
-.links button {
+.links a {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
 .links {
+  flex-wrap: wrap;
   margin-top: clamp(54px, 10vh, 105px);
   gap: 26px;
   color: var(--muted);
   font-size: 14px;
 }
-.links button svg {
+.shortcut svg {
   width: 14px;
+  flex: none;
 }
 dialog {
-  width: 100vw;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  background: var(--paper);
-}
-dialog img {
-  width: 100%;
-  height: 100%;
-  object-position: 65% center;
-}
-dialog button {
-  position: absolute;
-  top: 24px;
-  right: 24px;
+  width: min(410px, 92vw);
+  padding: 26px;
+  text-align: left;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
-  padding: 0 16px;
+}
+dialog::backdrop {
+  background: #03172588;
+}
+label, .actions {
+  display: block;
+  margin-top: 18px;
+  font-size: 14px;
+}
+input {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  background: #0002;
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+input::placeholder {
+  color: #b7c9d4;
+}
+.actions {
+  display: flex;
+  gap: 16px;
+}
+.actions button:nth-last-child(2) {
+  margin-left: auto;
+}
+[role='alert'], button[type='submit'] {
+  color: var(--accent);
 }
 @media (max-width: 700px) {
   .portrait {

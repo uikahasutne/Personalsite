@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
-import { coverFor, pages, editions, modes, labels, author, shelf, read, type Post } from './edition';
+import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
 import { useRoute } from 'vue-router';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
+const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
 const route = useRoute();
 const page = computed(() => pages.indexOf(route.path.replace(/\/$/, '')));
@@ -215,7 +216,7 @@ function jump(id: string) {
         目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
       </aside>
     </main>
-    <WelcomePage v-else-if="landing" />
+    <WelcomePage v-else-if="landing" ref="welcomePage" />
     <CoastHome
       v-else-if="layout === 'd' && !slug"
       :still="still"
@@ -311,6 +312,7 @@ function jump(id: string) {
     </main>
     <footer class="wrap" :class="{ quiet: landing }">
       <a href="/">对比首页原型</a>
+      <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
       <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
         <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
       </select></label>

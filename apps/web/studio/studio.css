@@ -859,7 +859,7 @@ body:has(dialog[open]) {
   .d:not(.still) .feed a:is(:hover, :focus-visible) img {
     scale: 1.018;
   }
-  .d:not(.still) .links button:hover svg {
+  .d:not(.still) .shortcut:hover svg {
     translate: 2px -2px;
   }
 }

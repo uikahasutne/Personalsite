@@ -14,8 +14,15 @@ export const welcome = {
   start: '写代码，',
   focus: '也带着相机',
   end: '四处走走。',
-  sea: '去看海',
-  close: '返回首页',
+  edit: '自定义首页链接',
+  hint: '在 GitHub 旁显示，仅本浏览器可见。',
+  label: '链接文字',
+  url: '跳转地址',
+  invalid: '请填写链接文字和有效的 https://、http:// 或以 / 开头的站内地址。',
+  failed: '保存失败，请检查浏览器的本地存储权限。',
+  save: '保存',
+  remove: '移除链接',
+  cancel: '取消',
 };
 export const pages = ['/d', '/d/articles', '/d/notes', '/d/life'];
 export const shelf = [
