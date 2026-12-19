@@ -1,18 +1,18 @@
-.writing, .panorama.library {
+.writing, .panorama.library, .panorama.life {
   --title: Georgia,'Songti SC',SimSun,serif;
   --radius: 10px;
   color:var(--ink);
   background:var(--paper);
   min-height:100svh;
 }
-:root:not([data-theme=dark]) :is(.writing,.library).window {
+:root:not([data-theme=dark]) :is(.writing,.library,.life).window {
   --ink:#332f28;
   --paper:#fcf9f2;
   --accent:#825225;
   --muted:#6a6359;
   --edge:#ded7c9;
 }
-[data-theme=dark] :is(.writing,.library).window {
+[data-theme=dark] :is(.writing,.library,.life).window {
   --ink:#f6f1e8;
   --paper:#232321;
   --accent:#f4c88f;

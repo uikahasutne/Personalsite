@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { section, labels, type Post } from './edition';
 const props = defineProps<{ rows: Post[]; phase: string; mode: string; menuOpen: boolean }>();
 const emit = defineEmits<{ request: []; retry: []; close: [] }>();
 const route = useRoute();
-const router = useRouter();
+
 const variant = computed(() => route.query.scene === 'bay' || route.query.scene === 'window');
 const activeCategory = ref('');
 const expanded = ref(false);
@@ -110,11 +110,11 @@ watch(
             </li>
           </ul>
           <section id="category-articles" :aria-label="activeGroup[0]">
-            <a
+            <RouterLink
               v-for="p in activeGroup[1]"
               :key="p.slug"
-              :href="router.resolve(articleLocation(activeGroup[0], p.slug)).href"
-            >{{ p.title }}</a>
+              :to="articleLocation(activeGroup[0], p.slug)" aria-current-value="false" @click="close"
+            >{{ p.title }}</RouterLink>
           </section>
         </div>
         <template v-else>

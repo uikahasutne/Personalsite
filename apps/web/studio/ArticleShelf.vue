@@ -88,9 +88,10 @@ watch(() => props.phase, async (phase) => {
         <p v-if="phase==='error'" role="alert">文章加载失败。<button @click="$emit('retry')">重试</button></p>
         <p v-else-if="!results.length" role="status">{{ phase==='loading'?'正在加载文章…':entries.length?'没有匹配的文章':'暂无文章' }}</p>
         <div v-else class="feed" :class="{gallery}">
-          <a
-            v-for="p in results" :id="'story-'+p.slug" :key="p.slug"
-            :href="router.resolve({path:route.path,query:{...route.query,post:p.slug}}).href" @click.exact="remember(p)"
+          <RouterLink
+            v-for="p in results"
+            :id="'story-'+p.slug" :key="p.slug" aria-current-value="false"
+            :to="{path:route.path,query:{...route.query,post:p.slug}}" @click.exact="remember(p)"
           >
             <figure v-if="coverFor(p,mode)"><img :src="coverFor(p,mode)" alt="" loading="lazy" /></figure>
             <div>
@@ -98,7 +99,7 @@ watch(() => props.phase, async (phase) => {
               <h2>{{ p.title }}</h2>
               <p>{{ p.excerpt }}</p>
             </div>
-          </a>
+          </RouterLink>
         </div>
       </section>
       <aside id="utilities">

@@ -57,3 +57,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V5 · 笔记书架与知识库
 2026-12-20。6.2 Sol 协助关联图与自动化。主负责人实现书架和阅读，修复减少动态下的图谱偏移及目录当前项，复核截图。pnpm --dir apps/web exec eslint studio --fix --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，存在大于 500kB 分块。node .local/notecheck.cjs 双场景五宽度明暗共 20 组通过，覆盖搜索、状态重载、异常重试和长标题。node .local/note-extra.cjs 通过，覆盖图谱、跳转、专注、筛选、复习题、真实模式空态。按用户要求未使用 Computer Use，非空真实笔记及实体手机未验。
+
+## M1 V6 · 生活与收藏空间
+2026-12-20。6.2 Sol 协助相册、收藏及音乐。主负责人完成时间线、足迹、路由和整体验收。pnpm --dir apps/web exec eslint studio --fix --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建提示部分块超过 500 kB。node .local/life.cjs、life-dark.cjs、life-extra.cjs 验证双版五宽度、明暗、长标题、筛选、图库、日记、模拟重试及同一音频跨路由播放。moments、albums、games、settings、music 实测 200，列表为空。node .local/writeflow.cjs、m1writing.cjs、scene.cjs、v6.cjs 回归通过。按用户要求未用 Computer Use，非空真实媒体与真机手势未验。

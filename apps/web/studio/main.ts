@@ -8,7 +8,7 @@ if (import.meta.env.DEV) {
     history: createWebHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: Studio }],
     scrollBehavior: (to, from, saved) => saved ??
-      (to.path === '/d/articles' && to.path === from.path && to.query.scene ? false : { top: 0 }),
+      (to.path === '/d/articles' && to.path === from.path && to.query.scene && !to.query.post && !from.query.post ? false : { top: 0 }),
   });
   const app = createApp(Studio).use(createPinia()).use(router);
   void router.isReady().then(() => app.mount('#app'));

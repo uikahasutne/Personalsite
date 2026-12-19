@@ -57,10 +57,10 @@ function printPage() { window.print(); }
     <div class="sheet" :class="{serial:group}">
       <aside v-if="group" v-show="!focus" class="chapters">
         <h2>{{ group[0] }}</h2>
-        <a
-          v-for="item in chapters" :key="item.slug" :href="back+'&post='+encodeURIComponent(item.slug)"
-          :aria-current="item.slug===post.slug?'page':undefined"
-        >{{ item.title }}</a>
+        <RouterLink
+          v-for="item in chapters" :key="item.slug" :to="back+'&post='+encodeURIComponent(item.slug)"
+          :aria-current-value="item.slug===post.slug?'page':'false'"
+        >{{ item.title }}</RouterLink>
       </aside>
       <article>
         <div class="typeset">
@@ -78,10 +78,10 @@ function printPage() { window.print(); }
           <MarkdownReader :source="post.markdown" @toc="toc=$event" />
         </div>
         <div v-if="previous || next" class="adjacent">
-          <a v-if="previous" :href="back+'&post='+encodeURIComponent(previous.slug)"><small>上一篇</small>{{ previous.title }}</a>
-          <a v-if="next" :href="back+'&post='+encodeURIComponent(next.slug)"><small>下一篇</small>{{ next.title }}</a>
+          <RouterLink v-if="previous" aria-current-value="false" :to="back+'&post='+encodeURIComponent(previous.slug)"><small>上一篇</small>{{ previous.title }}</RouterLink>
+          <RouterLink v-if="next" aria-current-value="false" :to="back+'&post='+encodeURIComponent(next.slug)"><small>下一篇</small>{{ next.title }}</RouterLink>
         </div>
-        <a class="back-link" :href="back">← 继续翻阅</a>
+        <RouterLink aria-current-value="false" class="back-link" :to="back">← 继续翻阅</RouterLink>
       </article>
       <aside v-show="!focus" class="reading-rail">
         <ReadingTools :slug="post.slug" :toc="toc" :still="still" />
@@ -105,7 +105,7 @@ function printPage() { window.print(); }
 aside {position:sticky;top:32px;min-width:0}
 .chapters h2 {font-size:17px;margin:9px 0 16px}
 .chapters a {display:block;font-size:14px;line-height:1.7;padding:10px 0;color:var(--muted)}
-.chapters a:is(:hover,[aria-current]) {color:var(--accent);font-weight:600}
+.chapters a:is(:hover,[aria-current='page']) {color:var(--accent);font-weight:600}
 article {min-width:0}
 .focused .sheet {grid-template-columns:minmax(0,var(--measure))}
 .typeset,#font-controls {display:flex;align-items:center;gap:clamp(14px,2vw,32px);flex-wrap:wrap;color:var(--muted);font-size:14px}

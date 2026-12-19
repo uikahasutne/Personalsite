@@ -2,18 +2,20 @@
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
 import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
 import { useRoute } from 'vue-router';
+import { usePlayerStore } from '../src/stores/player';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
 import './panorama.css';
 import './writing.css';
 const ArticleShelf = defineAsyncComponent(() => import('./ArticleShelf.vue'));
 const NoteLibrary = defineAsyncComponent(() => import('./NoteLibrary.vue'));
+const LifeHub = defineAsyncComponent(() => import('./LifeHub.vue'));
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
 const route = useRoute();
 const page = computed(() => pages.indexOf(route.path.replace(/\/$/, '')));
-const landing = computed(() => page.value === 0 && !slug);
+const landing = computed(() => page.value === 0 && !slug.value);
 const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
   return (await import('@blog/markdown')).MarkdownReader;
@@ -23,16 +25,24 @@ const layout = location.pathname.split('/')[1]!.toLowerCase();
 const home = ['a', 'b', 'c', 'd'].includes(layout);
 const source = params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
-const slug = params.get('post') || '';
+const slug = computed(() => typeof route.query.post === 'string' ? route.query.post : '');
 const view = params.get('scene');
 const scene = layout === 'd' && (view === 'bay' || view === 'window') ? view : '';
 const variant = scene ? '&scene=' + scene : '';
 const writing = computed(() => !!scene && page.value === 1);
-const library = computed(() => !!scene && page.value === 2 && !slug);
-const listParams = new URLSearchParams(params);
-listParams.delete('post');
-const back = writing.value ? '/d/articles?' + listParams :
-  (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode) + variant;
+const library = computed(() => !!scene && page.value === 2 && !slug.value);
+const life = computed(() => !!scene && page.value === 3 && !slug.value);
+const musicVisited = ref(false);
+const player = usePlayerStore();
+watchEffect(() => {
+  if (life.value && route.query.tab === 'music') musicVisited.value = true;
+});
+const back = computed(() => {
+  if (!writing.value) return (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode) + variant;
+  const query = new URLSearchParams(route.fullPath.split('?')[1] || '');
+  query.delete('post');
+  return '/d/articles?' + query;
+});
 const profile = ref<HTMLDialogElement>();
 const wallpaper = ref(false);
 const restore = ref<HTMLButtonElement>();
@@ -109,20 +119,24 @@ async function menu() {
   if (open.value) document.querySelector<HTMLButtonElement>('nav :is(a,button)')?.focus();
 }
 function save(p: Post) {
-  sessionStorage.setItem(back, JSON.stringify({ y: scrollY, slug: p.slug, filter: filter.value }));
+  sessionStorage.setItem(back.value, JSON.stringify({ y: scrollY, slug: p.slug, filter: filter.value }));
 }
+let generation = 0;
 async function load(retry = false) {
+  const request = ++generation;
   phase.value = 'loading';
   if (mode === 'loading') return;
   try {
-    rows.value = await read(mode, slug, retry);
+    const result = await read(mode, slug.value, retry);
+    if (request !== generation) return;
+    rows.value = result;
     phase.value = rows.value.length ? 'ready' : 'empty';
     document.title =
-      (slug ? current.value?.title : editions[layout as keyof typeof editions]) + ' · ' + author.site;
-    if (layout === 'd' && !slug) document.title = labels.coast[page.value] + ' · ' + author.site;
-    if (!slug && sessionStorage[back]) {
-      const saved = JSON.parse(sessionStorage[back]);
-      sessionStorage.removeItem(back);
+      (slug.value ? current.value?.title : editions[layout as keyof typeof editions]) + ' · ' + author.site;
+    if (layout === 'd' && !slug.value && !life.value) document.title = labels.coast[page.value] + ' · ' + author.site;
+    if (!slug.value && sessionStorage[back.value]) {
+      const saved = JSON.parse(sessionStorage[back.value]);
+      sessionStorage.removeItem(back.value);
       filter.value = saved.filter;
       await nextTick();
       await new Promise(requestAnimationFrame);
@@ -130,7 +144,7 @@ async function load(retry = false) {
       window.scrollTo(0, saved.y);
     }
   } catch {
-    phase.value = 'error';
+    if (request === generation) phase.value = 'error';
   }
 }
 let requested = false;
@@ -139,19 +153,35 @@ function ensureLoaded() {
   requested = true;
   void load();
 }
-if (layout === 'd' && !slug) {
+if (layout === 'd') {
   watch(
-    page,
-    (i) => {
+    [page,slug],
+    ([i,post],previous) => {
       open.value = false;
+      if (post || previous?.[1]) {
+        requested = false;
+        generation++;
+        rows.value = [];
+        phase.value = 'loading';
+      }
+      if (post) {
+        void load();
+        return;
+      }
       document.title = (labels.coast[i] ?? '首页') + ' · ' + author.site;
-      if (i > 0) ensureLoaded();
+      if (i > 0 && !life.value) ensureLoaded();
     },
     { immediate: true },
   );
 } else if (home) void load();
 function change(event: Event) {
-  location.assign(route.path + '?mode=' + (event.target as HTMLSelectElement).value + variant);
+  const query = new URLSearchParams(location.search);
+  query.set('mode', (event.target as HTMLSelectElement).value);
+  if (!life.value) {
+    location.assign(route.path + '?mode=' + query.get('mode') + variant);
+    return;
+  }
+  location.assign(route.path + '?' + query);
 }
 function jump(id: string) {
   open.value = false;
@@ -162,7 +192,7 @@ function jump(id: string) {
 </script>
 <template>
   <div
-    :class="[layout, scene, { story: slug, still, landing, writing, library, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="[layout, scene, { story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     @keydown.esc="open = false; wallpaper = false"
   >
     <header
@@ -171,7 +201,8 @@ function jump(id: string) {
       "
     >
       <div class="bar">
-        <a class="brand" :href="slug ? back : layout === 'd' ? '/d?mode=' + mode + variant : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ scene ? editions.d : author.site
+        <RouterLink v-if="scene" class="brand" :to="slug ? back : {path:'/d',query:{scene,mode}}"><img :src="author.avatar" alt="" />{{ editions.d }}</RouterLink>
+        <a v-else class="brand" :href="slug ? back : layout === 'd' ? '/d?mode=' + mode + variant : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
         }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" :class="{ open }">
           <template v-if="layout === 'd'">
@@ -191,7 +222,7 @@ function jump(id: string) {
               }}</RouterLink>
             </template>
             <button v-if="scene" @click="showProfile">关于</button>
-            <button v-if="!landing && !writing && !library" class="utility-link" @click="jump('utilities')">日历与音乐</button>
+            <button v-if="!landing && !scene" class="utility-link" @click="jump('utilities')">日历与音乐</button>
           </template>
           <template v-else>
             <button
@@ -204,8 +235,15 @@ function jump(id: string) {
             </button>
           </template>
         </nav>
+        <RouterLink v-else-if="slug && scene" :to="back">← 返回{{ page === 1 ? '文章' : '首页' }}</RouterLink>
         <a v-else-if="slug" :href="back">← 返回{{ page === 1 ? '文章' : '首页' }}</a>
         <div class="tools">
+          <RouterLink
+            v-if="scene && !slug" class="to-music" :to="{path:'/d/life',query:{scene,mode,tab:'music'}}"
+            aria-label="音乐空间" title="音乐空间" @click="open=false"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v11M9 10l11-3" /><ellipse cx="6" cy="18" rx="3" ry="2.5" /><ellipse cx="17" cy="15" rx="3" ry="2.5" /></svg>
+          </RouterLink>
           <button v-if="scene && landing" ref="viewButton" title="欣赏壁纸" aria-label="欣赏壁纸" @click="wallpaper = true; open = false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
           </button>
@@ -253,14 +291,17 @@ function jump(id: string) {
       <a href="/d/articles?scene=window"><img src="/desk.png" alt="" />文章 · 窗边画廊</a>
       <a href="/d/notes?scene=bay"><img src="/hill.png" alt="" />笔记 · 海湾书架</a>
       <a href="/d/notes?scene=window"><img src="/desk.png" alt="" />笔记 · 窗边索引</a>
+      <a href="/d/life?scene=bay"><img src="/hill.png" alt="" />生活 · 日历时间线</a>
+      <a href="/d/life?scene=window"><img src="/desk.png" alt="" />生活 · 月份手账</a>
       <p>早期方案</p>
       <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
         key.toUpperCase()
       }}&emsp;{{ label }} ↗</a>
     </main>
+    <template v-else-if="life" />
     <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :scene="scene" :mode="mode" :still="still" @retry="load(true)" />
     <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
-    <EssayPage v-else-if="writing && current" :post="current" :mode="mode" :still="still" :back="back" />
+    <EssayPage v-else-if="writing && current" :key="slug" :post="current" :mode="mode" :still="still" :back="back" />
     <main v-else-if="writing" class="state" role="status">
       {{ phase==='loading'?'正在加载文章…':phase==='error'?'文章加载失败':'未找到文章' }}
       <button v-if="phase==='error'" @click="load(true)">重试</button>
@@ -377,6 +418,13 @@ function jump(id: string) {
         </section>
       </div>
     </main>
+    <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
+    <button
+      v-if="musicVisited && player.currentTrack && !(life && route.query.tab==='music') && !wallpaper"
+      class="mini-play" @click="player.togglePlay"
+    >
+      {{ player.isPlaying?'暂停':'继续播放' }} · {{ player.currentTrack.title }}
+    </button>
     <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
       <img :src="author.avatar" alt="" />
       <h2>{{ author.name }}</h2>

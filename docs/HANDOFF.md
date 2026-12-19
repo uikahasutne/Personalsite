@@ -56,3 +56,6 @@ design/visual-redesign。pnpm --dir apps/web exec vite studio --config vite.conf
 
 ## M1 V5 · 笔记书架与知识库
 design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/d/notes?scene=bay 或 scene=window，追加 &note=cache-hit-rate 可直达正文。截图见 docs/evidence/visual/m1。后续 V6 保持预览隔离。
+
+## M1 V6 · 生活与收藏空间
+design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/d/life?scene=bay 或 scene=window，tab 可选 timeline、album、screen、games、music、trips。mode=api 时不填充演示内容。V7 继续隔离在 studio。
