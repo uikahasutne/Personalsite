@@ -50,3 +50,6 @@ V05 预览 http://127.0.0.1:5196/d，栏目 /d/articles /d/notes /d/life。正�
 
 ## M1 · 海湾与窗边
 design/visual-redesign。pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。http://127.0.0.1:5196/ 对比入口，/d?scene=bay 和 /d?scene=window。下一步 V3 两套列表。新首页复用旧 D 在本浏览器保存的链接，编辑仍在 /d。用户要求停用 Computer Use。
+
+## M1 V3–4 · 文章与阅读
+design/visual-redesign。pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/d/articles?scene=bay 或 scene=window，追加 &post=seaside-desk 或 &post=markdown-render-pipeline。保留 /d 旧版。下一步 M1 V5。

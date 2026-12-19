@@ -5,6 +5,9 @@ import { useRoute } from 'vue-router';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
 import './panorama.css';
+import './writing.css';
+const ArticleShelf = defineAsyncComponent(() => import('./ArticleShelf.vue'));
+const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
 const route = useRoute();
@@ -23,8 +26,11 @@ const slug = params.get('post') || '';
 const view = params.get('scene');
 const scene = layout === 'd' && (view === 'bay' || view === 'window') ? view : '';
 const variant = scene ? '&scene=' + scene : '';
-const back = (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode) + variant +
-  (scene && params.has('category') ? '&category=' + encodeURIComponent(params.get('category')!) : '');
+const writing = computed(() => !!scene && page.value === 1);
+const listParams = new URLSearchParams(params);
+listParams.delete('post');
+const back = writing.value ? '/d/articles?' + listParams :
+  (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode) + variant;
 const profile = ref<HTMLDialogElement>();
 const wallpaper = ref(false);
 const restore = ref<HTMLButtonElement>();
@@ -154,7 +160,7 @@ function jump(id: string) {
 </script>
 <template>
   <div
-    :class="[layout, scene, { story: slug, still, landing, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="[layout, scene, { story: slug, still, landing, writing, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     @keydown.esc="open = false; wallpaper = false"
   >
     <header
@@ -183,7 +189,7 @@ function jump(id: string) {
               }}</RouterLink>
             </template>
             <button v-if="scene" @click="showProfile">关于</button>
-            <button v-if="!landing" class="utility-link" @click="jump('utilities')">日历与音乐</button>
+            <button v-if="!landing && !writing" class="utility-link" @click="jump('utilities')">日历与音乐</button>
           </template>
           <template v-else>
             <button
@@ -241,10 +247,18 @@ function jump(id: string) {
       <p>两套新首页使用演示资料。下方保留 A–D 原型作对照。</p>
       <a href="/d?scene=bay"><img src="/hill.png" alt="" />海湾 · 中轴署名</a>
       <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
+      <a href="/d/articles?scene=bay"><img src="/train.png" alt="" />文章 · 海湾列表</a>
+      <a href="/d/articles?scene=window"><img src="/desk.png" alt="" />文章 · 窗边画廊</a>
       <p>早期方案</p>
       <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
         key.toUpperCase()
       }}&emsp;{{ label }} ↗</a>
+    </main>
+    <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
+    <EssayPage v-else-if="writing && current" :post="current" :mode="mode" :still="still" :back="back" />
+    <main v-else-if="writing" class="state" role="status">
+      {{ phase==='loading'?'正在加载文章…':phase==='error'?'文章加载失败':'未找到文章' }}
+      <button v-if="phase==='error'" @click="load(true)">重试</button>
     </main>
     <main v-else-if="slug && current" class="reader wrap" :class="{ reading: page === 1 }">
       <aside v-if="page !== 1"><img :src="author.avatar" alt="" />{{ author.name }}</aside>

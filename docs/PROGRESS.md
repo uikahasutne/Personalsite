@@ -51,3 +51,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 · 海湾与窗边
 2026-12-20，6.2 Sol 辅助访谈初稿、双栏菜单和自动化，主负责人核对修订、实现首页并复核截图。pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有大于 500kB 的分块提示。本地 node .local/scene.cjs 验证两稿五档宽度、双主题、导航、简介、动效偏好。node .local/m1flow.cjs 覆盖 1080/390 键盘、触摸、空态、模拟错误重试、长标题、文章分类往返、壁纸和模拟空闲。修复重试失焦后通过。node .local/v6.cjs 旧 D 回归通过。按用户要求未用 Computer Use。未验非空真实 API、低端真机、逐点文字对比度。
+
+## M1 V3–4 · 文章与阅读
+2026-12-20。6.2 Sol 协助 ArticleRail、series 与 ReadingTools，主负责人集成并修正分组及窄屏顺序。pnpm --dir apps/web exec eslint studio --fix、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有分块超过 500 kB 提示。node .local/writeflow.cjs 双方案 360/390/768/1024/1440 测试版式、查询、系列、正文排版、目录、续读、列表位置恢复与异常状态。node .local/m1writing.cjs 验证桌面及手机菜单分类往返。node .local/article-extra.cjs 验证真实 /api/v1/articles?page=1&size=20 空列表 200、演示月份、Markdown 内容下载、打印 PDF 生成、下一篇和代码显示。均通过。按要求停用 Computer Use，未验非空真实内容、实体手机或纸质打印效果。

@@ -38,3 +38,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## M1 · 海湾与窗边
 [五轮决策](VISUAL_INTERVIEW.md) 与 [第一里程碑](VISUAL_M1.md) 以 2026-12-20 确认为准。V01–07 为早期沿革。新稿移除页脚、演示徽章与固定飞鸟潮线，保留 D 的自定义链接数据。
+
+## M1 V3–4 · 文章与阅读
+海湾以列车横幅延伸到横排文章，阅读页标题叠在封面上。窗边采用纸色底、对开页头、双列画廊。初稿书桌图紧接同图首篇，已换页头。窄屏将系列移至正文后，目录收起。对照见 evidence/visual/m1 下 bay 和 window 的 list、read 及 Dark 截图。
