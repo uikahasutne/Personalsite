@@ -54,3 +54,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V3–4 · 文章与阅读
 2026-12-20。6.2 Sol 协助 ArticleRail、series 与 ReadingTools，主负责人集成并修正分组及窄屏顺序。pnpm --dir apps/web exec eslint studio --fix、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有分块超过 500 kB 提示。node .local/writeflow.cjs 双方案 360/390/768/1024/1440 测试版式、查询、系列、正文排版、目录、续读、列表位置恢复与异常状态。node .local/m1writing.cjs 验证桌面及手机菜单分类往返。node .local/article-extra.cjs 验证真实 /api/v1/articles?page=1&size=20 空列表 200、演示月份、Markdown 内容下载、打印 PDF 生成、下一篇和代码显示。均通过。按要求停用 Computer Use，未验非空真实内容、实体手机或纸质打印效果。
+
+## M1 V5 · 笔记书架与知识库
+2026-12-20。6.2 Sol 协助关联图与自动化。主负责人实现书架和阅读，修复减少动态下的图谱偏移及目录当前项，复核截图。pnpm --dir apps/web exec eslint studio --fix --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，存在大于 500kB 分块。node .local/notecheck.cjs 双场景五宽度明暗共 20 组通过，覆盖搜索、状态重载、异常重试和长标题。node .local/note-extra.cjs 通过，覆盖图谱、跳转、专注、筛选、复习题、真实模式空态。按用户要求未使用 Computer Use，非空真实笔记及实体手机未验。

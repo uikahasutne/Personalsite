@@ -7,6 +7,7 @@ import WelcomePage from './WelcomePage.vue';
 import './panorama.css';
 import './writing.css';
 const ArticleShelf = defineAsyncComponent(() => import('./ArticleShelf.vue'));
+const NoteLibrary = defineAsyncComponent(() => import('./NoteLibrary.vue'));
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
@@ -27,6 +28,7 @@ const view = params.get('scene');
 const scene = layout === 'd' && (view === 'bay' || view === 'window') ? view : '';
 const variant = scene ? '&scene=' + scene : '';
 const writing = computed(() => !!scene && page.value === 1);
+const library = computed(() => !!scene && page.value === 2 && !slug);
 const listParams = new URLSearchParams(params);
 listParams.delete('post');
 const back = writing.value ? '/d/articles?' + listParams :
@@ -160,7 +162,7 @@ function jump(id: string) {
 </script>
 <template>
   <div
-    :class="[layout, scene, { story: slug, still, landing, writing, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="[layout, scene, { story: slug, still, landing, writing, library, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     @keydown.esc="open = false; wallpaper = false"
   >
     <header
@@ -189,7 +191,7 @@ function jump(id: string) {
               }}</RouterLink>
             </template>
             <button v-if="scene" @click="showProfile">关于</button>
-            <button v-if="!landing && !writing" class="utility-link" @click="jump('utilities')">日历与音乐</button>
+            <button v-if="!landing && !writing && !library" class="utility-link" @click="jump('utilities')">日历与音乐</button>
           </template>
           <template v-else>
             <button
@@ -249,11 +251,14 @@ function jump(id: string) {
       <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
       <a href="/d/articles?scene=bay"><img src="/train.png" alt="" />文章 · 海湾列表</a>
       <a href="/d/articles?scene=window"><img src="/desk.png" alt="" />文章 · 窗边画廊</a>
+      <a href="/d/notes?scene=bay"><img src="/hill.png" alt="" />笔记 · 海湾书架</a>
+      <a href="/d/notes?scene=window"><img src="/desk.png" alt="" />笔记 · 窗边索引</a>
       <p>早期方案</p>
       <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
         key.toUpperCase()
       }}&emsp;{{ label }} ↗</a>
     </main>
+    <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :scene="scene" :mode="mode" :still="still" @retry="load(true)" />
     <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
     <EssayPage v-else-if="writing && current" :post="current" :mode="mode" :still="still" :back="back" />
     <main v-else-if="writing" class="state" role="status">

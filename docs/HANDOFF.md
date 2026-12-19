@@ -53,3 +53,6 @@ design/visual-redesign。pnpm --dir apps/web exec vite studio --config vite.conf
 
 ## M1 V3–4 · 文章与阅读
 design/visual-redesign。pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/d/articles?scene=bay 或 scene=window，追加 &post=seaside-desk 或 &post=markdown-render-pipeline。保留 /d 旧版。下一步 M1 V5。
+
+## M1 V5 · 笔记书架与知识库
+design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/d/notes?scene=bay 或 scene=window，追加 &note=cache-hit-rate 可直达正文。截图见 docs/evidence/visual/m1。后续 V6 保持预览隔离。

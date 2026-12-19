@@ -1,0 +1,143 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { MarkdownReader } from '@blog/markdown';
+import '@blog/markdown/style.css';
+import { getArticle } from '../src/api/articles';
+import type { Post } from './edition';
+import { groupNotes, studyLabels, review, type Study } from './notebooks';
+import ReadingTools from './ReadingTools.vue';
+import NoteGraph from './NoteGraph.vue';
+
+const props = defineProps<{post:Post;notes:Post[];live:boolean;still:boolean;state:Study;temporary:boolean}>();
+defineEmits<{open:[id:string];record:[state:Study]}>();
+const route = useRoute();
+const books = computed(()=>groupNotes(props.notes,props.live));
+const book = computed(()=>books.value.find(b=>b.items.some(p=>p.slug===props.post.slug)));
+const quiz = computed(()=>props.live ? undefined : review[props.post.slug]);
+const source = ref(props.post.markdown);
+const failed = ref(false);
+const toc = ref<{id:string;text:string}[]>([]);
+const expanded = ref(false);
+const focused = ref(false);
+async function load() {
+  failed.value = false;
+  try {
+    source.value = (await getArticle(props.post.slug)).markdown;
+    if (!source.value) failed.value = true;
+  } catch { failed.value = true; }
+}
+onMounted(()=>{if (props.live) void load();});
+</script>
+<template>
+  <main class="note-page" :class="{focused}">
+    <div class="actions">
+      <RouterLink aria-current-value="false" class="shelf-back" :to="{path:'/d/notes',query:{...route.query,note:undefined}}">← 返回书架</RouterLink>
+      <button v-if="!focused" class="toggle" :aria-expanded="expanded" @click="expanded=!expanded">笔记目录</button>
+      <button :aria-pressed="focused" @click="focused=!focused">{{ focused?'退出专注':'专注阅读' }}</button>
+    </div>
+    <div class="workspace">
+      <aside v-if="!focused" class="tree" :class="{expanded}">
+        <div v-for="b in books" :key="b.name">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h15v18H4zM8 3v18M11 8h5" /></svg>{{ b.name }}</h2>
+          <RouterLink
+            v-for="item in b.items" :key="item.slug" :to="{path:'/d/notes',query:{...route.query,note:item.slug}}"
+            :aria-current-value="post.slug===item.slug?'page':'false'"
+          >{{ item.title }}</RouterLink>
+        </div>
+      </aside>
+      <article>
+        <div class="byline">
+          <span>{{ book?.name }}&emsp;{{ post.date }}</span>
+          <select
+            :value="state" aria-label="学习状态" title="学习状态仅保存在当前浏览器"
+            @change="$emit('record',($event.target as HTMLSelectElement).value as Study)"
+          >
+            <option v-for="(label,id) in studyLabels" :key="id" :value="id">{{ label }}</option>
+          </select>
+        </div>
+        <small v-if="temporary" role="status">本次学习状态仅在当前页面有效。</small>
+        <h1>{{ post.title }}</h1>
+        <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
+        <p v-else-if="!source" role="status">正在加载正文…</p>
+        <div v-else id="prose">
+          <MarkdownReader :source="source" @toc="toc=$event" />
+        </div>
+        <section v-if="quiz" class="question">
+          <h2>回想一下</h2>
+          <p>{{ quiz[0] }}</p>
+          <details><summary>查看答案</summary><p>{{ quiz[1] }}</p></details>
+        </section>
+      </article>
+      <aside v-show="!focused" class="related">
+        <ReadingTools v-if="source" :slug="post.slug" :toc="toc" :still="still" />
+        <NoteGraph v-if="!live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
+      </aside>
+    </div>
+  </main>
+</template>
+<style scoped>
+.note-page {width:min(92%,1440px);margin:16px auto 76px}
+.actions,.byline,h2 {display:flex;align-items:center;gap:12px}
+.actions {padding-bottom:10px;border-bottom:1px solid var(--edge);margin-bottom:32px;font-size:14px}
+.shelf-back {margin-right:auto;color:var(--accent)}
+.actions .toggle {display:none}
+.workspace {display:grid;grid-template-columns:minmax(176px,18%) minmax(0,1fr) minmax(210px,19%);gap:4%;align-items:start}
+.focused .workspace {display:block}
+article {width:100%;max-width:770px;min-width:0;margin:auto}
+.byline {justify-content:space-between;color:var(--muted);font-size:14px}
+select {background:var(--paper);color:var(--accent);min-height:36px;cursor:pointer}
+h1 {font-size:clamp(26px,2.5vw,40px);line-height:1.4;margin:14px 0 28px;text-wrap:balance}
+h2 {font-size:17px}
+h2 svg {width:17px;color:var(--accent)}
+aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
+.tree {padding-top:6px}
+.tree>div {margin-bottom:28px}
+.tree a {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-left:2px solid var(--edge);padding-left:16px;margin:12px 0 0 7px;font-size:14px;color:var(--muted)}
+.tree a:is([aria-current='page'],:hover) {color:var(--accent);border-color:currentColor}
+.related {display:grid;gap:26px}
+#prose :deep(.md-content p) {color:var(--ink)}
+#prose :deep(.md-reader) {font-size:17px;overflow-wrap:anywhere}
+.question {border-left:3px solid var(--accent);padding:4px 0 4px 21px;margin-top:52px}
+.question p {margin:10px 0;color:var(--ink)}
+.question details {margin:0;border:none;padding:0}
+.question summary {font-size:14px}
+.window .note-page {max-width:1320px}
+.window .workspace {gap:3%}
+.window .tree h2 {font-family:KaiTi,serif;font-size:19px}
+.window .tree>div {padding-bottom:16px;border-bottom:1px solid var(--edge)}
+.window .byline {padding-bottom:12px;border-bottom:1px solid var(--edge)}
+.window h1 {margin:24px 0 32px}
+@media(min-width:851px){
+  .window .note-page:not(.focused) .workspace {grid-template-columns:minmax(0,1fr) minmax(220px,21%)}
+  .window .workspace .tree {grid-column:1/-1;display:flex;gap:32px;position:static;padding:0;overflow:visible}
+  .window .tree>div {min-width:0;flex:1;margin-bottom:20px}
+  .window .tree a {font-size:13px;line-height:1.7;margin-top:6px;-webkit-line-clamp:1}
+  .window .workspace {row-gap:12px}
+  .window .actions .toggle {display:none}
+
+  .window article {max-width:820px}
+}
+@media(max-width:1120px){
+  .workspace {grid-template-columns:minmax(0,1fr) 225px}
+  .tree {display:none;position:static;grid-column:1/-1}
+  .tree.expanded {display:block}
+  .actions .toggle {display:block}
+}
+@media(max-width:850px){
+  .workspace {display:flex;flex-direction:column;gap:24px}
+  .workspace>* {width:100%;max-width:740px;margin:auto}
+  .related {position:static;max-height:none;overflow:visible}
+  .related {display:contents}
+  .related :deep(.reading-tools) {order:-1;margin:0;width:100%}
+  .tree.expanded {order:-2}
+  .related :deep(.note-graph) {width:100%}
+  .note-page {width:90%;margin-top:0}
+  .note-page .workspace {gap:12px}
+  .workspace .related :deep(.graph) {max-width:340px;margin-inline:auto}
+  .actions {margin-bottom:18px}
+  .actions button {font-size:13px}
+  .byline {font-size:13px}
+  #prose :deep(.md-reader) {font-size:16px}
+}
+</style>
