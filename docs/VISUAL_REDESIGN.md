@@ -1,0 +1,19 @@
+# 首页设计评审 · 2026-12-19
+基于 13f3c56。VISUAL_REDESIGN_MASTER_PROMPT 覆盖 DESIGN 的紫色、玻璃、Bento 和强制全屏选择。保留中文、可访问性、Markdown 与真实业务边界。审批前不改 DESIGN、生产入口和 V5。
+
+## Chrome 观察
+本机 .local/visual 下 old0 访客、old1 登录、ref0–2 参考站、nav0–2 交互。后缀 1440/390 为宽度，s 滚动、d 系统深色重载。第三方画面只在本地研究。
+- 旧站桌面右上多个胶囊挤在一排，手机只剩山和屋顶，标题遮住下方细节。新稿把设置收起，重点检查车头、人物和主标题互不重叠。旧版滚动后分类、归档、状态与后台表单都靠淡紫内外框分组。新稿以缩进、行距和直线组织阅读。
+- 50% https://mizuki.mysqil.com/ 横幅波浪接左右栏，标题文字逐步出现，导航 Links 浮层就地展开，手机换竖图和单列。系统深色重载内容仍浅。取人物与文章同时入场，舍右栏和多排标签。
+- 30% https://innei.in/ 小头像、动态短语、大片空白，滚动后分栏细时间线，手机抽屉从底部展开，深色保留强调色。取疏密转折，把近作提前。
+- 20% https://fuwari.vercel.app/posts/expressive-code/ 实读代码示例。上方主题色滑杆和窄屏菜单按需显示。正文压住横幅下缘，元信息一行，深底代码与小节交替，手机撤侧栏。取正文行长、独立代码面，减少外框。
+
+## 构图与素材
+A 列车横幅让出下半屏，头像跨接侧栏和文章。B 用作者自述与书桌对开，按编号检索。C 让自行车位于右侧三分线，竖屏以车手为焦点，翻过封面进入当期手记。浅色纸面、暗色墨面；正文系统字体，标题宋体，短动效支持减少动态。
+内置 image_gen 由本轮 Coordinator 提示生成，项目自用，按生成服务输出条款使用，无第三方参考图。原图 apps/web/studio/ 依次为 train.png、desk.png、hill.png。标识为原创海鸟与浪。提示词如下。
+
+Ultra wide 16:9 full bleed high resolution Japanese anime background painting, hand-painted gouache textures and precise delicate ink lines, breathtaking nuanced color, editorial artbook quality, no typography or watermark. A breezy coastal railway crossing on a brilliant summer noon, turquoise sea with glitter and distant islands on left, pale green and cream single electric train entering from right, power lines and a striped crossing pole, small coral flowers. Compose ALL focal details in central horizontal band at y=50% for panoramic crop.
+
+Ultra wide 16:9 full bleed high resolution Japanese anime background painting, hand-painted gouache textures and precise delicate ink lines, breathtaking nuanced color, editorial artbook quality, no typography or watermark. A quiet intimate closeup of a lived-in wooden desk beside an open window overlooking the sea, notebook with sketches, headphones, amber iced coffee, potted leaves, sunlight and dappled shadows, sage mint curtains blowing, amber and cream palette.
+
+Ultra wide 16:9 full bleed high resolution Japanese anime background painting, hand-painted gouache textures and precise delicate ink lines, breathtaking nuanced color, editorial artbook quality, no typography or watermark. An unforgettable cinematic panoramic view down a steep Japanese street to a sparkling bay in late afternoon, a solitary young adult woman short black hair white shirt long navy skirt with a bicycle seen from behind at x=64% y=67%, orange railway mirror, delicate overhead cables, distant ferry, luminous towering ivory cumulus clouds on right, deep cerulean sky clear on upper left, deep indigo foreground shadows, tiny orange highlights.
