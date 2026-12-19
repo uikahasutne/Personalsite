@@ -59,3 +59,6 @@ design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.conf
 
 ## M1 V6 · 生活与收藏空间
 design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/d/life?scene=bay 或 scene=window，tab 可选 timeline、album、screen、games、music、trips。mode=api 时不填充演示内容。V7 继续隔离在 studio。
+
+## M1 V6 · 栏目切换
+本地 5196 端口下从 /d?scene=bay 或 /d?scene=window 点击文章、笔记、生活，再返回首页。关注导航重影和背景闪白。正式前端未替换。

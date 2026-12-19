@@ -60,3 +60,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V6 · 生活与收藏空间
 2026-12-20。6.2 Sol 协助相册、收藏及音乐。主负责人完成时间线、足迹、路由和整体验收。pnpm --dir apps/web exec eslint studio --fix --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建提示部分块超过 500 kB。node .local/life.cjs、life-dark.cjs、life-extra.cjs 验证双版五宽度、明暗、长标题、筛选、图库、日记、模拟重试及同一音频跨路由播放。moments、albums、games、settings、music 实测 200，列表为空。node .local/writeflow.cjs、m1writing.cjs、scene.cjs、v6.cjs 回归通过。按用户要求未用 Computer Use，非空真实媒体与真机手势未验。
+
+## M1 V6 · 栏目切换
+2026-12-20。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有大分块提示。node .local/scene.cjs、node .local/life-extra.cjs 通过，验证五宽度、明暗、跨页音乐及生活接口。node .local/fadeframe.cjs 检查过渡中间帧后改用渐变遮罩。node .local/transition.cjs 覆盖海湾、窗边、旧 D 三栏往返、连续导航和关闭动效。按用户要求未使用 Computer Use，真机及其他浏览器未验。

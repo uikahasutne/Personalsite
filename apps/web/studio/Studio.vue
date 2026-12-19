@@ -2,6 +2,7 @@
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
 import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
 import { useRoute } from 'vue-router';
+import { usePageTransition } from './usePageTransition';
 import { usePlayerStore } from '../src/stores/player';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
@@ -74,6 +75,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const systemStill = ref(reduced.matches);
 const paused = ref(localStorage.studioMotion === 'off');
 const still = computed(() => systemStill.value || paused.value);
+if (layout === 'd') usePageTransition(still);
 function syncMotion() {
   systemStill.value = reduced.matches;
 }
@@ -201,8 +203,11 @@ function jump(id: string) {
       "
     >
       <div class="bar">
-        <RouterLink v-if="scene" class="brand" :to="slug ? back : {path:'/d',query:{scene,mode}}"><img :src="author.avatar" alt="" />{{ editions.d }}</RouterLink>
-        <a v-else class="brand" :href="slug ? back : layout === 'd' ? '/d?mode=' + mode + variant : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
+        <RouterLink v-if="layout === 'd'" class="brand" :to="slug ? back : {path:'/d',query:scene ? {scene,mode} : {mode}}">
+          <img :src="author.avatar" alt="" />{{ scene ? editions.d : author.site }}
+          <small v-if="!scene && !slug" class="badge">{{ modes[mode] }}</small>
+        </RouterLink>
+        <a v-else class="brand" :href="slug ? back : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
         }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" :class="{ open }">
           <template v-if="layout === 'd'">
@@ -284,7 +289,7 @@ function jump(id: string) {
     </header>
     <main v-if="!home" class="compare wrap">
       <h1>首页原型评审</h1>
-      <p>两套新首页使用演示资料。下方保留 A–D 原型作对照。</p>
+      <p>同一个博客的两套排版预览。海湾以居中署名和文章列表为主，窗边采用左侧署名和封面画廊。两套共用演示内容，各栏目的排版可以自由组合。</p>
       <a href="/d?scene=bay"><img src="/hill.png" alt="" />海湾 · 中轴署名</a>
       <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
       <a href="/d/articles?scene=bay"><img src="/train.png" alt="" />文章 · 海湾列表</a>

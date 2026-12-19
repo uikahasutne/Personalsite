@@ -47,3 +47,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## M1 V6 · 生活与收藏空间
 海湾版以日期列、细线与圆点串起日常，右侧保留日历，小屏改为首条动态上方展开。窗边版以书桌、月份索引与留白相纸组织时间线。独立相册、追番影视、游戏、音乐、足迹共用分栏导航。截图见 evidence/visual/m1 下 life 系列。沿用旧预览图与 coast.wav。
+
+## M1 V6 · 栏目切换
+跨栏目时保留上一帧，等待新页面挂载和首张非懒加载图片解码，最多等待 500 毫秒。使用 480 毫秒的渐变遮罩由上向下揭开新页。同栏目筛选、关闭动效或不支持 View Transitions 时直接更新。

@@ -137,3 +137,21 @@
   .d.panorama .bar {gap:0}
   .d.panorama .tools button,.panorama .to-music {width:33px}
 }
+
+/* Keep the new page opaque below the outgoing frame, including in dark mode. */
+:root:has(.d)::view-transition-group(root),
+:root:has(.d)::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root:has(.d)::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  mask-image: linear-gradient(transparent 44%, black 56%);
+  mask-size: 100% 300%;
+  animation: page-dissolve 480ms cubic-bezier(.36,0,.24,1) both;
+}
+@keyframes page-dissolve {
+  from { mask-position: 0 100%; }
+  to { mask-position: 0 0; }
+}
