@@ -2,7 +2,6 @@
   --title: Georgia,'Songti SC',SimSun,serif;
   --radius: 10px;
   color:var(--ink);
-  background:var(--paper);
   min-height:100svh;
 }
 :root:not([data-theme=dark]) :is(.writing,.library,.life).window {
@@ -74,10 +73,7 @@
 .writing .state {min-height:65vh;padding:10vh 6%}
 @media(max-width:700px) {
   .writing.window .mast:not(.plain) {display:flex;flex-direction:column;align-items:stretch;gap:22px;margin-top:12px}
-  .writing.window .journal .mast>div {display:flex;justify-content:space-between;align-items:center}
-  .writing.window .journal .mast p {margin:0}
   .writing.window .essay .mast img {height:52vw}
-  .writing.bay .journal .mast img {object-position:72% center}
   .writing.bay .mast>div {padding:32px 0 24px}
   .writing .mast p {font-size:13px}
   .writing.story .bar {gap:8px;font-size:14px}

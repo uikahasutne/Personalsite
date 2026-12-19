@@ -1,15 +1,8 @@
 <script setup lang="ts">
-import SeaBreeze from './SeaBreeze.vue';
 import { ref } from 'vue';
 import { author, welcome } from './edition';
 const props = defineProps<{ scene: string; still: boolean }>();
 defineEmits<{ about: [] }>();
-const backdrop = ref<HTMLElement>();
-function drift(event: PointerEvent) {
-  if (!backdrop.value || props.still || event.pointerType !== 'mouse' || innerWidth < 900) return;
-  backdrop.value.style.translate = (0.5 - event.clientX / innerWidth) * 14 + 'px ' +
-    (0.5 - event.clientY / innerHeight) * 10 + 'px';
-}
 function ripple(event: PointerEvent) {
   if (!props.scene || props.still || (event.target as HTMLElement).closest('a,button')) return;
   const ring = document.createElement('i');
@@ -66,9 +59,7 @@ function save(next?: Link) {
 }
 </script>
 <template>
-  <main class="welcome" @pointermove="drift" @pointerdown="ripple">
-    <div v-if="scene" ref="backdrop" class="backdrop" />
-    <SeaBreeze />
+  <main class="welcome" @pointerdown="ripple">
     <section>
       <template v-if="scene">
         <button class="avatar" aria-label="关于我" @click="$emit('about')">

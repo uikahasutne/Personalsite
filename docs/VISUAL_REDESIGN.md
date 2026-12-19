@@ -50,3 +50,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## M1 V6 · 栏目切换
 跨栏目时保留上一帧，等待新页面挂载和首张非懒加载图片解码，最多等待 500 毫秒。使用 480 毫秒的渐变遮罩由上向下揭开新页。同栏目筛选、关闭动效或不支持 View Transitions 时直接更新。
+
+## M1 V6 · 共享壁纸
+进入栏目时保留原壁纸及光影，首页署名淡出，阅读区在其上出现。返回首页沿用同一背景节点。保持导航布局一致，桌面滚动条出现时背景和站标位置不变。

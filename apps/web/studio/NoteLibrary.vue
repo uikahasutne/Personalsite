@@ -66,12 +66,9 @@ watch(current, post => {
     :still="still" :state="state(current.slug)" :temporary="temporary" @open="open" @record="record"
   />
   <main v-else ref="library" class="notebooks">
-    <div class="study-image">
-      <img :src="scene==='bay'?'/hill.png':'/desk.png'" alt="" />
-      <div>
-        <h1>笔记本</h1>
-        <p v-if="notes.length">{{ books.length }} 本&emsp;{{ notes.length }} 篇笔记</p>
-      </div>
+    <div class="section-heading">
+      <h1>笔记本</h1>
+      <p v-if="notes.length">{{ books.length }} 本&emsp;{{ notes.length }} 篇笔记</p>
     </div>
     <section class="volumes">
       <div v-if="phase==='loading'" role="status">正在打开书架…</div>
@@ -114,11 +111,6 @@ watch(current, post => {
 </template>
 <style scoped>
 .notebooks {min-height:80svh}
-.study-image {position:relative;isolation:isolate;color:#fff}
-.study-image img,.study-image::after {position:absolute;inset:0;width:100%;height:100%;z-index:-2}
-.study-image::after {content:'';background:linear-gradient(15deg,#081e2dd9,transparent 73%);z-index:-1}
-.study-image p {color:inherit;font-size:15px;margin-top:12px}
-.study-image>div {width:min(88%,1080px);margin:auto;padding:clamp(70px,6vw,96px) 0 30px}
 h1 {font-size:clamp(34px,4vw,56px)}
 .volumes {width:min(88%,1080px);margin:32px auto 86px}
 .find,.find label,.index {display:flex;align-items:center;gap:12px}
@@ -129,7 +121,7 @@ h1 {font-size:clamp(34px,4vw,56px)}
 .find select {background:var(--paper)}
 .books {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(30px,6vw,92px)}
 @media(min-width:961px){
-  .bay .volumes, .bay .study-image>div {max-width:974px}
+  .bay .volumes, .bay .section-heading {max-width:974px}
   .bay .binding {aspect-ratio:.9}
   .bay .volumes {margin-top:20px}
   .bay .find {margin-bottom:28px}
@@ -145,10 +137,6 @@ h1 {font-size:clamp(34px,4vw,56px)}
 time {font:14px Georgia}
 .titles {margin-top:10px}
 .titles a {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;padding:5px 0}
-.window .notebooks {width:min(90%,1240px);margin:22px auto 80px;display:grid;grid-template-columns:40% minmax(0,1fr);gap:7%;align-items:start}
-.window .study-image {height:clamp(520px,74svh,820px);display:flex;align-items:end;border-radius:12px;overflow:hidden}
-.window .study-image>div {margin:0 auto;padding:44px 0}
-.window .volumes {width:100%;margin:0}
 .window .books {display:block}
 .window .volume {position:relative;min-height:146px;padding:0 0 25px 140px;border-bottom:1px solid var(--edge);margin-bottom:26px}
 .window .binding {position:absolute;left:0;top:0;width:100px;aspect-ratio:.82}
@@ -156,8 +144,6 @@ time {font:14px Georgia}
 .window .index {display:grid;grid-template-columns:auto 1fr;gap:4px 20px}
 .window .index h2 {grid-column:1/-1;color:var(--ink);font-size:23px}
 @media(max-width:960px) {
-  .window .notebooks {display:block;margin-top:6px}
-  .window .study-image {height:240px;margin-bottom:18px}
   .books {gap:24px}
   .index {flex-wrap:wrap;gap:4px}
   .binding h2 {font-size:19px}
@@ -167,9 +153,6 @@ time {font:14px Georgia}
   .books {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 19px}
   .find {font-size:14px;margin-bottom:24px}
   .find label {gap:6px}
-  .study-image>div {padding:74px 0 20px}
-  .window .study-image {height:190px}
-  .window .study-image>div {padding:22px 0}
   .binding {margin-bottom:17px}
   .binding h2 {font-size:clamp(15px,4.4vw,21px);letter-spacing:.03em}
   .window .volume {padding-left:100px;min-height:116px;margin-bottom:18px}

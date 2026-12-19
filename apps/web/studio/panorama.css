@@ -3,33 +3,29 @@
   --ink: #fffaf0;
   --muted: #f4fbfd;
   --accent: #ffd294;
+  overflow: clip;
+}
+.d.panorama .backdrop {
   --night: #07172b12;
   --photo: url('/hill.png') 60% center;
   --light: radial-gradient(ellipse at 50% 46%, #031f37b5, #09273d50 43%, transparent 76%);
-  background: var(--paper);
-  overflow: clip;
 }
+[data-theme=dark] .d.panorama .backdrop { --night: #00152a8f }
 [data-theme=dark] .d.panorama.landing {
-  --night: #00152a8f;
   --accent: #9beae3;
 }
-.d.panorama.window.landing {
+.d.panorama.window .backdrop {
   --photo: url('/desk.png') 53% center;
   --light: linear-gradient(75deg,#102322dc, #182515ad 38%,transparent 75%);
-  --paper: #192d29;
-}
-.panorama .backdrop, .panorama .backdrop::after {
-  position:absolute;
-  inset:-9px;
-  pointer-events:none;
 }
 .panorama .backdrop {
-  z-index:-2;
   background: var(--photo) / cover no-repeat;
   transition: translate 1.3s ease-out;
 }
 .panorama .backdrop::after {
   content:'';
+  position:absolute;
+  inset:0;
   background:linear-gradient(var(--night),var(--night)),linear-gradient(#041b30dc,transparent 25%),var(--light);
   transition:opacity .45s;
 }
@@ -88,8 +84,8 @@
 .panorama.wallpaper :is(header,.welcome section,.breeze,.backdrop::after) {visibility:hidden;opacity:0}
 .panorama .ripple {position:absolute;width:80px;height:80px;translate:-50% -50%;border:1px solid #fff;border-radius:50%;pointer-events:none}
 @media(min-width:980px){
-  .bay.landing nav {margin:0;position:absolute;left:50%;translate:-50%}
-  .bay.landing .article-nav .bridge {left:50%;right:auto;translate:-50%;width:530px}
+  .bay nav {margin:0;position:absolute;left:50%;translate:-50%}
+  .bay .article-nav .bridge {left:50%;right:auto;translate:-50%;width:530px}
 }
 @media(max-width:700px){
   .d.panorama .bar {width:94%;height:66px}
@@ -100,7 +96,7 @@
   .panorama .welcome h1 {font-size:12vw}
   .panorama .welcome p {font-size:4.3vw;letter-spacing:.04em}
   .d.window .welcome {padding:48px 7vw 14vh}
-  .d.panorama.window.landing {--light:linear-gradient(0deg,#051b1ae6, #14231b85 41%, transparent 75%)}
+  .d.panorama.window .backdrop {--light:linear-gradient(0deg,#051b1ae6, #14231b85 41%, transparent 75%)}
   .window .welcome section {gap:10px;display:block}
   .window .welcome h1 {font-size:14vw;margin-top:12px}
 }
@@ -109,9 +105,9 @@
   .panorama .welcome .portrait {width:50px}
   .panorama .welcome :is(h1,p,.links) {margin-top:4px}
 }
-.panorama.landing .brand img {display:none}
+.panorama .brand img {display:none}
 .panorama .article-nav .catalog {border-radius:12px}
-.panorama.landing .article-nav .catalog {
+.panorama .article-nav .catalog {
   background:color-mix(in srgb,var(--paper) 88%,transparent);
   backdrop-filter:blur(16px);
 }
@@ -138,20 +134,68 @@
   .d.panorama .tools button,.panorama .to-music {width:33px}
 }
 
-/* Keep the new page opaque below the outgoing frame, including in dark mode. */
-:root:has(.d)::view-transition-group(root),
-:root:has(.d)::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+/* Wallpaper and navigation stay mounted while the reading surface changes. */
+.d {
+  isolation:isolate;
+  min-height:100svh;
+  overflow-x:clip;
 }
-:root:has(.d)::view-transition-old(root) {
-  z-index: 1;
-  mix-blend-mode: normal;
-  mask-image: linear-gradient(transparent 44%, black 56%);
-  mask-size: 100% 300%;
-  animation: page-dissolve 480ms cubic-bezier(.36,0,.24,1) both;
+/* A classic scrollbar changes the layout width, but not the viewport artwork. */
+.d > header, .d > .backdrop, .d > .breeze {width:100vw}
+.d > .backdrop, .d > .breeze {
+  position:fixed;
+  pointer-events:none;
 }
-@keyframes page-dissolve {
-  from { mask-position: 0 100%; }
-  to { mask-position: 0 0; }
+.d > .backdrop {
+  inset:0;
+  z-index:-2;
+  background-color:#102b38;
+}
+.d.panorama > .backdrop {inset:-9px;width:calc(100vw + 18px)}
+.d > header {
+  --ink:#fffaf0;
+  --muted:#f4fbfd;
+  --accent:#ffd294;
+  --paper:#102b38;
+  --edge:#ffffff40;
+  color:var(--ink);
+  background:transparent;
+  text-shadow:0 1px 5px #041929a8;
+}
+.d.window > header {--paper:#192d29}
+[data-theme=dark] .d > header {--accent:#9beae3}
+.reading-surface {display:contents}
+.d:not(.landing) > .reading-surface {
+  display:flow-root;
+  width:min(91%,1300px);
+  margin:clamp(24px,7svh,88px) auto 0;
+  min-height:80svh;
+  background:color-mix(in srgb,var(--paper) 96%,transparent);
+  border-radius:16px 16px 0 0;
+  overflow:clip;
+}
+.d:not(.landing,.still) > .reading-surface {
+  animation:open-page .38s cubic-bezier(.22,.68,.28,1);
+}
+@keyframes open-page {
+  from {opacity:0;translate:0 12px}
+}
+.d .section-heading {
+  display:flex;
+  align-items:baseline;
+  gap:20px;
+  width:min(90%,1180px);
+  margin:0 auto;
+  padding-top:clamp(24px,3vw,42px);
+}
+.d .section-heading h1 {font:normal clamp(34px,3.6vw,52px)/1.25 var(--title)}
+.d .section-heading p {font-size:14px}
+.d .notebooks .section-heading {width:min(88%,1080px)}
+@media(max-width:700px) {
+  .d:not(.landing) > .reading-surface {width:97%;margin-top:22px}
+  .d .notebooks .section-heading {width:90%}
+}
+@media print {
+  .d > .backdrop,.d > .breeze {display:none}
+  .d:not(.landing) > .reading-surface {width:100%;margin:0;animation:none}
 }

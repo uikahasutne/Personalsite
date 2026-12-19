@@ -56,12 +56,9 @@ watch(() => props.phase, async (phase) => {
 </script>
 <template>
   <main class="journal">
-    <div class="mast">
-      <img :src="scene === 'bay' ? '/train.png' : '/hill.png'" alt="" />
-      <div>
-        <h1>文章</h1>
-        <p v-if="phase==='ready'">{{ mode==='api'?'已载入':'共' }} {{ entries.length }} 篇</p>
-      </div>
+    <div class="section-heading">
+      <h1>文章</h1>
+      <p v-if="phase==='ready'">{{ mode==='api'?'已载入':'共' }} {{ entries.length }} 篇</p>
     </div>
     <div class="shelf">
       <section class="collection">

@@ -63,3 +63,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V6 · 栏目切换
 2026-12-20。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有大分块提示。node .local/scene.cjs、node .local/life-extra.cjs 通过，验证五宽度、明暗、跨页音乐及生活接口。node .local/fadeframe.cjs 检查过渡中间帧后改用渐变遮罩。node .local/transition.cjs 覆盖海湾、窗边、旧 D 三栏往返、连续导航和关闭动效。按用户要求未使用 Computer Use，真机及其他浏览器未验。
+
+## M1 V6 · 共享壁纸
+2026-12-20。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，构建有大分块提示。node .local/scene.cjs、writeflow.cjs、notecheck.cjs、life-extra.cjs 回归通过。node .local/scrollbars.cjs 复现传统滚动条导致 15px 宽度变化，修正后通过。node .local/geometry.cjs 在 360、390、1024、1152、1440 宽度采样 3392 帧，壁纸节点、几何位置、图源和站标文档位置稳定。按用户要求未使用 Computer Use，未测真机或其他浏览器。

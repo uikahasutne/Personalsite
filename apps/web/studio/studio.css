@@ -807,15 +807,17 @@ body:has(dialog[open]) {
   --accent: #ffe0a2;
   --paper: #16364a;
   --edge: #ffffff40;
-  --shade: #0526391a;
   color: var(--ink);
+}
+.d:not(.panorama) .backdrop {
+  --shade: #0526391a;
   background:
     linear-gradient(var(--shade), var(--shade)),
     linear-gradient(#07273f99, transparent 24%, transparent 70%, #031927ad),
     radial-gradient(ellipse at center, #07263ec2, #092b4859 48%, transparent 78%),
     url('/hill.png') 60% center / cover no-repeat var(--paper);
 }
-[data-theme='dark'] .d.landing {
+[data-theme='dark'] .d:not(.panorama) .backdrop {
   --shade: #05193191;
   --accent: #a0f5ee;
 }

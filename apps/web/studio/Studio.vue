@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
 import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
-import { useRoute } from 'vue-router';
-import { usePageTransition } from './usePageTransition';
+import { useRoute, useRouter } from 'vue-router';
+import SeaBreeze from './SeaBreeze.vue';
 import { usePlayerStore } from '../src/stores/player';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
 import './panorama.css';
 import './writing.css';
-const ArticleShelf = defineAsyncComponent(() => import('./ArticleShelf.vue'));
-const NoteLibrary = defineAsyncComponent(() => import('./NoteLibrary.vue'));
-const LifeHub = defineAsyncComponent(() => import('./LifeHub.vue'));
+import ArticleShelf from './ArticleShelf.vue';
+import NoteLibrary from './NoteLibrary.vue';
+import LifeHub from './LifeHub.vue';
+import CoastHome from './CoastHome.vue';
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
-const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
 const route = useRoute();
+const router = useRouter();
 const page = computed(() => pages.indexOf(route.path.replace(/\/$/, '')));
 const landing = computed(() => page.value === 0 && !slug.value);
 const Reader = defineAsyncComponent(async () => {
@@ -75,7 +76,27 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const systemStill = ref(reduced.matches);
 const paused = ref(localStorage.studioMotion === 'off');
 const still = computed(() => systemStill.value || paused.value);
-if (layout === 'd') usePageTransition(still);
+const backdrop = ref<HTMLElement>();
+const surface = ref<HTMLElement>();
+if (layout === 'd') {
+  let exit: Animation | undefined;
+  const remove = router.beforeResolve(async (to, from) => {
+    exit?.cancel();
+    const crossesHome = landing.value !== (to.path.replace(/\/$/, '') === pages[0] && !to.query.post);
+    if (still.value || document.hidden || from.path === to.path || !crossesHome) return;
+    const content = landing.value ? welcomePage.value?.$el : surface.value;
+    if (!(content instanceof HTMLElement)) return;
+    exit = content.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 145, easing: 'ease-in' });
+    await exit.finished.catch(() => {});
+  });
+  onUnmounted(remove);
+}
+function drift(event: PointerEvent) {
+  if (!backdrop.value || !scene || !landing.value || still.value || event.pointerType !== 'mouse' || innerWidth < 900) return;
+  if (!(event.target instanceof Element) || !event.target.closest('.welcome')) return;
+  backdrop.value.style.translate = (0.5 - event.clientX / innerWidth) * 14 + 'px ' +
+    (0.5 - event.clientY / innerHeight) * 10 + 'px';
+}
 function syncMotion() {
   systemStill.value = reduced.matches;
 }
@@ -195,8 +216,13 @@ function jump(id: string) {
 <template>
   <div
     :class="[layout, scene, { story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
   >
+    <template v-if="layout === 'd'">
+      <div ref="backdrop" class="backdrop" aria-hidden="true" />
+      <SeaBreeze />
+    </template>
     <header
       @focusout="
         !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) && (open = false)
@@ -249,7 +275,7 @@ function jump(id: string) {
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v11M9 10l11-3" /><ellipse cx="6" cy="18" rx="3" ry="2.5" /><ellipse cx="17" cy="15" rx="3" ry="2.5" /></svg>
           </RouterLink>
-          <button v-if="scene && landing" ref="viewButton" title="欣赏壁纸" aria-label="欣赏壁纸" @click="wallpaper = true; open = false">
+          <button v-if="scene && !slug" ref="viewButton" :style="{ visibility: landing ? undefined : 'hidden' }" title="欣赏壁纸" aria-label="欣赏壁纸" @click="wallpaper = true; open = false">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
           </button>
           <button :aria-label="dark ? '切换浅色' : '切换深色'" @click="toggle">
@@ -287,143 +313,152 @@ function jump(id: string) {
         </div>
       </div>
     </header>
-    <main v-if="!home" class="compare wrap">
-      <h1>首页原型评审</h1>
-      <p>同一个博客的两套排版预览。海湾以居中署名和文章列表为主，窗边采用左侧署名和封面画廊。两套共用演示内容，各栏目的排版可以自由组合。</p>
-      <a href="/d?scene=bay"><img src="/hill.png" alt="" />海湾 · 中轴署名</a>
-      <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
-      <a href="/d/articles?scene=bay"><img src="/train.png" alt="" />文章 · 海湾列表</a>
-      <a href="/d/articles?scene=window"><img src="/desk.png" alt="" />文章 · 窗边画廊</a>
-      <a href="/d/notes?scene=bay"><img src="/hill.png" alt="" />笔记 · 海湾书架</a>
-      <a href="/d/notes?scene=window"><img src="/desk.png" alt="" />笔记 · 窗边索引</a>
-      <a href="/d/life?scene=bay"><img src="/hill.png" alt="" />生活 · 日历时间线</a>
-      <a href="/d/life?scene=window"><img src="/desk.png" alt="" />生活 · 月份手账</a>
-      <p>早期方案</p>
-      <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
-        key.toUpperCase()
-      }}&emsp;{{ label }} ↗</a>
-    </main>
-    <template v-else-if="life" />
-    <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :scene="scene" :mode="mode" :still="still" @retry="load(true)" />
-    <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
-    <EssayPage v-else-if="writing && current" :key="slug" :post="current" :mode="mode" :still="still" :back="back" />
-    <main v-else-if="writing" class="state" role="status">
-      {{ phase==='loading'?'正在加载文章…':phase==='error'?'文章加载失败':'未找到文章' }}
-      <button v-if="phase==='error'" @click="load(true)">重试</button>
-    </main>
-    <main v-else-if="slug && current" class="reader wrap" :class="{ reading: page === 1 }">
-      <aside v-if="page !== 1"><img :src="author.avatar" alt="" />{{ author.name }}</aside>
-      <article>
-        <small>{{ current.date }}&emsp;/&emsp;{{ current.category }}</small>
-        <h1>{{ current.title }}</h1>
-        <img
-          v-if="page === 1 ? coverFor(current, mode) : current.cover"
-          class="cover"
-          :src="page === 1 ? coverFor(current, mode) : current.cover"
-          alt=""
-        />
-        <Reader :source="current.markdown" @toc="toc = $event" />
-        <a :href="back">← 继续翻阅</a>
-      </article>
-      <aside v-if="toc.length">
-        目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
-      </aside>
-    </main>
-    <WelcomePage v-else-if="landing" ref="welcomePage" :scene="scene" :still="still" @about="showProfile" />
-    <CoastHome
-      v-else-if="layout === 'd' && !slug"
-      :still="still"
-      :tab="Math.max(0, page - 1)"
-      :rows="rows"
-      :mode="mode"
-      :phase="phase"
-      @retry="load(true)"
-    />
-    <main v-else>
-      <template v-if="!slug">
-        <img v-if="layout === 'a'" class="banner" src="/train.png" alt="海边道口驶来的绿皮电车" />
-        <section v-if="layout === 'c'" class="scene">
-          <img src="/hill.png" alt="推着自行车从坡顶望向海湾" />
-          <button @click="jump('writing')">
-            <span>海 岸 来 信</span><em>{{ author.name }}&emsp;/&emsp;十二月刊</em><b>↓</b>
-          </button>
-        </section>
-      </template>
-      <div class="wrap grid">
-        <aside v-if="!slug" id="about">
-          <div class="profile">
-            <img :src="author.avatar" alt="" />
-            <div>
-              <h1>
-                {{ layout === 'b' ? '你好，我是 ' : '' }}<strong>{{ author.name }}</strong>
-              </h1>
-              <p v-if="demo">{{ author.intro }}</p>
-              <p v-if="demo && layout === 'b' && current">
-                最近在写<a :href="back + '&post=' + current.slug" @click="save(current)">《{{ current.title }}》</a>
-              </p>
-              <a :href="author.github">GitHub ↗</a>
-            </div>
-          </div>
-          <figure v-if="layout === 'b'">
-            <img src="/desk.png" alt="靠海的书桌" />
-            <figcaption>01&emsp;/&emsp;午后的工作台</figcaption>
-          </figure>
-          <details v-if="layout === 'a' && demo && ready" :open="!matchMediaSmall">
-            <summary>站内小记</summary>
-            <p>{{ author.notice }}</p>
-            <small>正在听</small>
-            <p>{{ shelf[2]?.[1] }}</p>
-          </details>
+    <div ref="surface" class="reading-surface">
+      <main v-if="!home" class="compare wrap">
+        <h1>首页原型评审</h1>
+        <p>同一个博客的两套排版预览。海湾以居中署名和文章列表为主，窗边采用左侧署名和封面画廊。两套共用演示内容，各栏目的排版可以自由组合。</p>
+        <a href="/d?scene=bay"><img src="/hill.png" alt="" />海湾 · 中轴署名</a>
+        <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
+        <a href="/d/articles?scene=bay"><img src="/train.png" alt="" />文章 · 海湾列表</a>
+        <a href="/d/articles?scene=window"><img src="/desk.png" alt="" />文章 · 窗边画廊</a>
+        <a href="/d/notes?scene=bay"><img src="/hill.png" alt="" />笔记 · 海湾书架</a>
+        <a href="/d/notes?scene=window"><img src="/desk.png" alt="" />笔记 · 窗边索引</a>
+        <a href="/d/life?scene=bay"><img src="/hill.png" alt="" />生活 · 日历时间线</a>
+        <a href="/d/life?scene=window"><img src="/desk.png" alt="" />生活 · 月份手账</a>
+        <p>早期方案</p>
+        <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
+          key.toUpperCase()
+        }}&emsp;{{ label }} ↗</a>
+      </main>
+      <template v-else-if="life" />
+      <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :scene="scene" :mode="mode" :still="still" @retry="load(true)" />
+      <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
+      <EssayPage v-else-if="writing && current" :key="slug" :post="current" :mode="mode" :still="still" :back="back" />
+      <main v-else-if="writing" class="state" role="status">
+        {{ phase==='loading'?'正在加载文章…':phase==='error'?'文章加载失败':'未找到文章' }}
+        <button v-if="phase==='error'" @click="load(true)">重试</button>
+      </main>
+      <main v-else-if="slug && current" class="reader wrap" :class="{ reading: page === 1 }">
+        <aside v-if="page !== 1"><img :src="author.avatar" alt="" />{{ author.name }}</aside>
+        <article>
+          <small>{{ current.date }}&emsp;/&emsp;{{ current.category }}</small>
+          <h1>{{ current.title }}</h1>
+          <img
+            v-if="page === 1 ? coverFor(current, mode) : current.cover"
+            class="cover"
+            :src="page === 1 ? coverFor(current, mode) : current.cover"
+            alt=""
+          />
+          <Reader :source="current.markdown" @toc="toc = $event" />
+          <a :href="back">← 继续翻阅</a>
+        </article>
+        <aside v-if="toc.length">
+          目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
         </aside>
-        <section id="writing">
-          <div class="heading">
-            <h2>{{ layout === 'b' ? '手记索引' : '最新文章' }}</h2>
-            <select v-if="ready" v-model="filter" aria-label="分类">
-              <option value="">全部分类</option>
-              <option v-for="cat in new Set(rows.map((p) => p.category).filter(Boolean))" :key="cat">
-                {{ cat }}
-              </option>
-            </select>
-          </div>
-          <div v-if="!ready" role="status">
-            <p>
-              {{ phase === 'error' ? '文章加载失败' : phase === 'empty' ? '暂无文章' : '正在加载…' }}
-            </p>
-            <button v-if="phase === 'error'" @click="load(true)">重试 ↗</button>
-          </div>
-          <a
-            v-for="(p, i) in list"
-            :id="p.slug"
-            :key="p.slug"
-            class="row"
-            :href="back + '&post=' + p.slug"
-            @click="save(p)"
-          >
-            <em v-if="layout === 'b'">{{ String(i + 1).padStart(2, '0') }}</em>
-            <div>
-              <small>{{ p.date.replaceAll('-', ' / ') }}&emsp;{{ p.category }}</small>
-              <h3>{{ p.title }}</h3>
-              <p v-if="layout === 'a' || (layout === 'c' && !i)">{{ p.excerpt }}</p>
+      </main>
+      <WelcomePage v-else-if="landing" ref="welcomePage" :scene="scene" :still="still" @about="showProfile" />
+      <CoastHome
+        v-else-if="layout === 'd' && !slug"
+        :still="still"
+        :tab="Math.max(0, page - 1)"
+        :rows="rows"
+        :mode="mode"
+        :phase="phase"
+        @retry="load(true)"
+      />
+      <main v-else>
+        <template v-if="!slug">
+          <img v-if="layout === 'a'" class="banner" src="/train.png" alt="海边道口驶来的绿皮电车" />
+          <section v-if="layout === 'c'" class="scene">
+            <img src="/hill.png" alt="推着自行车从坡顶望向海湾" />
+            <button @click="jump('writing')">
+              <span>海 岸 来 信</span><em>{{ author.name }}&emsp;/&emsp;十二月刊</em><b>↓</b>
+            </button>
+          </section>
+        </template>
+        <div class="wrap grid">
+          <aside v-if="!slug" id="about">
+            <div class="profile">
+              <img :src="author.avatar" alt="" />
+              <div>
+                <h1>
+                  {{ layout === 'b' ? '你好，我是 ' : '' }}<strong>{{ author.name }}</strong>
+                </h1>
+                <p v-if="demo">{{ author.intro }}</p>
+                <p v-if="demo && layout === 'b' && current">
+                  最近在写<a :href="back + '&post=' + current.slug" @click="save(current)">《{{ current.title }}》</a>
+                </p>
+                <a :href="author.github">GitHub ↗</a>
+              </div>
             </div>
-            <img
-              v-if="p.cover && layout !== 'b' && (layout === 'a' || !i)"
-              loading="lazy"
-              :src="p.cover"
-              alt=""
-            />
-            <span v-else>↗</span></a>
-        </section>
-        <section v-if="!slug && demo && ready" id="life">
-          <h2>生活剪影</h2>
-          <a href="/train.png"><img src="/train.png" alt="相册 · 海边道口" /></a>
-          <div v-for="[name, text] in shelf" :key="name">
-            <small>{{ name }}</small>
-            <p>{{ text }}</p>
-          </div>
-        </section>
-      </div>
-    </main>
-    <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
+            <figure v-if="layout === 'b'">
+              <img src="/desk.png" alt="靠海的书桌" />
+              <figcaption>01&emsp;/&emsp;午后的工作台</figcaption>
+            </figure>
+            <details v-if="layout === 'a' && demo && ready" :open="!matchMediaSmall">
+              <summary>站内小记</summary>
+              <p>{{ author.notice }}</p>
+              <small>正在听</small>
+              <p>{{ shelf[2]?.[1] }}</p>
+            </details>
+          </aside>
+          <section id="writing">
+            <div class="heading">
+              <h2>{{ layout === 'b' ? '手记索引' : '最新文章' }}</h2>
+              <select v-if="ready" v-model="filter" aria-label="分类">
+                <option value="">全部分类</option>
+                <option v-for="cat in new Set(rows.map((p) => p.category).filter(Boolean))" :key="cat">
+                  {{ cat }}
+                </option>
+              </select>
+            </div>
+            <div v-if="!ready" role="status">
+              <p>
+                {{ phase === 'error' ? '文章加载失败' : phase === 'empty' ? '暂无文章' : '正在加载…' }}
+              </p>
+              <button v-if="phase === 'error'" @click="load(true)">重试 ↗</button>
+            </div>
+            <a
+              v-for="(p, i) in list"
+              :id="p.slug"
+              :key="p.slug"
+              class="row"
+              :href="back + '&post=' + p.slug"
+              @click="save(p)"
+            >
+              <em v-if="layout === 'b'">{{ String(i + 1).padStart(2, '0') }}</em>
+              <div>
+                <small>{{ p.date.replaceAll('-', ' / ') }}&emsp;{{ p.category }}</small>
+                <h3>{{ p.title }}</h3>
+                <p v-if="layout === 'a' || (layout === 'c' && !i)">{{ p.excerpt }}</p>
+              </div>
+              <img
+                v-if="p.cover && layout !== 'b' && (layout === 'a' || !i)"
+                loading="lazy"
+                :src="p.cover"
+                alt=""
+              />
+              <span v-else>↗</span></a>
+          </section>
+          <section v-if="!slug && demo && ready" id="life">
+            <h2>生活剪影</h2>
+            <a href="/train.png"><img src="/train.png" alt="相册 · 海边道口" /></a>
+            <div v-for="[name, text] in shelf" :key="name">
+              <small>{{ name }}</small>
+              <p>{{ text }}</p>
+            </div>
+          </section>
+        </div>
+      </main>
+      <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
+      <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
+        <a href="/">对比首页原型</a>
+        <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
+        <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
+          <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
+        </select></label>
+      </footer>
+    </div>
     <button
       v-if="musicVisited && player.currentTrack && !(life && route.query.tab==='music') && !wallpaper"
       class="mini-play" @click="player.togglePlay"
@@ -438,12 +473,5 @@ function jump(id: string) {
       <button autofocus @click="profile?.close()">关闭</button>
     </dialog>
     <button v-if="scene && landing && wallpaper" ref="restore" class="restore" aria-label="返回首页" @click="wallpaper = false" />
-    <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-      <a href="/">对比首页原型</a>
-      <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
-      <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
-        <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
-      </select></label>
-    </footer>
   </div>
 </template>
