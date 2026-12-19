@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { ref, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
 import { editions, modes, labels, author, shelf, read, type Post } from './edition';
+import CoastHome from './CoastHome.vue';
+const coast = ref<InstanceType<typeof CoastHome>>();
+function navigate(i: number) {
+  open.value = false;
+  if (layout === 'd') coast.value?.navigate(i);
+  else jump(['app', 'writing', 'life', 'about'][i]!);
+}
 const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
   return (await import('@blog/markdown')).MarkdownReader;
 });
 const params = new URLSearchParams(location.search);
 const layout = location.pathname.slice(1).toLowerCase();
-const home = ['a', 'b', 'c'].includes(layout);
+const home = ['a', 'b', 'c', 'd'].includes(layout);
 const source = params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
 const slug = params.get('post') || '';
@@ -71,11 +78,9 @@ function change(event: Event) {
 }
 function jump(id: string) {
   open.value = false;
-  document
-    .getElementById(id)
-    ?.scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
-    });
+  document.getElementById(id)?.scrollIntoView({
+    behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+  });
 }
 </script>
 <template>
@@ -90,10 +95,10 @@ function jump(id: string) {
         }}<small v-if="home && !slug" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" :class="{ open }">
           <button
-            v-for="(name, i) in labels.zh"
-            v-show="i !== 2 || (demo && ready)"
+            v-for="(name, i) in layout === 'd' ? labels.coast : labels.zh"
+            v-show="layout === 'd' || i !== 2 || (demo && ready)"
             :key="name"
-            @click="jump(['app', 'writing', 'life', 'about'][i]!)"
+            @click="navigate(i)"
           >
             {{ name }}
           </button>
@@ -125,8 +130,8 @@ function jump(id: string) {
     </header>
     <main v-if="!home" class="compare wrap">
       <h1>首页原型评审</h1>
-      <p>同一组演示手记，三种翻阅方式。页脚可切换数据。</p>
-      <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill' }[key] + '.png'" alt="" />{{
+      <p>同一组演示手记，四种翻阅方式。页脚可切换数据。</p>
+      <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
         key.toUpperCase()
       }}&emsp;{{ label }} ↗</a>
     </main>
@@ -143,6 +148,14 @@ function jump(id: string) {
         目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
       </aside>
     </main>
+    <CoastHome
+      v-else-if="layout === 'd' && !slug"
+      ref="coast"
+      :rows="rows"
+      :mode="mode"
+      :phase="phase"
+      @retry="load(true)"
+    />
     <main v-else>
       <template v-if="!slug">
         <img v-if="layout === 'a'" class="banner" src="/train.png" alt="海边道口驶来的绿皮电车" />

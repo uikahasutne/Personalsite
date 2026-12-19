@@ -700,3 +700,28 @@ figure img {
     width: 25px;
   }
 }
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (min-width: 701px) {
+  .d nav button:last-child {
+    display: none;
+  }
+}
+@media (min-width: 701px) and (max-width: 830px) {
+  .d nav {
+    gap: 12px;
+  }
+  .d .bar {
+    width: 95%;
+  }
+  .d .brand {
+    font-size: 18px;
+  }
+}
+@media (min-width: 951px) {
+  .compare {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

@@ -15,7 +15,7 @@ export const shelf = [
   ['音乐', '傍晚的站台 · 一段电车进站前的环境录音'],
   ['游戏', '星露谷物语 · 第二年的春天，终于种满了一整片草莓。'],
 ];
-export const editions = { a: '日系个人空间', b: '作者杂志', c: '海岸来信' };
+export const editions = { a: '日系个人空间', b: '作者杂志', c: '海岸来信', d: '沿海手记' };
 export const modes = {
   demo: '演示',
   api: '真实文章',
@@ -25,6 +25,7 @@ export const modes = {
   error: '错误',
 };
 export const labels = {
+  coast: ['首页', '文章', '笔记', '生活', '关于我', '日历与音乐'],
   zh: ['首页', '文章', '生活', '关于我'],
   en: ['Home', 'Writing', 'Life', 'About'],
   ja: ['ホーム', '記事', '暮らし', '自己紹介'],
