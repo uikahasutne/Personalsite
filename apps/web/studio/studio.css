@@ -796,3 +796,80 @@ body:has(dialog[open]) {
     overflow: auto;
   }
 }
+.d.landing {
+  isolation: isolate;
+  position: relative;
+  min-height: 100svh;
+}
+.d.landing header {
+  background: transparent;
+}
+.d.landing footer a {
+  background: var(--paper);
+  padding: 0 14px;
+}
+.d .tools .motion-switch svg {
+  width: 20px;
+}
+.d.still *,
+.d.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.d:has(dialog[open]) .breeze i {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .d:not(.still) .welcome section {
+    animation: arrive 0.58s ease-out;
+  }
+  .d:not(.still) .catalog,
+  .d:not(.still) dialog[open] {
+    animation: arrive 0.22s ease-out;
+  }
+  .d:not(.still) .feed a img,
+  .d:not(.still) .links img,
+  .d:not(.still) .links svg {
+    transition:
+      scale 0.38s ease,
+      translate 0.3s ease;
+  }
+  .d:not(.still) .feed a:is(:hover, :focus-visible) img {
+    scale: 1.018;
+  }
+  .d:not(.still) .links button:hover img {
+    scale: 1.14;
+  }
+  .d:not(.still) .links button:hover svg {
+    translate: 2px -2px;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0.45;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (max-width: 420px) {
+  .d .tools button {
+    width: 36px;
+  }
+  .d .bar {
+    width: 95%;
+  }
+  .d .brand {
+    gap: 5px;
+  }
+}
+@media (max-width: 355px) {
+  .d .brand {
+    font-size: 14px;
+  }
+  .d .brand img {
+    display: none;
+  }
+}

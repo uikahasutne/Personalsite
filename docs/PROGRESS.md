@@ -45,3 +45,6 @@ T08A 已核对 320 × 180 保存与重开记录、清理响应和三张截图。
 2026-12-19 V03。Orca Claude Code 项目 BotCF deepseek-v4.1-flash-1214 返回共享演示数据与校验。pnpm lint、pnpm typecheck、pnpm build 通过，仍有大分块提示。pnpm --filter @blog/markdown test 59 通过。单独 pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json 修正模式索引后通过。node .local/look.cjs 实测 Chrome 360/390/768/1024/1440、深浅、减弱动效、长标题、触摸导航和键盘阅读返回。B 768 返回偏移 31px，预留图宽和推迟一帧定位后 15 组未再报告。A 移除重复列车封面。前后见 .local/a-before.jpg 和 .local/visual/a1440lightlist.jpg。node .local/states.cjs 真实列表 200 空，模拟错误重试、加载空态、图表公式正常。Computer Use 实点 A 重试、浅色、阅读，返回时会话超时。B/C 与返回依 Chrome 自动化。未验证低端真机及非空真实文章。
 V04 pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/d.cjs 通过。Chrome 五宽度触摸、日历筛选、三栏切换、模拟曲播放暂停、弹层阅读不中断。Computer Use 浏览器宿主不可用，未重复原生窗口验证。
 V05 pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build、node .local/home-check.cjs 通过。五档 Chrome 预览检验首页不请求栏目资源、海景开关、栏目独立导航、笔记刷新及阅读、历史返回。Computer Use 宿主不可用且原生 Chrome 最小化，未完成手动复核。
+
+## D 原型 · 文章与海风动效
+V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec eslint studio、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/breeze.cjs、node .local/v6.cjs 和 pnpm --filter @blog/web build 通过，构建提示大分块。自动化覆盖 360、390、768、1024、1440 像素。按用户要求停止 Computer Use，动效未做该项复核。

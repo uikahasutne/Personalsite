@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
+import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
 import { coverFor, pages, editions, modes, labels, author, shelf, read, type Post } from './edition';
 import { useRoute } from 'vue-router';
 import ArticleMenu from './ArticleMenu.vue';
@@ -32,6 +32,19 @@ watchEffect(() => {
 function toggle() {
   dark.value = !dark.value;
   localStorage.studioTheme = dark.value ? 'dark' : 'light';
+}
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const systemStill = ref(reduced.matches);
+const paused = ref(localStorage.studioMotion === 'off');
+const still = computed(() => systemStill.value || paused.value);
+function syncMotion() {
+  systemStill.value = reduced.matches;
+}
+reduced.addEventListener('change', syncMotion);
+onUnmounted(() => reduced.removeEventListener('change', syncMotion));
+function toggleMotion() {
+  paused.value = !paused.value;
+  localStorage.studioMotion = paused.value ? 'off' : 'on';
 }
 const matchMediaSmall = matchMedia('(max-width:700px)').matches;
 const open = ref(false);
@@ -96,12 +109,12 @@ function change(event: Event) {
 function jump(id: string) {
   open.value = false;
   document.getElementById(id)?.scrollIntoView({
-    behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+    behavior: still.value ? 'instant' : 'smooth',
   });
 }
 </script>
 <template>
-  <div :class="[layout, { story: slug }]" @keydown.esc="open = false">
+  <div :class="[layout, { story: slug, still, landing }]" @keydown.esc="open = false">
     <header
       @focusout="
         !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) && (open = false)
@@ -152,6 +165,18 @@ function jump(id: string) {
             </svg>
           </button>
           <button
+            v-if="layout === 'd' && !slug && !systemStill"
+            class="motion-switch"
+            :aria-label="paused ? '开启动效' : '关闭动效'"
+            :title="paused ? '开启动效' : '关闭动效'"
+            @click="toggleMotion"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2 2 0 1 0-2-2M5 16h9a3 3 0 1 1-3 3" />
+              <path v-if="paused" d="M3 3l18 18" />
+            </svg>
+          </button>
+          <button
             v-if="home && !slug"
             class="menu"
             aria-label="导航菜单"
@@ -193,6 +218,7 @@ function jump(id: string) {
     <WelcomePage v-else-if="landing" />
     <CoastHome
       v-else-if="layout === 'd' && !slug"
+      :still="still"
       :tab="Math.max(0, page - 1)"
       :rows="rows"
       :mode="mode"

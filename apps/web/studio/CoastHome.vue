@@ -4,7 +4,7 @@ import { section, coverFor, author, type Post } from './edition';
 import MonthIndex from './MonthIndex.vue';
 import SideMusic from './SideMusic.vue';
 import { getArticle } from '../src/api/articles';
-const props = defineProps<{ tab: number; rows: Post[]; mode: string; phase: string }>();
+const props = defineProps<{ still: boolean; tab: number; rows: Post[]; mode: string; phase: string }>();
 defineEmits<{ retry: [] }>();
 const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
@@ -37,7 +37,7 @@ watch(
 );
 function jump(id: string) {
   document.getElementById(id)?.scrollIntoView({
-    behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+    behavior: props.still ? 'instant' : 'smooth',
   });
 }
 async function pick(day: string) {

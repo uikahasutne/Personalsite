@@ -1,17 +1,20 @@
 <script setup lang="ts">
+import SeaBreeze from './SeaBreeze.vue';
 import { ref } from 'vue';
 import { author, welcome } from './edition';
 const cover = ref<HTMLDialogElement>();
 </script>
 <template>
   <main class="welcome">
+    <SeaBreeze />
     <section>
       <img class="portrait" :src="author.avatar" alt="" />
       <h1>
         {{ welcome.hello }}<strong>{{ author.name }}</strong>
       </h1>
       <p>
-        {{ welcome.start }}<span><em>{{ welcome.focus }}</em>{{ welcome.end }}</span>
+        {{ welcome.start
+        }}<span><em>{{ welcome.focus }}</em>{{ welcome.end }}</span>
       </p>
       <div class="links">
         <a :href="author.github"><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -62,7 +65,9 @@ p {
   margin-top: 6px;
   text-wrap: balance;
 }
-span { display:inline-block; }
+span {
+  display: inline-block;
+}
 em {
   font-style: normal;
   text-decoration: underline;

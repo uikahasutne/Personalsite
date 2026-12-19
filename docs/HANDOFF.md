@@ -44,3 +44,6 @@ T08A 已结束写入，T08I ctx_cdea030eddea 交付后可独占联调。
 2026-12-19 design/visual-redesign，仓库根运行 pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196，http://127.0.0.1:5196/ 对比，/a /b /c 直达。先查端口。等待选稿，勿提前替换。素材及裁切见 VISUAL_REDESIGN。
 V04 同一开发服务 http://127.0.0.1:5196/d，截图 docs/evidence/visual/d*.jpg。等首页反馈。
 V05 预览 http://127.0.0.1:5196/d，栏目 /d/articles /d/notes /d/life。正式前端未替换。
+
+## D 原型 · 文章与海风动效
+预览 /d 和 /d/articles。SeaBreeze.vue 负责首页粒子与静态装饰，Studio.vue 管理偏好。仅改原型。真实文章缺图时仍需补封面。

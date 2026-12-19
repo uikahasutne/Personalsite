@@ -26,3 +26,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## D 第二轮排版
 参考 https://innei.in/ 首屏的中轴、头像、自述、留白和轻导航，实测图 .local/visual/recheck*。首页仅保留身份和入口。原全屏画面由去看海打开，栏目页沿用两侧栏，动效后置。截图 docs/evidence/visual/home1440light.jpg 与 home390light.jpg。
+
+## D 原型 · 文章与海风动效
+文章栏目移除个人资料，悬停文章可按分栏浏览标题，列表展示封面、标题与摘要。首页延续头像的海青和暖金，海鸟与潮线保持静止，粒子在两侧缓慢移动。手机中段避开昵称和链接。风形按钮记住动效偏好，系统减少动态效果优先。截图见 docs/evidence/visual/breeze*.jpg 与 v61440*.jpg。
