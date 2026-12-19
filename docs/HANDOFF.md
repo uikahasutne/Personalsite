@@ -41,3 +41,4 @@ T08A 已结束写入，T08I ctx_cdea030eddea 交付后可独占联调。
 2026-12-18 14:47 管理端 24400，访客端 41136，隔离库 40004，后端 19324。若四端口均空闲可用 .local/restart-v5.ps1 恢复，再执行 T08I --preflight。完整模式待 Worker 补全并审查后运行。
 续跑只用 .local/t08i/coordinator.cjs，勿并行运行 verify.cjs。T08I-live 独占写入，最多三轮，核查 live.json 的 fatal、failed、restore 和 cleanup。20:26 重新启动后管理端 33192、访客端 15828、MySQL 18104、后端 1912。
 2026-12-19 第四阶段通过，见 evidence/phase4/t08i。管理端 37864、访客端 13828、隔离库 37288、后端 34436，恢复前复核端口。历史重启脚本绑定旧 PID，勿直接复用。下一阶段 T09/T10，继续 Claude Code + BotCF deepseek-v4.1-flash-1214。
+2026-12-19 design/visual-redesign，仓库根运行 pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196，http://127.0.0.1:5196/ 对比，/a /b /c 直达。先查端口。等待选稿，勿提前替换。素材及裁切见 VISUAL_REDESIGN。
