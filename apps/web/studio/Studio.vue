@@ -1,24 +1,23 @@
 <script setup lang="ts">
-import { ref, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
-import { editions, modes, labels, author, shelf, read, type Post } from './edition';
-import CoastHome from './CoastHome.vue';
-const coast = ref<InstanceType<typeof CoastHome>>();
-function navigate(i: number) {
-  open.value = false;
-  if (layout === 'd') coast.value?.navigate(i);
-  else jump(['app', 'writing', 'life', 'about'][i]!);
-}
+import { ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
+import { pages, editions, modes, labels, author, shelf, read, type Post } from './edition';
+import { useRoute } from 'vue-router';
+import WelcomePage from './WelcomePage.vue';
+const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
+const route = useRoute();
+const page = computed(() => pages.indexOf(route.path.replace(/\/$/, '')));
+const landing = computed(() => page.value === 0 && !slug);
 const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
   return (await import('@blog/markdown')).MarkdownReader;
 });
 const params = new URLSearchParams(location.search);
-const layout = location.pathname.slice(1).toLowerCase();
+const layout = location.pathname.split('/')[1]!.toLowerCase();
 const home = ['a', 'b', 'c', 'd'].includes(layout);
 const source = params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
 const slug = params.get('post') || '';
-const back = '/' + layout + '?mode=' + encodeURIComponent(mode);
+const back = (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode);
 const dark = ref(
   localStorage.studioTheme
     ? localStorage.studioTheme === 'dark'
@@ -46,7 +45,7 @@ const ready = computed(() => phase.value === 'ready');
 async function menu() {
   open.value = !open.value;
   await nextTick();
-  if (open.value) document.querySelector<HTMLButtonElement>('nav button')?.focus();
+  if (open.value) document.querySelector<HTMLButtonElement>('nav :is(a,button)')?.focus();
 }
 function save(p: Post) {
   sessionStorage.setItem(back, JSON.stringify({ y: scrollY, slug: p.slug, filter: filter.value }));
@@ -59,6 +58,7 @@ async function load(retry = false) {
     phase.value = rows.value.length ? 'ready' : 'empty';
     document.title =
       (slug ? current.value?.title : editions[layout as keyof typeof editions]) + ' · ' + author.site;
+    if (layout === 'd' && !slug) document.title = labels.coast[page.value] + ' · ' + author.site;
     if (!slug && sessionStorage[back]) {
       const saved = JSON.parse(sessionStorage[back]);
       sessionStorage.removeItem(back);
@@ -72,9 +72,23 @@ async function load(retry = false) {
     phase.value = 'error';
   }
 }
-if (home) void load();
+let requested = false;
+if (layout === 'd' && !slug) {
+  watch(
+    page,
+    (i) => {
+      open.value = false;
+      document.title = (labels.coast[i] ?? '首页') + ' · ' + author.site;
+      if (i > 0 && !requested) {
+        requested = true;
+        void load();
+      }
+    },
+    { immediate: true },
+  );
+} else if (home) void load();
 function change(event: Event) {
-  location.assign('/' + layout + '?mode=' + (event.target as HTMLSelectElement).value);
+  location.assign(route.path + '?mode=' + (event.target as HTMLSelectElement).value);
 }
 function jump(id: string) {
   open.value = false;
@@ -91,17 +105,28 @@ function jump(id: string) {
       "
     >
       <div class="bar">
-        <a class="brand" :href="slug ? back : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
+        <a class="brand" :href="slug ? back : layout === 'd' ? '/d?mode=' + mode : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
         }}<small v-if="home && !slug" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" :class="{ open }">
-          <button
-            v-for="(name, i) in layout === 'd' ? labels.coast : labels.zh"
-            v-show="layout === 'd' || i !== 2 || (demo && ready)"
-            :key="name"
-            @click="navigate(i)"
-          >
-            {{ name }}
-          </button>
+          <template v-if="layout === 'd'">
+            <RouterLink
+              v-for="(path, i) in pages"
+              :key="path"
+              :to="{ path, query: route.query }"
+              @click="open = false"
+            >{{ labels.coast[i] }}</RouterLink>
+            <button v-if="!landing" class="utility-link" @click="jump('utilities')">日历与音乐</button>
+          </template>
+          <template v-else>
+            <button
+              v-for="(name, i) in labels.zh"
+              v-show="i !== 2 || (demo && ready)"
+              :key="name"
+              @click="jump(['app', 'writing', 'life', 'about'][i]!)"
+            >
+              {{ name }}
+            </button>
+          </template>
         </nav>
         <a v-else-if="slug" :href="back">← 返回首页</a>
         <div class="tools">
@@ -148,9 +173,10 @@ function jump(id: string) {
         目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
       </aside>
     </main>
+    <WelcomePage v-else-if="landing" />
     <CoastHome
       v-else-if="layout === 'd' && !slug"
-      ref="coast"
+      :tab="Math.max(0, page - 1)"
       :rows="rows"
       :mode="mode"
       :phase="phase"
@@ -240,9 +266,9 @@ function jump(id: string) {
         </section>
       </div>
     </main>
-    <footer class="wrap">
+    <footer class="wrap" :class="{ quiet: landing }">
       <a href="/">对比首页原型</a>
-      <label v-if="home">预览数据&emsp;<select :value="mode" @change="change">
+      <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
         <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
       </select></label>
     </footer>

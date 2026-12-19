@@ -1,4 +1,4 @@
-import { posts } from './posts';
+import type { posts } from './posts';
 import { getArticle, listArticles, type Summary } from '../src/api/articles';
 
 export const author = {
@@ -9,6 +9,15 @@ export const author = {
   intro: '写代码，也带着相机四处走走。',
   notice: '海边散步系列更新到了第三篇。',
 };
+export const welcome = {
+  hello: '你好，我是 ',
+  start: '写代码，',
+  focus: '也带着相机',
+  end: '四处走走。',
+  sea: '去看海',
+  close: '返回首页',
+};
+export const pages = ['/d', '/d/articles', '/d/notes', '/d/life'];
 export const shelf = [
   ['动态', '今天走了两站路。潮水退下去，才看见防波堤上的小螃蟹。'],
   ['项目', '拾色簿 · 把沿途的照片整理成一份按月份翻阅的色谱。'],
@@ -25,7 +34,7 @@ export const modes = {
   error: '错误',
 };
 export const labels = {
-  coast: ['首页', '文章', '笔记', '生活', '关于我', '日历与音乐'],
+  coast: ['首页', '文章', '笔记', '生活'],
   zh: ['首页', '文章', '生活', '关于我'],
   en: ['Home', 'Writing', 'Life', 'About'],
   ja: ['ホーム', '記事', '暮らし', '自己紹介'],
@@ -50,6 +59,7 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
     }
     return (await listArticles()).items.map(convert);
   }
+  const { posts } = await import('./posts');
   const rows =
     mode === 'long'
       ? posts.map((p) => ({

@@ -1,17 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, nextTick, defineAsyncComponent } from 'vue';
+import { computed, watch, ref, nextTick, defineAsyncComponent } from 'vue';
 import { author, type Post } from './edition';
 import MonthIndex from './MonthIndex.vue';
 import SideMusic from './SideMusic.vue';
 import { getArticle } from '../src/api/articles';
-const props = defineProps<{ rows: Post[]; mode: string; phase: string }>();
+const props = defineProps<{ tab: number; rows: Post[]; mode: string; phase: string }>();
 defineEmits<{ retry: [] }>();
 const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
   return (await import('@blog/markdown')).MarkdownReader;
 });
 const names = ['文章', '笔记', '生活'];
-const tab = ref(0);
+
 const date = ref('');
 const selected = ref<Post>();
 const sheet = ref<HTMLDialogElement>();
@@ -33,32 +33,25 @@ function section(p: Post) {
     ? 0
     : 2;
 }
-const group = computed(() => props.rows.filter((p) => section(p) === tab.value));
+const group = computed(() => props.rows.filter((p) => section(p) === props.tab));
 const visible = computed(() => group.value.filter((p) => !date.value || p.date === date.value));
-function choose(i: number) {
-  tab.value = i;
-  date.value = '';
-}
+watch(
+  () => props.tab,
+  () => {
+    date.value = '';
+    sheet.value?.close();
+  },
+);
 function jump(id: string) {
-  document
-    .getElementById(id)
-    ?.scrollIntoView({
-      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
-    });
+  document.getElementById(id)?.scrollIntoView({
+    behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+  });
 }
 async function pick(day: string) {
   date.value = day;
   await nextTick();
   jump('journal');
 }
-function navigate(i: number) {
-  if (i === 0) return jump('app');
-  if (i === 5) return jump('utilities');
-  if (i === 4) return jump('bio');
-  choose(i - 1);
-  jump('journal');
-}
-defineExpose({ navigate });
 let request = 0;
 async function openPost(p: Post) {
   const id = ++request;
@@ -78,12 +71,6 @@ async function openPost(p: Post) {
 </script>
 <template>
   <main>
-    <section class="scene">
-      <img src="/hill.png" alt="推着自行车，在山坡上看海" />
-      <button @click="jump('journal')">
-        <span>{{ author.name }}</span><em>沿海手记</em><b>↓</b>
-      </button>
-    </section>
     <div id="journal" class="spread">
       <aside id="bio">
         <img :src="author.avatar" alt="" />
@@ -94,11 +81,7 @@ async function openPost(p: Post) {
         </div>
       </aside>
       <section class="column">
-        <div class="channels" aria-label="栏目">
-          <button v-for="(name, i) in names" :key="name" :aria-pressed="tab === i" @click="choose(i)">
-            {{ name }}
-          </button>
-        </div>
+        <h1 class="channel">{{ names[tab] }}</h1>
         <button v-if="date" class="reset" @click="date = ''">{{ date }}&emsp;清除筛选 ×</button>
         <div v-if="phase === 'error'" role="alert">
           加载失败 <button @click="$emit('retry')">重试</button>
@@ -110,7 +93,7 @@ async function openPost(p: Post) {
           <a
             v-for="p in visible"
             :key="p.slug"
-            :href="'/d?mode=' + mode + '&post=' + p.slug"
+            :href="$route.path + '?mode=' + mode + '&post=' + p.slug"
             @click.exact.prevent="openPost(p)"
           >
             <time>{{ p.date.replaceAll('-', ' . ') }}</time>
@@ -123,12 +106,7 @@ async function openPost(p: Post) {
         </div>
       </section>
       <aside id="utilities" class="rail">
-        <MonthIndex
-          :key="tab"
-          :dates="group.map((p) => p.date)"
-          :selected="date"
-          @pick="pick"
-        />
+        <MonthIndex :key="tab" :dates="group.map((p) => p.date)" :selected="date" @pick="pick" />
         <SideMusic :demo="demo" />
       </aside>
     </div>
@@ -147,13 +125,6 @@ async function openPost(p: Post) {
   </main>
 </template>
 <style scoped>
-.scene span {
-  font: italic 28px Georgia;
-}
-.scene em {
-  font: 14px var(--title);
-  letter-spacing: 0.35em;
-}
 .spread {
   width: min(92%, 1260px);
   margin: auto;
@@ -188,19 +159,10 @@ async function openPost(p: Post) {
 .return {
   color: var(--accent);
 }
-.channels {
-  display: flex;
-  gap: 36px;
+.channel {
+  font-size: 26px;
+  padding-bottom: 14px;
   border-bottom: 1px solid var(--edge);
-}
-.channels button {
-  font: bold 23px var(--title);
-  color: var(--muted);
-  padding: 0 0 16px;
-}
-.channels [aria-pressed='true'] {
-  border-bottom: 3px solid var(--accent);
-  color: var(--ink);
 }
 .column > p {
   padding: 32px 0;
@@ -326,12 +288,6 @@ article h1 {
     width: 100%;
     position: static;
   }
-  .channels {
-    gap: 32px;
-  }
-  .channels button {
-    font-size: 21px;
-  }
   .notes a {
     display: block;
     padding: 20px 0;
@@ -346,9 +302,5 @@ article h1 {
     border-top: 1px solid var(--edge);
     padding-top: 20px;
   }
-  .scene span {
-    font-size: 22px;
-  }
 }
 </style>
-

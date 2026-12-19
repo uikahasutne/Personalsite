@@ -23,3 +23,6 @@ Ultra wide 16:9 full bleed high resolution Japanese anime background painting, h
 
 ## D 沿海手记
 沿用 C 海岸图和简短署名。左侧资料，中间文章图文、笔记日期索引、生活时间线互斥切换，右侧按当前栏目标记日期，复用 Pinia 播放器。手机菜单直达日历和音乐。演示音频 coast.wav 为本轮合成的 29 秒短曲。待替换头像、首图、简介、封面和音乐。真实模式仅按首批公开文章分类名笔记、生活划分，其余归文章，正式内容模型与其他页面待定。
+
+## D 第二轮排版
+参考 https://innei.in/ 首屏的中轴、头像、自述、留白和轻导航，实测图 .local/visual/recheck*。首页仅保留身份和入口。原全屏画面由去看海打开，栏目页沿用两侧栏，动效后置。截图 docs/evidence/visual/home1440light.jpg 与 home390light.jpg。
