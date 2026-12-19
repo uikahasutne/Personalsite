@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
-import { pages, editions, modes, labels, author, shelf, read, type Post } from './edition';
+import { coverFor, pages, editions, modes, labels, author, shelf, read, type Post } from './edition';
 import { useRoute } from 'vue-router';
+import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
 const CoastHome = defineAsyncComponent(() => import('./CoastHome.vue'));
 const route = useRoute();
@@ -73,16 +74,18 @@ async function load(retry = false) {
   }
 }
 let requested = false;
+function ensureLoaded() {
+  if (requested) return;
+  requested = true;
+  void load();
+}
 if (layout === 'd' && !slug) {
   watch(
     page,
     (i) => {
       open.value = false;
       document.title = (labels.coast[i] ?? '首页') + ' · ' + author.site;
-      if (i > 0 && !requested) {
-        requested = true;
-        void load();
-      }
+      if (i > 0) ensureLoaded();
     },
     { immediate: true },
   );
@@ -109,12 +112,21 @@ function jump(id: string) {
         }}<small v-if="home && !slug" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" :class="{ open }">
           <template v-if="layout === 'd'">
-            <RouterLink
-              v-for="(path, i) in pages"
-              :key="path"
-              :to="{ path, query: route.query }"
-              @click="open = false"
-            >{{ labels.coast[i] }}</RouterLink>
+            <template v-for="(path, i) in pages" :key="path">
+              <ArticleMenu
+                v-if="i === 1"
+                :rows="rows"
+                :mode="mode"
+                :phase="phase"
+                :menu-open="open"
+                @request="ensureLoaded"
+                @retry="load(true)"
+                @close="open = false"
+              />
+              <RouterLink v-else :to="{ path, query: route.query }" @click="open = false">{{
+                labels.coast[i]
+              }}</RouterLink>
+            </template>
             <button v-if="!landing" class="utility-link" @click="jump('utilities')">日历与音乐</button>
           </template>
           <template v-else>
@@ -128,7 +140,7 @@ function jump(id: string) {
             </button>
           </template>
         </nav>
-        <a v-else-if="slug" :href="back">← 返回首页</a>
+        <a v-else-if="slug" :href="back">← 返回{{ page === 1 ? '文章' : '首页' }}</a>
         <div class="tools">
           <button :aria-label="dark ? '切换浅色' : '切换深色'" @click="toggle">
             <svg viewBox="0 0 24 24">
@@ -160,12 +172,17 @@ function jump(id: string) {
         key.toUpperCase()
       }}&emsp;{{ label }} ↗</a>
     </main>
-    <main v-else-if="slug && current" class="reader wrap">
-      <aside><img :src="author.avatar" alt="" />{{ author.name }}</aside>
+    <main v-else-if="slug && current" class="reader wrap" :class="{ reading: page === 1 }">
+      <aside v-if="page !== 1"><img :src="author.avatar" alt="" />{{ author.name }}</aside>
       <article>
         <small>{{ current.date }}&emsp;/&emsp;{{ current.category }}</small>
         <h1>{{ current.title }}</h1>
-        <img v-if="current.cover" class="cover" :src="current.cover" alt="" />
+        <img
+          v-if="page === 1 ? coverFor(current, mode) : current.cover"
+          class="cover"
+          :src="page === 1 ? coverFor(current, mode) : current.cover"
+          alt=""
+        />
         <Reader :source="current.markdown" @toc="toc = $event" />
         <a :href="back">← 继续翻阅</a>
       </article>

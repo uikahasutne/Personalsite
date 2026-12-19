@@ -776,4 +776,23 @@ body:has(dialog[open]) {
     width: 25px;
   }
 }
-.d footer.quiet { justify-content:center; font-size:13px; }
+.d footer.quiet {
+  justify-content: center;
+  font-size: 13px;
+}
+
+.d .bar {
+  position: relative;
+}
+.d .reader.reading {
+  max-width: 1000px;
+  grid-template-columns: minmax(0, 1fr) 21%;
+}
+@media (max-width: 700px) {
+  .d nav.open {
+    width: 100%;
+    right: 0;
+    max-height: calc(100svh - 84px);
+    overflow: auto;
+  }
+}

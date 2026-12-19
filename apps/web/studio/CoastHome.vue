@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch, ref, nextTick, defineAsyncComponent } from 'vue';
-import { author, type Post } from './edition';
+import { section, coverFor, author, type Post } from './edition';
 import MonthIndex from './MonthIndex.vue';
 import SideMusic from './SideMusic.vue';
 import { getArticle } from '../src/api/articles';
@@ -17,28 +17,21 @@ const selected = ref<Post>();
 const sheet = ref<HTMLDialogElement>();
 const error = ref(false);
 const demo = computed(() => !['api', 'empty'].includes(props.mode));
-function section(p: Post) {
-  if (!demo.value) return p.category === '笔记' ? 1 : p.category === '生活' ? 2 : 0;
-  if (
-    ['cache-hit-rate', 'slow-query-notes', 'cursor-pagination', 'state-machine-testing'].includes(p.slug)
-  )
-    return 1;
-  return [
-    'seaside-desk',
-    'markdown-render-pipeline',
-    'film-and-screen',
-    'slow-tea',
-    'design-tokens',
-  ].includes(p.slug)
-    ? 0
-    : 2;
+const group = computed(() => props.rows.filter((p) => section(p, props.mode) === props.tab));
+const category = ref('');
+const categories = computed(() => [...new Set(group.value.map((p) => p.category).filter(Boolean))]);
+const filtered = computed(() =>
+  group.value.filter((p) => !category.value || p.category === category.value),
+);
+function filterBy(name: string) {
+  category.value = name;
+  date.value = '';
 }
-const group = computed(() => props.rows.filter((p) => section(p) === props.tab));
-const visible = computed(() => group.value.filter((p) => !date.value || p.date === date.value));
+const visible = computed(() => filtered.value.filter((p) => !date.value || p.date === date.value));
 watch(
   () => props.tab,
   () => {
-    date.value = '';
+    filterBy('');
     sheet.value?.close();
   },
 );
@@ -71,8 +64,8 @@ async function openPost(p: Post) {
 </script>
 <template>
   <main>
-    <div id="journal" class="spread">
-      <aside id="bio">
+    <div id="journal" class="spread" :class="{ library: tab === 0 }">
+      <aside v-if="tab !== 0" id="bio">
         <img :src="author.avatar" alt="" />
         <div>
           <h1>{{ author.name }}</h1>
@@ -81,7 +74,20 @@ async function openPost(p: Post) {
         </div>
       </aside>
       <section class="column">
-        <h1 class="channel">{{ names[tab] }}</h1>
+        <div v-if="tab === 0" class="categories">
+          <h1>{{ names[0] }}</h1>
+          <div v-if="categories.length" role="group" aria-label="按栏目筛选">
+            <button
+              v-for="name in ['', ...categories]"
+              :key="name"
+              :aria-pressed="category === name"
+              @click="filterBy(name)"
+            >
+              {{ name || '全部' }}
+            </button>
+          </div>
+        </div>
+        <h1 v-else class="channel">{{ names[tab] }}</h1>
         <button v-if="date" class="reset" @click="date = ''">{{ date }}&emsp;清除筛选 ×</button>
         <div v-if="phase === 'error'" role="alert">
           加载失败 <button @click="$emit('retry')">重试</button>
@@ -96,17 +102,31 @@ async function openPost(p: Post) {
             :href="$route.path + '?mode=' + mode + '&post=' + p.slug"
             @click.exact.prevent="openPost(p)"
           >
-            <time>{{ p.date.replaceAll('-', ' . ') }}</time>
-            <div>
-              <h2>{{ p.title }}</h2>
-              <img v-if="tab !== 1 && p.cover" :src="p.cover" alt="" />
-              <p v-if="tab !== 1">{{ p.excerpt }}</p>
-            </div>
-          </a>
+            <template v-if="tab === 0">
+              <img v-if="coverFor(p, mode)" :src="coverFor(p, mode)" alt="" loading="lazy" />
+              <div>
+                <small>{{ p.category }}&emsp;<time>{{ p.date.replaceAll('-', ' . ') }}</time></small>
+                <h2>{{ p.title }}</h2>
+                <p>{{ p.excerpt }}</p>
+              </div>
+            </template>
+            <template v-else>
+              <time>{{ p.date.replaceAll('-', ' . ') }}</time>
+              <div>
+                <h2>{{ p.title }}</h2>
+                <img v-if="tab !== 1 && p.cover" :src="p.cover" alt="" />
+                <p v-if="tab !== 1">{{ p.excerpt }}</p>
+              </div>
+            </template></a>
         </div>
       </section>
       <aside id="utilities" class="rail">
-        <MonthIndex :key="tab" :dates="group.map((p) => p.date)" :selected="date" @pick="pick" />
+        <MonthIndex
+          :key="tab + category"
+          :dates="filtered.map((p) => p.date)"
+          :selected="date"
+          @pick="pick"
+        />
         <SideMusic :demo="demo" />
       </aside>
     </div>
@@ -116,6 +136,12 @@ async function openPost(p: Post) {
         <article>
           <small>{{ selected.date }}</small>
           <h1 id="read-title">{{ selected.title }}</h1>
+          <img
+            v-if="tab === 0 && coverFor(selected, mode)"
+            class="cover"
+            :src="coverFor(selected, mode)"
+            alt=""
+          />
           <button v-if="error" @click="openPost(selected)">加载失败，重试</button>
           <Reader v-else-if="selected.markdown" :source="selected.markdown" />
           <p v-else>正在加载…</p>
@@ -301,6 +327,99 @@ article h1 {
   .rail {
     border-top: 1px solid var(--edge);
     padding-top: 20px;
+  }
+}
+
+.library {
+  max-width: 1136px;
+  grid-template-columns: minmax(0, 1fr) clamp(205px, 21vw, 260px);
+  gap: clamp(32px, 5vw, 78px);
+  padding-top: 48px;
+}
+.categories,
+.categories > div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.categories {
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ink);
+}
+.categories button {
+  font-size: 14px;
+  color: var(--muted);
+}
+.categories button[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: bold;
+  text-decoration: underline;
+  text-underline-offset: 7px;
+  text-decoration-color: #dfa759;
+  text-decoration-thickness: 2px;
+}
+.essays a {
+  display: flex;
+  align-items: center;
+  gap: 4%;
+  padding: 28px 0;
+}
+.essays a > div {
+  min-width: 0;
+}
+.essays img {
+  width: 36%;
+  flex: none;
+  aspect-ratio: 1.56;
+  margin: 0;
+  border-radius: 4px;
+}
+.essays h2 {
+  font-size: clamp(21px, 1.8vw, 26px);
+  line-height: 1.45;
+  margin: 7px 0 10px;
+}
+.essays small {
+  color: var(--accent);
+}
+.essays p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 930px) {
+  .essays a {
+    display: block;
+  }
+  .essays img {
+    width: 100%;
+    aspect-ratio: 2.1;
+    margin-bottom: 14px;
+  }
+  .library {
+    padding-top: 28px;
+  }
+}
+@media (max-width: 500px) {
+  .categories {
+    display: block;
+    padding-bottom: 4px;
+  }
+  .categories > div {
+    gap: 22px;
+  }
+  .essays a {
+    padding: 22px 0;
+  }
+  .essays img {
+    aspect-ratio: 1.8;
+  }
+  .essays p {
+    -webkit-line-clamp: 3;
   }
 }
 </style>

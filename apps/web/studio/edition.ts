@@ -69,3 +69,30 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
       : posts;
   return slug ? rows.filter((p) => p.slug === slug) : rows;
 }
+
+export function section(p: Post, mode: string) {
+  if (mode === 'api') return p.category === '笔记' ? 1 : p.category === '生活' ? 2 : 0;
+  if (
+    ['cache-hit-rate', 'slow-query-notes', 'cursor-pagination', 'state-machine-testing'].includes(p.slug)
+  )
+    return 1;
+  return [
+    'seaside-desk',
+    'markdown-render-pipeline',
+    'film-and-screen',
+    'slow-tea',
+    'design-tokens',
+  ].includes(p.slug)
+    ? 0
+    : 2;
+}
+
+const covers: Record<string, string> = {
+  'markdown-render-pipeline': '/train.png',
+  'film-and-screen': '/hill.png',
+  'slow-tea': '/desk.png',
+  'design-tokens': '/hill.png',
+};
+export function coverFor(p: Post, mode: string) {
+  return p.cover || (mode === 'api' ? '' : covers[p.slug]);
+}
