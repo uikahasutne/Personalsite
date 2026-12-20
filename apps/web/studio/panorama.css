@@ -86,39 +86,16 @@
   position:fixed;pointer-events:none;z-index:1;
   width:0;height:0;color:#f3fcff;
 }
-.panorama .ripple::before,.panorama .ripple::after,.panorama .ripple i {
-  position:absolute;content:'';translate:-50% -50%;border-radius:50%;
-}
-.panorama .ripple::before,.panorama .ripple::after {
-  background:radial-gradient(circle at 32% 26%,#fff 8%,#e2f9ffbd 22%,#95ddf95e 60%,#fff9);
-  box-shadow:inset 0 -1px 2px #f9ffff,0 2px 5px #05243844;
-  width:9px;height:12px;
-  animation:drop-fall .17s ease-in both;
-}
-.panorama .ripple::after {
-  width:5px;height:6px;
-  animation:drop-rebound .37s .17s both;
-}
 .panorama .ripple i {
+  position:absolute;translate:-50% -50%;border-radius:50%;
   width:clamp(150px,17vw,260px);aspect-ratio:1.65;
   border:2px solid #edfbffe6;
   box-shadow:0 2px 4px #002f4c69,inset 0 2px 3px #002e4c66,inset 0 -3px 7px #ceefff91;
   background:radial-gradient(ellipse closest-side,transparent 78%,#c2eeff26 95%,transparent);
-  animation:water-wave 1.16s .15s cubic-bezier(.15,.54,.34,.96) both;
+  animation:water-wave 1.16s cubic-bezier(.15,.54,.34,.96) both;
 }
-.panorama .ripple i:nth-child(2) {animation-delay:.29s;animation-duration:1.05s;width:clamp(112px,13vw,196px)}
-.panorama .ripple i:nth-child(3) {animation-delay:.52s;animation-duration:.89s;width:clamp(74px,9vw,135px)}
-@keyframes drop-fall {
-  from {transform:translateY(-42px) scale(.6,1.25);opacity:0}
-  42% {opacity:1}
-  88% {transform:translateY(0);opacity:1}
-  to {transform:scale(1.7,.35);opacity:0}
-}
-@keyframes drop-rebound {
-  from {transform:translateY(0);opacity:0;animation-timing-function:ease-out}
-  45% {transform:translateY(-16px);opacity:1;animation-timing-function:ease-in}
-  to {transform:translateY(0);opacity:0}
-}
+.panorama .ripple i:nth-child(2) {animation-delay:.14s;animation-duration:1.05s;width:clamp(112px,13vw,196px)}
+.panorama .ripple i:nth-child(3) {animation-delay:.37s;animation-duration:.89s;width:clamp(74px,9vw,135px)}
 @keyframes water-wave {
   from {transform:scale(.035);opacity:0}
   14% {opacity:.96}
