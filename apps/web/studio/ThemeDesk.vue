@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue';
-import { signature } from './edition';
-import { defaults, parseTheme, presets, readAppearance, themeKey, type Appearance } from './theme';
+import { signature, homeTools, labels, pages } from './edition';
+import { defaults, parseTheme, presets, readAppearance, validSocial, type Social, themeKey, type Appearance } from './theme';
 
 const message=ref('');
 const conflict=ref(false);
@@ -18,6 +18,15 @@ const width=ref(800);
 let revision='';
 let observer:ResizeObserver;
 const dirty=computed(()=>JSON.stringify(draft.value)!==JSON.stringify(stored.value));
+const socialError = computed(()=>!draft.value.socials.every(validSocial));
+function moved<T>(items:T[], index:number, step:number) {
+  const result = items.slice();
+  result.splice(index+step,0,...result.splice(index,1));
+  return result;
+}
+function updateSocial(index:number, patch:Partial<Social>) {
+  edit({socials:draft.value.socials.map((item,i)=>i===index?{...item,...patch}:item)});
+}
 const viewport=computed(()=>mobile.value?[390,844] as const:[1366,824] as const);
 const scale=computed(()=>Math.min(width.value/viewport.value[0], mobile.value ? 0.65 : 1));
 function refresh(){
@@ -36,7 +45,14 @@ function refresh(){
 refresh();
 function preview(){
   const theme=compare.value?stored.value:draft.value;
-  frame.value?.contentWindow?.postMessage({type:'studio-preview',theme:{...theme,name:theme.name.trim()||defaults.name},dark:dark.value},location.origin);
+  // The embedded preview needs plain data, including the nested link objects.
+  const snapshot = {
+    ...theme,
+    order: [...theme.order],
+    socials: theme.socials.filter(validSocial).map(item => ({...item})),
+    name: theme.name.trim() || defaults.name,
+  };
+  frame.value?.contentWindow?.postMessage({type:'studio-preview',theme:snapshot,dark:dark.value},location.origin);
 }
 watch([draft,dark,compare],preview,{deep:true,flush:'post'});
 onActivated(preview);
@@ -133,7 +149,7 @@ function download(){
       <span>{{ dirty?'草稿未应用':'已与本机同步' }}</span>
       <button :disabled="!undo.length" @click="revert">撤销</button>
       <button :disabled="!dirty" @click="refresh">取消</button>
-      <button class="primary" :disabled="!dirty||conflict||!draft.name.trim()" @click="save">应用到本机</button>
+      <button class="primary" :disabled="!dirty||conflict||socialError||!draft.name.trim()" @click="save">应用到本机</button>
     </div>
     <p v-if="conflict" role="alert">其他标签页已更新主题。可先导出当前草稿，再 <button @click="refresh">载入最新配置</button></p>
     <p v-else-if="message" role="status">{{ message }}</p>
@@ -212,9 +228,32 @@ function download(){
           <label><input type="checkbox" :checked="draft.sparkle" @change="edit({sparkle:!draft.sparkle})" />{{ signature.sparkle }}</label>
           <label><input type="checkbox" :checked="draft.entrance" @change="edit({entrance:!draft.entrance})" />首次访问时壁纸渐清</label>
         </div>
+        <h2>{{ homeTools.social }}</h2>
+        <div v-for="(item,i) in draft.socials" :key="i" class="social-edit">
+          <div class="order-row">
+            <select :aria-label="homeTools.icon" :value="item.icon" @change="updateSocial(i,{icon:($event.target as HTMLSelectElement).value})">
+              <option v-for="(text,key) in homeTools.icons" :key="key" :value="key">{{ text }}</option>
+            </select>
+            <button :aria-label="homeTools.up+item.label" :disabled="!i" @click="edit({socials:moved(draft.socials,i,-1)})">↑</button>
+            <button :aria-label="homeTools.down+item.label" :disabled="i===draft.socials.length-1" @click="edit({socials:moved(draft.socials,i,1)})">↓</button>
+            <button :aria-label="homeTools.remove+item.label" @click="edit({socials:draft.socials.filter((_,n)=>n!==i)})">{{ homeTools.remove }}</button>
+          </div>
+          <input type="text" :aria-label="homeTools.label" :placeholder="homeTools.label" maxlength="24" :value="item.label" @input="updateSocial(i,{label:($event.target as HTMLInputElement).value})" />
+          <input type="text" :aria-label="homeTools.address" placeholder="https://" maxlength="512" :value="item.url" @input="updateSocial(i,{url:($event.target as HTMLInputElement).value})" />
+          <label><input type="checkbox" :checked="item.newTab" @change="updateSocial(i,{newTab:!item.newTab})" />{{ homeTools.newTab }}</label>
+          <p v-if="!validSocial(item)" role="alert">{{ homeTools.invalid }}</p>
+        </div>
+        <button :disabled="draft.socials.length>=5" @click="edit({socials:[...draft.socials,{icon:'link',label:'',url:'',newTab:true}]})">＋ {{ homeTools.add }}</button>
+        <h2>{{ homeTools.nav }}</h2>
+        <small>{{ homeTools.hint }}</small>
+        <div v-for="(path,i) in draft.order" :key="path" class="order-row">
+          <span>{{ labels.coast[pages.indexOf(path)] }}</span>
+          <button :aria-label="homeTools.up+labels.coast[pages.indexOf(path)]" :disabled="!i" @click="edit({order:moved(draft.order,i,-1)})">↑</button>
+          <button :aria-label="homeTools.down+labels.coast[pages.indexOf(path)]" :disabled="i===draft.order.length-1" @click="edit({order:moved(draft.order,i,1)})">↓</button>
+        </div>
         <div class="options">
           <label class="file">导入配置<input type="file" accept=".json" @change="load($event,false)" /></label>
-          <button @click="download">导出配置</button>
+          <button :disabled="socialError" @click="download">导出配置</button>
           <button :disabled="!previous" @click="previous&&apply(previous)">恢复上一版</button>
           <button @click="apply({...defaults})">恢复默认</button>
         </div>
@@ -252,7 +291,12 @@ label,small{display:block}
 input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .range{margin-top:13px}
 .night{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
-.night select{border:1px solid #cfdad4;border-radius:6px;background:white;padding:5px}
+.social-edit{margin:12px 0;padding-bottom:12px;border-bottom:1px solid #dde5df}
+.social-edit [role=alert]{color:#a43c27}
+.order-row{display:flex;gap:6px;align-items:center}
+.order-row>:first-child{margin-right:auto}
+.order-row button{min-width:36px;font-size:15px}
+.order-row select,.night select{border:1px solid #cfdad4;border-radius:6px;background:white;padding:5px}
 output{float:right;font-variant-numeric:tabular-nums}
 input{accent-color:#286355}
 input[type=range]{width:100%;margin:6px 0 0}

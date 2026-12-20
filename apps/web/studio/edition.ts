@@ -9,6 +9,13 @@ export const author = {
   intro: '写代码，也带着相机四处走走。',
   notice: '海边散步系列更新到了第三篇。',
 };
+export const homeTools = {
+  social: '首页社交入口', add: '添加入口', remove: '删除', up: '上移', down: '下移',
+  label: '名称', address: '链接地址', icon: '图标', newTab: '新窗口打开',
+  invalid: '请填写名称及有效的网址、站内路径或 mailto 邮箱地址。',
+  nav: '栏目顺序', hint: '首页和更多固定在两端。手机底栏显示前三个栏目，其余收进更多。',
+  icons: { github: 'GitHub', mail: '邮件', camera: '相机', link: '链接', globe: '网站' },
+};
 export const signature = {
   fonts: { classic: '经典', sans: '简洁黑体', script: '楷书' },
   spacing: { normal: '标准', compact: '紧凑', loose: '舒展' },

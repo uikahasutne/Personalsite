@@ -90,3 +90,7 @@ ArticleRail 以当前文章列表按日计数，支持悬停、轻触和方向�
 
 ## M1 V10 · 首页署名和手机构图
 Q51、64、67、68。主题工作台增加署名字体、间距、边框、简介强调、点击星尘开关和手机垂直焦点。旧配置继承原垂直焦点。仅本机预览。pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、变更文件 ESLint、node .local/signature.cjs、node .local/v8extra.cjs 通过。Chrome 验证预览、保存、导入导出和 360px 长文本。Computer Use 浏览器连接不可用，未占用用户窗口，未测实体手机。
+
+## M1 V10 · 唱片、社交入口和栏目顺序
+Q37、67、69、71。LifeMusic 播放时默认转动，暂停、缓冲及关闭动效时停止。主题工作台支持五个社交入口、图标、排序、链接目标和五个栏目的顺序。手机同步排序。首页头像停留触发星点。仅本机原型。
+pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json 和 pnpm --dir apps/web exec eslint studio --max-warnings=0 通过。node .local/disctest.cjs 验证 390/1280 演示音频播放、暂停、恢复、开关和减弱动效。node .local/links.cjs、node .local/v8extra.cjs、node .local/signature.cjs 验证预览、配置兼容、链接校验、头像、菜单位置和手机跳转。Computer Use 浏览器连接不可用，使用独立 Chrome 自动化。未测实体手机或在线曲库。

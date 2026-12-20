@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 
-const props = defineProps<{ scene: string; mode: string; still: boolean }>();
+const props = defineProps<{ paths: string[]; scene: string; mode: string; still: boolean }>();
 const route = useRoute();
 const open = ref(false);
 const hidden = ref(false);
@@ -10,19 +10,23 @@ const navigation = ref<HTMLElement>();
 const toggle = ref<HTMLButtonElement>();
 const path = computed(() => route.path.replace(/\/$/, ''));
 const query = computed(() => ({ scene: props.scene, mode: props.mode }));
-const primary = [
+const entries = [
   { path: '/d', label: '首页', icon: 'm3 11 9-8 9 8M5 10v11h5v-6h4v6h5V10' },
   { path: '/d/articles', label: '文章', icon: 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6' },
   { path: '/d/notes', label: '笔记', icon: 'M6 3h13v18H6zM9 7h7m-7 4h7m-7 4h4M4 7h3m-3 4h3m-3 4h3' },
   { path: '/d/life', label: '生活', icon: 'M20.8 8.5c0 4-8.8 10-8.8 10s-8.8-6-8.8-10a4.5 4.5 0 0 1 8.8-1 4.5 4.5 0 0 1 8.8 1Z' },
+
+  { path: '/d/projects', label: '项目', icon: 'M3 6h7l2 2h9v12H3zM3 10h18' },
+  { path: '/d/about', label: '关于', icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0' },
 ];
-const secondary = [
-  { path: '/d/projects', label: '项目' },
-  { path: '/d/about', label: '关于' },
-  { path: '/d/community', label: '友链' },
+const sorted = computed(() => props.paths.slice(0,-1).map(path=>entries.find(entry=>entry.path===path)!));
+const primary = computed(() => sorted.value.slice(0,4));
+const secondary = computed(() => [
+  ...sorted.value.slice(4).map(item=>({...item,tab:undefined})),
+  { path: '/d/community', label: '友链', tab:undefined },
   { path: '/d/community', label: '留言板', tab: 'board' },
-];
-const moreActive = computed(() => secondary.some(item => item.path === path.value));
+]);
+const moreActive = computed(() => secondary.value.some(item => item.path === path.value));
 
 let previousY = 0;
 let travel = 0;

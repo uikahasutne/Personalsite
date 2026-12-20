@@ -1,5 +1,5 @@
 import { ref, onUnmounted } from 'vue';
-import { author, signature } from './edition';
+import { author, signature, pages, homeTools } from './edition';
 
 export const themeKey = 'studio.appearance.v1';
 export const presets = [
@@ -7,7 +7,20 @@ export const presets = [
   { name:'窗边', src:'/desk.png', x:53 },
   { name:'车站', src:'/train.png', x:68 },
 ];
+export type Social = {label:string; url:string; icon:string; newTab:boolean};
+export function validSocial(item:Social) {
+  if(!item || typeof item.label!=='string' || !item.label.trim() || item.label.length>24 ||
+    typeof item.newTab!=='boolean' || !Object.keys(homeTools.icons).includes(item.icon) ||
+    typeof item.url!=='string' || item.url.length>512 || /[\s\\]/.test(item.url))return false;
+  if(/^mailto:[^@?]+@[^@?]+$/i.test(item.url))return true;
+  try {
+    const target=new URL(item.url,location.origin);
+    return item.url.startsWith('/') ? target.origin===location.origin : /^https?:\/\//i.test(item.url);
+  } catch { return false; }
+}
 export const defaults = {
+  order:pages.slice(1,-1),
+  socials:[{label:'GitHub',url:author.github,icon:'github',newTab:false}] as Social[],
   name:author.name, intro:author.intro, image:'/hill.png', x:60, y:50, mobileX:60,
   mobileY:50, font:'classic', density:'normal', frame:'white', sparkle:true,
   shade:7, particles:true, avatar:true, entrance:true, nightImage:'',
@@ -30,7 +43,10 @@ export function parseTheme(value:unknown): Appearance {
   if(!Number.isInteger(mobileY)||mobileY<0||mobileY>100||typeof sparkle!=='boolean'||
     !Object.keys(signature.fonts).includes(font)||!Object.keys(signature.spacing).includes(density)||
     !Object.keys(signature.frames).includes(frame))throw Error('请检查手机焦点和署名样式');
-  return {name,intro,image,x,y,mobileX,mobileY,font,density,frame,sparkle,shade,particles,avatar,entrance,nightImage};
+  const {order=defaults.order,socials=defaults.socials}=t;
+  if(!Array.isArray(order)||order.length!==defaults.order.length||!defaults.order.every(path=>order.includes(path))||
+     !Array.isArray(socials)||socials.length>5||!socials.every(validSocial))throw Error('请检查栏目和社交入口');
+  return {order,socials,name,intro,image,x,y,mobileX,mobileY,font,density,frame,sparkle,shade,particles,avatar,entrance,nightImage};
 }
 export function readAppearance(){
   const raw=localStorage.getItem(themeKey);

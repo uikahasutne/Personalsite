@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { author, welcome } from './edition';
-import type { Appearance } from './theme';
+import { defaults, type Appearance } from './theme';
 const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
 const emit = defineEmits<{ about: []; scatter: [x: number, y: number] }>();
 const lines = computed(() => (props.appearance?.intro ?? author.intro).split(/\*\*([^*\n]+)\*\*/));
@@ -107,13 +107,22 @@ function save(next?: Link) {
           }}<span><em>{{ welcome.focus }}</em>{{ welcome.end }}</span>
         </p>
       </template>
-      <div class="links">
-        <a :href="author.github" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true">
-                                                                      <path
-                                                                        d="M8 20v-3c-4 1-4-2-6-2m14 5v-3c0-1 0-2-1-2 4-1 6-3 6-6 0-2-1-3-2-4 .2-1 0-2-.4-3-2 .2-3 1-4 1.5a11 11 0 0 0-5.2 0C8 2.7 7 2.2 5.4 2 5 3 4.8 4 5 5 4 6 3 7 3 9c0 3 2 5 6 6-1 0-1 1-1 2"
-                                                                      />
-                                                                    </svg>
-          <template v-if="!scene">GitHub</template></a>
+      <div v-if="link || (appearance?.socials ?? defaults.socials).length" class="links">
+        <a
+          v-for="(item,index) in appearance?.socials ?? defaults.socials" :key="index"
+          :href="item.url" :aria-label="item.label"
+          :target="item.newTab ? '_blank' : undefined" rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path v-if="item.icon==='github'" d="M8 20v-3c-4 1-4-2-6-2m14 5v-3c0-1 0-2-1-2 4-1 6-3 6-6 0-2-1-3-2-4 .2-1 0-2-.4-3-2 .2-3 1-4 1.5a11 11 0 0 0-5.2 0C8 2.7 7 2.2 5.4 2 5 3 4.8 4 5 5 4 6 3 7 3 9c0 3 2 5 6 6-1 0-1 1-1 2" />
+            <path v-else-if="item.icon==='mail'" d="M2 5h20v14H2zM2 6l10 8 10-8" />
+            <path v-else-if="item.icon==='camera'" d="M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0" />
+            <path v-else-if="item.icon==='globe'" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20" />
+            <path v-else d="M10 14l4-4M8 11l-3 3a4 4 0 0 0 6 6l3-3m2-4 3-3a4 4 0 0 0-6-6l-3 3" />
+          </svg>
+          <span v-if="scene" class="social-caption" aria-hidden="true">{{ item.label }}</span>
+          <template v-else>{{ item.label }}</template>
+        </a>
         <a v-if="link" class="shortcut" :href="link.url" :title="link.label" :aria-label="link.label">
           <template v-if="!scene">{{ link.label }}</template>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>

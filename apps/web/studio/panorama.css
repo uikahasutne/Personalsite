@@ -47,7 +47,23 @@
   margin:0;
   transition:scale .35s;
 }
-.panorama .avatar:hover img {scale:1.05}
+.panorama .avatar {position:relative}
+.panorama:not(.still) .avatar:is(:hover,:focus-visible) img {scale:1.05}
+.panorama:not(.still) .avatar:is(:hover,:focus-visible)::after {
+  content:'';position:absolute;inset:-12px;pointer-events:none;
+  background:
+    radial-gradient(circle at 9% 31%,#fff 1.5px,transparent 2.6px),
+    radial-gradient(circle at 95% 62%,#ffe5a9 2px,transparent 3px),
+    radial-gradient(circle at 21% 89%,#fff 1px,transparent 2px);
+  filter:drop-shadow(0 0 4px #ffdf91);
+  animation:avatar-orbit 2.6s .65s ease-in-out both;
+}
+@keyframes avatar-orbit {
+  from {opacity:0;rotate:-45deg;scale:.9}
+  25%,70% {opacity:1}
+  to {opacity:0;rotate:155deg;scale:1.12}
+}
+.panorama .bio p {white-space:pre-line;overflow-wrap:anywhere}
 .panorama .welcome h1 {
   font:normal clamp(48px,5.4vw,88px)/1.15 Georgia,serif;
   letter-spacing:-.055em;
@@ -59,7 +75,15 @@
   letter-spacing:.12em;
   max-width:none;
 }
-.panorama .welcome .links {margin-top:24px;gap:4px}
+.panorama .welcome .links {position:relative;margin-top:24px;gap:4px}
+.panorama .social-caption {
+  position:absolute;top:100%;left:50%;translate:-50% 3px;
+  width:max-content;max-width:85vw;overflow-wrap:anywhere;
+  opacity:0;pointer-events:none;transition:opacity .16s,translate .16s;
+  font:500 14px/1.5 system-ui,sans-serif;letter-spacing:.05em;
+}
+.panorama .links a:is(:hover,:focus-visible) .social-caption {opacity:1;translate:-50% 0}
+.panorama:not(.still) .links a:is(:hover,:focus-visible) svg {translate:0 -3px;scale:1.08}
 .panorama .links a {width:44px;height:44px}
 .panorama .links a svg {width:24px;filter:drop-shadow(0 1px 3px #001b27ad)}
 .panorama .bio {
@@ -140,8 +164,11 @@
 .panorama .brand img {display:none}
 .panorama .article-nav .catalog {border-radius:12px}
 .panorama .article-nav .catalog {
-  background:color-mix(in srgb,var(--paper) 88%,transparent);
-  backdrop-filter:blur(16px);
+  background:color-mix(in srgb,var(--paper) 96%,transparent);
+  backdrop-filter:blur(8px);
+}
+@media (prefers-contrast:more),(prefers-reduced-transparency:reduce) {
+  .panorama .article-nav .catalog {background:var(--paper);backdrop-filter:none}
 }
 @media(min-width:701px){
   .panorama .article-nav .bridge {width:min(530px,86vw)}

@@ -37,6 +37,10 @@ const view = params.get('scene');
 // Old scene links select only the persistent wallpaper.
 const scene = layout === 'd' && view !== 'classic' ? (view === 'window' ? 'window' : 'bay') : '';
 const appearance = scene ? useAppearance(value => { dark.value=value; }) : ref(null);
+const navPages = computed(() => scene && appearance.value
+  ? [pages[0]!, ...appearance.value.order, pages[pages.length-1]!]
+  : pages);
+function position(index:number) { return navPages.value.indexOf(pages[index]!); }
 const imageSource=computed(()=>dark.value && appearance.value?.nightImage || appearance.value?.image);
 const backgroundStyle = computed(() => {
   const t = appearance.value;
@@ -154,7 +158,7 @@ if (layout === 'd') {
     const start = getComputedStyle(content);
     const origin = { opacity: start.opacity, transform: start.transform };
     cancelMotion();
-    const offset = crossesHome ? 0 : Math.sign(page.value - target) * 14;
+    const offset = crossesHome ? 0 : Math.sign(position(page.value) - position(target)) * 14;
     motion = content.animate([origin, { opacity: 0, transform: `translateX(${offset}px)` }],
       { duration: crossesHome ? 145 : 115, easing: 'ease-in' });
     await motion.finished.catch(() => {});
@@ -164,15 +168,15 @@ if (layout === 'd') {
     const timing = { duration: 350, easing: 'cubic-bezier(.2,.75,.25,1)' };
     // Keep the paper, wallpaper and music player in place. Only move the visible section.
     if (current && previous) {
-      const distance = Math.sign(current - previous) * Math.min(40, innerWidth * .06);
+      const distance = Math.sign(position(current) - position(previous)) * Math.min(40, innerWidth * .06);
       motion = visiblePage()?.animate([
         { opacity: 0, transform: `translateX(${distance}px)` },
         { opacity: 1, transform: 'none' },
       ], timing);
     }
     const links = navigation.value?.querySelectorAll<HTMLElement>(':scope > a, .article-nav > a');
-    const before = links?.[previous];
-    const after = links?.[current];
+    const before = links?.[position(previous)];
+    const after = links?.[position(current)];
     if (!before || !after || innerWidth <= 700 || !('pseudoElement' in KeyframeEffect.prototype)) return;
     const delta = before.getBoundingClientRect().left - after.getBoundingClientRect().left;
     underline = after.animate([{ transform: `translateX(${delta}px)` }, { transform: 'none' }],
@@ -338,9 +342,9 @@ function jump(id: string) {
         }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" ref="navigation" :class="{ open }">
           <template v-if="layout === 'd'">
-            <template v-for="(path, i) in scene ? pages : pages.slice(0, 4)" :key="path">
+            <template v-for="path in scene ? navPages : pages.slice(0, 4)" :key="path">
               <ArticleMenu
-                v-if="i === 1"
+                v-if="path === pages[1]"
                 :rows="rows"
                 :mode="mode"
                 :phase="phase"
@@ -350,7 +354,7 @@ function jump(id: string) {
                 @close="open = false"
               />
               <RouterLink v-else :to="{ path, query: scene ? { mode, scene } : route.query }" @click="open = false">{{
-                labels.coast[i]
+                labels.coast[pages.indexOf(path)]
               }}</RouterLink>
             </template>
             <button v-if="!landing && !scene" class="utility-link" @click="jump('utilities')">日历与音乐</button>
@@ -575,11 +579,11 @@ function jump(id: string) {
       {{ player.isPlaying?'暂停':'继续播放' }} · {{ player.currentTrack.title }}
     </button>
     <SearchDesk v-if="scene" ref="searchDesk" :mode="mode" :scene="scene" :disabled="wallpaper" @open="open=false; idle=false" />
-    <MobileNav v-if="scene && !landing" :scene="scene" :mode="mode" :still="still" />
+    <MobileNav v-if="scene && !landing" :paths="navPages" :scene="scene" :mode="mode" :still="still" />
     <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
       <img :src="author.avatar" alt="" />
       <h2>{{ appearance?.name ?? author.name }}</h2>
-      <p>{{ appearance?.intro ?? author.intro }}</p>
+      <p>{{ (appearance?.intro ?? author.intro).replace(/\*\*([^*\n]+)\*\*/g, '$1') }}</p>
       <a :href="author.github">GitHub ↗</a>&emsp;
       <RouterLink :to="{path:'/d/about',query:{scene,mode}}" @click="profile?.close()">关于我 →</RouterLink>
       <button autofocus @click="profile?.close()">关闭</button>
