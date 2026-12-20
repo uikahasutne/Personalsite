@@ -98,3 +98,23 @@ pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json 和 pnpm --dir apps/web
 ## M1 V10.1 · 首页壁纸、一言和季节
 Q1、5、7、40、65。scenery.ts 统一处理主图加勾选预设、每次打开随机、首页轮播、当地时段、深色专用图优先及强调色。Studio 与 panorama.css 在解码后淡入，其他栏目暂停轮播。ThemeDesk、theme、edition 支持本机设置与旧数据，WelcomePage 和 SeaBreeze 支持自填一言、春樱、夏萤、秋叶和冬雪。默认设置不变。未接入视频、远程句源、服务端保存、逐页取色或自动对比度校正。
 pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --dir apps/web exec eslint studio --max-warnings=0、NODE_ENV=development 下 pnpm --dir apps/web exec vite build studio --config vite.config.ts --outDir ../../../.local/scene-dev-101 通过，有大分块提示。独立 Chrome 运行 node .local/scene101.cjs、clock101.cjs、random101.cjs、v8extra.cjs、signature.cjs 通过。覆盖轮播与阅读冻结、颜色变化、换句不移位、指定时钟、冬季、减弱动效、选图范围、深色覆盖及配置兼容。未做实体手机与 Computer Use 人工复核。
+
+## M1 V10.2–10.6 · 2026-12-20
+
+当前交付在 5196 端口的 D 原型及工作台。以下记录更新 [访谈核对基线](VISUAL_AUDIT.md) 对应条目。原正式站点和管理入口保留，工作台不向生产站点发布。
+
+| 版本 | 本轮可用功能与关键文件 | 数据边界和未完成项 |
+| --- | --- | --- |
+| V10.2 · 5a40e8f | ArticleShelf、EssayPage、art、StudioMarkdown、edition 和共享 Markdown 解析器。默认左文右图，列表与网格可切换。单篇与分类设置、三种页头、相关阅读、四种纸张、字体与透明度。代码窗口支持文件名、折叠、放大和全屏，连续命名代码块形成标签页，提示框识别 TIP、NOTE 和 WARNING。 | API 列表按页获取后去重，热力图和月份基于已取得的所有文章。大库性能及真实非空分页未验证。系列仍用演示数据，缺正式评论、收藏和版本历史。 |
+| V10.3 · a1d9a96 | NoteLibrary、NotePage、NoteGraph、notebooks。学习、纸张、动漫、图书馆主题，复习队列、揭晓、自评和双向关联。 | 学习状态和关联仅在本机。缺私人权限、跨设备同步、完整 Obsidian 导入、AI 和全库关系分析。 |
+| V10.4 · 5240e58 | LifeAlbum、LifeCollection、LifeHub、LifeJournal、LifeMusic。照片瀑布流和日期整理，日记、随想、足迹、影视与游戏记录，年度筛选、评分、照片、本地播放队列和 LRC 歌词定位。 | 记录存本机，音频和歌词限当前页面会话。无网易云、Bangumi、Steam 同步、全国地图和线上发布。 |
+| V10.5 · 271d050 | StudioDirectory、CommunityDesk、directoryContent、localBoard。项目当前页筛选、演示项目历程和关联文章、关于页设备与图册、友链审核预演及留言墙。 | 申请与留言只保存在本机。GitHub 导入、健康检测、正式审核、反垃圾、邮件和 OAuth 待接入。 |
+| V10.6 · 5047bab | Workbench、OverviewDesk、ThemeDesk、DraftDesk、ArtDesk。拖动概览模块、栏目与社交入口，保留按钮排序。草稿有分栏、源码、预览、专注、大纲、模板和统计。素材库有缩略图、文件夹、标签、许可、引用保护和封面焦点预览。 | 拖动针对指定列表和模块，尚无任意画布排版。图片存 IndexedDB，封面规则、草稿和布局在当前浏览器。尚未接入正式后台版本发布、跨设备素材管理、Word 导入、CDN 或定时任务。 |
+
+### 体验与验证
+
+- 在 /workbench?tab=covers 选择演示文章，导入图片并保存，再选全宽横幅、调整焦点、应用到本机文章，点击查看文章。/workbench?tab=media 可查看图片引用。代码示例见 /d/articles?post=markdown-render-pipeline，在代码围栏的语言后添加 `title="language.ts"` 可显示文件名。
+- [文章纸张](evidence/visual/v106/reading102.jpg) · [代码窗口](evidence/visual/v106/code102.jpg) · [笔记桌面](evidence/visual/v106/note103-1366.jpg) · [笔记手机](evidence/visual/v106/note103-360.jpg) · [歌词](evidence/visual/v106/music1041280.jpg) · [项目](evidence/visual/v106/v105360project.jpg) · [封面工作台](evidence/visual/v106/covers106.jpg)
+- pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --filter @blog/markdown typecheck、pnpm --filter @blog/markdown test（8 个文件、60 项）、pnpm --filter @blog/web build、NODE_ENV=development 下 pnpm --dir apps/web exec vite build studio --config vite.config.ts --outDir ../../../.local/studio-106-final 通过。构建仍有大于 500 kB 的分块提示。
+- 使用现有 .local/v7-api.ps1 启动隔离 MySQL 13316/blog_test 和本机 API 8080。node .local/api106.cjs 通过，/api/v1 下 articles、moments、archives、projects、profile、settings、albums、games、music 均返回 200。文章、项目等为空，未写入业务数据。
+- 独立 Chrome 的本机脚本逐一执行通过。命令为 node .local/文件名.cjs，文件名为 art106、write106、notes103、life104、community105、extra105、api106、v9、audit-polish、links、v8extra、width106。最后一项覆盖 360、390、768、1024、1440 宽度的五个工作台入口和代码阅读，确认无页面横向溢出及桌面代码全屏进出。脚本不随仓库提交。Computer Use 浏览器连接不可用，未验收实体手机。
