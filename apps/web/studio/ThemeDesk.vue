@@ -27,6 +27,14 @@ const schedule = computed(() => {
   }));
 });
 const socialError = computed(()=>!draft.value.socials.every(validSocial));
+const drag=ref<{kind:'nav'|'social';index:number}>();
+function drop(kind:'nav'|'social',target:number){
+  if(drag.value?.kind!==kind)return;
+  const from=drag.value.index;
+  if(kind==='social')edit({socials:moved(draft.value.socials,from,target-from)});
+  else edit({order:moved(draft.value.order,from,target-from)});
+  drag.value=undefined;
+}
 function moved<T>(items:T[], index:number, step:number) {
   const result = items.slice();
   result.splice(index+step,0,...result.splice(index,1));
@@ -279,7 +287,8 @@ function download(){
         </div>
         <h2>{{ homeTools.social }}</h2>
         <div v-for="(item,i) in draft.socials" :key="i" class="social-edit">
-          <div class="order-row">
+          <div class="order-row" @dragover.prevent @drop.prevent="drop('social',i)">
+            <span class="handle" title="拖动排序" draggable="true" @dragstart="drag={kind:'social',index:i}" @dragend="drag=undefined">⠿</span>
             <select :aria-label="homeTools.icon" :value="item.icon" @change="updateSocial(i,{icon:($event.target as HTMLSelectElement).value})">
               <option v-for="(text,key) in homeTools.icons" :key="key" :value="key">{{ text }}</option>
             </select>
@@ -295,7 +304,8 @@ function download(){
         <button :disabled="draft.socials.length>=5" @click="edit({socials:[...draft.socials,{icon:'link',label:'',url:'',newTab:true}]})">＋ {{ homeTools.add }}</button>
         <h2>{{ homeTools.nav }}</h2>
         <small>{{ homeTools.hint }}</small>
-        <div v-for="(path,i) in draft.order" :key="path" class="order-row">
+        <div v-for="(path,i) in draft.order" :key="path" class="order-row" @dragover.prevent @drop.prevent="drop('nav',i)">
+          <span class="handle" title="拖动排序" draggable="true" @dragstart="drag={kind:'nav',index:i}" @dragend="drag=undefined">⠿</span>
           <span>{{ labels.coast[pages.indexOf(path)] }}</span>
           <button :aria-label="homeTools.up+labels.coast[pages.indexOf(path)]" :disabled="!i" @click="edit({order:moved(draft.order,i,-1)})">↑</button>
           <button :aria-label="homeTools.down+labels.coast[pages.indexOf(path)]" :disabled="i===draft.order.length-1" @click="edit({order:moved(draft.order,i,1)})">↓</button>
@@ -346,7 +356,9 @@ input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .social-edit{margin:12px 0;padding-bottom:12px;border-bottom:1px solid #dde5df}
 .social-edit [role=alert]{color:#a43c27}
 .order-row{display:flex;gap:6px;align-items:center}
-.order-row>:first-child{margin-right:auto}
+.order-row>:nth-child(2){margin-right:auto}
+.handle{font-size:20px;color:#607c70;cursor:grab;padding:2px 5px;user-select:none}
+.order-row:hover{background:#eff5f0}
 .order-row button{min-width:36px;font-size:15px}
 .order-row select,.night select{border:1px solid #cfdad4;border-radius:6px;background:white;padding:5px}
 output{float:right;font-variant-numeric:tabular-nums}

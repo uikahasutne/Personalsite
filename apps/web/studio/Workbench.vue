@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch, onUnmounted, defineAsyncComponent } from 'vue';
 import ThemeDesk from './ThemeDesk.vue';
+const ArtDesk=defineAsyncComponent(()=>import('./ArtDesk.vue'));
 const OverviewDesk=defineAsyncComponent(()=>import('./OverviewDesk.vue'));
 const DraftDesk=defineAsyncComponent(()=>import('./DraftDesk.vue'));
 const entries=[
   {id:'overview',name:'概览',group:'工作台',path:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'},
   {id:'write',name:'文章草稿',group:'内容',path:'M14 5l5 5M4 20l5-1L21 7l-5-5L4 14zM12 21h9'},
+  {id:'covers',name:'封面与页头',group:'排版',path:'M3 4h18v16H3z M11 4v16M5 9h4M5 13h3 M12 17l4-6 5 6'},
+  {id:'media',name:'图片素材',group:'素材',path:'M3 7h14v14H3z M7 3h14v14 M3 17l5-5 4 4 2-2 3 3'},
   {id:'theme',name:'主题与壁纸',group:'外观',path:'M3 4h18v16H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.1'},
 ];
 const fromUrl=()=>entries.find(item=>item.id===new URLSearchParams(location.search).get('tab'))??entries[0]!;
@@ -64,6 +67,7 @@ watch(collapsed,value=>localStorage.setItem('studio.compact',value?'yes':'no'));
         <KeepAlive>
           <OverviewDesk v-if="current.id==='overview'" @open="open" />
           <DraftDesk v-else-if="current.id==='write'" />
+          <ArtDesk v-else-if="current.id==='covers'||current.id==='media'" :key="current.id" :media="current.id==='media'" />
           <ThemeDesk v-else />
         </KeepAlive>
       </main>
@@ -82,11 +86,12 @@ button:disabled{cursor:default;opacity:.48}
 </style>
 <style scoped>
 .studio-shell{display:grid;grid-template-columns:244px minmax(0,1fr)}
+.workspace{min-width:0}
 .sidebar{height:100dvh;display:flex;position:sticky;top:0;background:#f6f7f5;border-right:1px solid #e3e6e1;z-index:6}
 .rail,nav{display:flex;flex-direction:column}
-.rail{width:62px;align-items:center;padding:16px 0;gap:12px;border-right:1px solid #e3e6e1}
+.rail{overflow:auto;flex-shrink:0;width:62px;align-items:center;padding:16px 0;gap:12px;border-right:1px solid #e3e6e1}
 .rail a{margin-bottom:25px}
-.rail button{width:38px;height:38px;display:grid;place-items:center;border-radius:9px;color:#64716b}
+.rail button{flex-shrink:0;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;color:#64716b}
 svg{width:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
 .rail button[aria-pressed=true]{background:#28594f;color:white}
 nav{flex:1;padding:16px;overflow:auto}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MarkdownReader } from '@blog/markdown';
+import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
@@ -20,6 +20,39 @@ const messages = {
   importError: '读取 Markdown 文件失败，请重试。',
   discard: '当前修改尚未保存。放弃修改并继续吗？',
 };
+const layouts={split:'分栏',source:'源码',preview:'预览'};
+const layout=ref<keyof typeof layouts>('split');
+const focused=ref(false);
+const editor=ref<HTMLTextAreaElement>();
+const outline=computed(()=>{
+  const headings=[];
+  let fence='';
+  let offset=0;
+  for(const line of markdown.value.split('\n')){
+    const marker=line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    if(marker&&!fence)fence=marker;
+    else if(marker?.startsWith(fence)&&marker.length>=fence.length)fence='';
+    const match=!fence&&line.match(/^(#{1,6})\s+(.+)/);
+    if(match)headings.push({offset,text:match[2],level:match[1]!.length});
+    offset+=line.length+1;
+  }
+  return headings;
+});
+function jump(offset:number){
+  if(!editor.value)return;
+  editor.value.focus();
+  editor.value.setSelectionRange(offset,offset);
+  const line=markdown.value.slice(0,offset).split('\n').length-1;
+  editor.value.scrollTop=Math.max(0,line*parseFloat(getComputedStyle(editor.value).lineHeight)-35);
+}
+function snippet(value:string){
+  const area=editor.value;
+  if(!area)return;
+  const start=area.selectionStart;
+  area.setRangeText(value,start,area.selectionEnd,'end');
+  markdown.value=area.value;
+  area.focus();
+}
 const storageKey = 'personalsite:studio:drafts:v8';
 const drafts = ref<Draft[]>([]);
 const activeId = ref<string>(crypto.randomUUID());
@@ -139,7 +172,7 @@ function exportMarkdown() {
 </script>
 
 <template>
-  <section class="draft-desk" :aria-label="messages.eyebrow">
+  <section class="draft-desk" :class="{focused}" :aria-label="messages.eyebrow" @keydown.esc="focused=false">
     <header class="desk-heading">
       <div>
         <p class="eyebrow">{{ messages.eyebrow }}</p>
@@ -174,14 +207,28 @@ function exportMarkdown() {
         </div>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <p v-else class="save-status" role="status">{{ dirty ? messages.pending : persisted ? messages.saved : messages.initial }}</p>
-        <div class="sheet">
-          <label class="editor-panel">
+        <div class="draft-toolbar modes">
+          <button v-for="(label,id) in layouts" :key="id" :aria-pressed="id===layout" @click="layout=id">{{ label }}</button>
+          <button :aria-pressed="focused" @click="focused=!focused">{{ focused?'退出专注':'专注写作' }}</button>
+          <small>{{ markdown.replace(/\s/g,'').length }} 字 · 约 {{ Math.max(1,Math.ceil(markdown.length/420)) }} 分钟</small>
+        </div>
+        <div v-if="layout!=='preview'" class="draft-toolbar insert">
+          <button @click="snippet('\n> [!TIP]\n> 提示内容\n\n')">提示框</button>
+          <button @click="snippet('\n```ts title=&quot;example.ts&quot;\nconst answer = 42;\n```\n\n')">代码片段</button>
+          <button @click="snippet('\n## 背景\n\n## 实现\n\n## 验证\n\n## 小结\n')">技术手记模板</button>
+          <select v-if="outline.length" aria-label="文章大纲" @change="jump(Number(($event.target as HTMLSelectElement).value));($event.target as HTMLSelectElement).selectedIndex=0">
+            <option value="">文章大纲</option>
+            <option v-for="entry in outline" :key="entry.offset" :value="entry.offset">{{ '\u3000'.repeat(entry.level-1)+entry.text }}</option>
+          </select>
+        </div>
+        <div class="sheet" :class="{single:layout!=='split'}">
+          <label v-show="layout!=='preview'" class="editor-panel">
             <span class="panel-heading">{{ messages.editor }}</span>
-            <textarea v-model="markdown" spellcheck="false" />
+            <textarea ref="editor" v-model="markdown" spellcheck="false" />
           </label>
-          <section class="preview-panel" :aria-label="messages.preview">
+          <section v-show="layout!=='source'" class="preview-panel" :aria-label="messages.preview">
             <h3 class="panel-heading">{{ messages.preview }}</h3>
-            <MarkdownReader v-if="markdown" :source="markdown" preview />
+            <StudioMarkdown v-if="markdown" :source="markdown" preview />
             <p v-else class="local-note">{{ messages.emptyPreview }}</p>
           </section>
         </div>
@@ -191,6 +238,13 @@ function exportMarkdown() {
 </template>
 
 <style scoped>
+.draft-desk.focused .desk-layout,.sheet.single {grid-template-columns:minmax(0,1fr)}
+.focused .draft-sidebar,.focused .desk-heading {display:none}
+.draft-desk .modes button[aria-pressed=true] {background:#285842;color:white}
+.modes,.insert {margin:8px 0}
+.modes small {margin-left:auto;color:#55655a}
+.draft-desk .insert button,.insert select {border:0;background:#eef4ef;font-size:13px;max-width:100%;padding:6px 10px;border-radius:6px}
+
 .draft-desk {
   container-type: inline-size;
   color: #222a24;

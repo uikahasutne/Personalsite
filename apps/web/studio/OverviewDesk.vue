@@ -1,10 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { onActivated, computed, onMounted, onUnmounted, ref } from 'vue';
 import { listArchives, listArticles, type ArchiveMonth, type Summary } from '../src/api/articles';
 import { listMoments, listProjects } from '../src/api/content';
 import { author } from './edition';
 
 const emit = defineEmits<{ open: [section: 'write' | 'theme'] }>();
+const orderKey='studio.overview.layout';
+const widgets=['最新文章','发布日历','本机草稿'];
+const order=ref([0,1,2]);
+const dragging=ref(-1);
+const warning=ref('');
+const drafts=ref<{id:string;title:string;updatedAt:number}[]>([]);
+onActivated(()=>{
+  try {
+    const saved=JSON.parse(localStorage.getItem(orderKey)??'null');
+    if(Array.isArray(saved)&&saved.length===3&&order.value.every(i=>saved.includes(i)))order.value=saved;
+    const records=JSON.parse(localStorage.getItem('personalsite:studio:drafts:v8')??'[]');
+    if(Array.isArray(records))drafts.value=records.filter(item=>typeof item?.title==='string').slice(0,5);
+  }catch{warning.value='无法读取本机布局和草稿。'}
+});
+function move(id:number,to:number){
+  const from=order.value.indexOf(id);
+  if(from<0||to<0||to>=order.value.length)return;
+  order.value.splice(from,1);
+  order.value.splice(to,0,id);
+  dragging.value=-1;
+  try{localStorage.setItem(orderKey,JSON.stringify(order.value))}
+  catch{warning.value='布局仅在当前页面有效。'}
+}
 const copy = {
   welcome: '欢迎回到工作台', introduction: '查看站点的公开内容和发布记录。',
   write: '去写作', theme: '去主题', articles: '已发布文章', projects: '公开项目',
@@ -98,45 +121,65 @@ onUnmounted(() => controller.abort());
       <button type="button" @click="load">{{ copy.retry }}</button>
     </div>
 
+    <p v-if="warning" role="status">{{ warning }}</p>
     <div class="details">
-      <section class="panel">
-        <h2>{{ copy.recent }}</h2>
-        <ul v-if="recent?.length" class="recent">
-          <li v-for="article in recent" :key="article.id">
-            <a :href="`/articles/${encodeURIComponent(article.slug)}`">{{ article.title }}</a>
-            <time v-if="articleDate(article)" :datetime="article.publishedAt ?? article.updatedAt">
-              {{ articleDate(article) }}
-            </time>
-          </li>
-        </ul>
-        <p v-else-if="recent" class="muted">{{ copy.noArticles }}</p>
-        <p v-else class="muted">—</p>
-      </section>
-
-      <section class="panel">
-        <h2>{{ copy.calendar }}</h2>
-        <p class="muted">{{ copy.calendarHint }}</p>
-        <template v-if="archives?.length">
-          <div class="year">
-            <button type="button" :aria-label="copy.previous" :disabled="year <= earliestYear" @click="year--">‹</button>
-            <strong aria-live="polite">{{ year }}</strong>
-            <button type="button" :aria-label="copy.next" :disabled="year >= latestYear" @click="year++">›</button>
-          </div>
-          <ol class="months">
-            <li v-for="{ month, total } in calendar" :key="month" :class="{ active: total > 0 }">
-              <span>{{ month }}月</span>
-              <strong>{{ total }} {{ copy.count }}</strong>
+      <section v-for="(id,i) in order" :key="id" class="panel" @dragover.prevent @drop.prevent="move(dragging,i)">
+        <div class="sort">
+          <span draggable="true" title="拖动排列模块" @dragstart="dragging=id" @dragend="dragging=-1">⠿</span>
+          <button :aria-label="'前移'+widgets[id]" :disabled="!i" @click="move(id,i-1)">←</button>
+          <button :aria-label="'后移'+widgets[id]" :disabled="i===order.length-1" @click="move(id,i+1)">→</button>
+        </div>
+        <template v-if="id===0">
+          <h2>{{ copy.recent }}</h2>
+          <ul v-if="recent?.length" class="recent">
+            <li v-for="article in recent" :key="article.id">
+              <a :href="`/d/articles?mode=api&post=${encodeURIComponent(article.slug)}`">{{ article.title }}</a>
+              <time v-if="articleDate(article)" :datetime="article.publishedAt ?? article.updatedAt">
+                {{ articleDate(article) }}
+              </time>
             </li>
-          </ol>
+          </ul>
+          <p v-else-if="recent" class="muted">{{ copy.noArticles }}</p>
+          <p v-else class="muted">—</p>
         </template>
-        <p v-else-if="archives" class="muted">{{ copy.noArchive }}</p>
-        <p v-else class="muted">—</p>
+        <template v-else-if="id===1">
+          <h2>{{ copy.calendar }}</h2>
+          <p class="muted">{{ copy.calendarHint }}</p>
+          <template v-if="archives?.length">
+            <div class="year">
+              <button type="button" :aria-label="copy.previous" :disabled="year <= earliestYear" @click="year--">‹</button>
+              <strong aria-live="polite">{{ year }}</strong>
+              <button type="button" :aria-label="copy.next" :disabled="year >= latestYear" @click="year++">›</button>
+            </div>
+            <ol class="months">
+              <li v-for="{ month, total } in calendar" :key="month" :class="{ active: total > 0 }">
+                <span>{{ month }}月</span>
+                <strong>{{ total }} {{ copy.count }}</strong>
+              </li>
+            </ol>
+          </template>
+          <p v-else-if="archives" class="muted">{{ copy.noArchive }}</p>
+          <p v-else class="muted">—</p>
+        </template>
+        <template v-else>
+          <h2>本机草稿</h2>
+          <ul v-if="drafts.length" class="recent">
+            <li v-for="draft in drafts" :key="draft.id"><span>{{ draft.title||'未命名草稿' }}</span><time>{{ new Date(draft.updatedAt).toLocaleDateString() }}</time></li>
+          </ul>
+          <p v-else class="muted">当前浏览器暂无草稿。</p>
+          <button @click="emit('open','write')">进入稿件 →</button>
+        </template>
       </section>
     </div>
   </div>
 </template>
 
 <style scoped>
+.sort {display:flex;align-items:center;margin-bottom:12px;gap:6px}
+.sort span {cursor:grab;color:#668077;font-size:20px;margin-right:auto;user-select:none}
+.sort button {width:32px;height:32px;color:#286355}
+.details .panel {min-width:0;overflow-wrap:anywhere}
+
 .overview { color: #253832; max-width: 1200px; margin-inline: auto; }
 .welcome {
   min-height: 252px;
