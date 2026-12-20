@@ -8,6 +8,7 @@ import { getSettings } from '../src/api/settings';
 import { isValidMediaUrl } from '../src/lib/settings';
 import { author } from './edition';
 import { projectSamples } from './projectSamples';
+import { directoryText as copy, extras, profileSketch, gear } from './directoryContent';
 import CommunityDesk from './CommunityDesk.vue';
 
 const props = defineProps<{mode:string}>();
@@ -16,7 +17,10 @@ const router = useRouter();
 const community = route.path.endsWith('/community');
 const about = route.path.endsWith('/about');
 const status = {ACTIVE:'维护中', COMPLETED:'已完成', PLANNED:'计划中', ARCHIVED:'已归档'};
-type Work = Pick<Project,'title'|'description'|'cover'|'status'|'techStack'|'repoUrl'|'demoUrl'|'id'>;
+type Work = Pick<Project,'title'|'description'|'cover'|'status'|'techStack'|'repoUrl'|'demoUrl'|'id'> & Partial<Pick<Project,'updatedAt'>>;
+const keyword = ref('');
+const state = ref('');
+const memory = ref(0);
 const works = ref<Work[]>([]);
 const profile = ref<Profile>();
 const name = ref('');
@@ -30,6 +34,14 @@ const total = ref(0);
 const size = 8;
 const demo = props.mode !== 'api';
 const selected = computed(()=>works.value.find(item=>item.id===route.query.project));
+const filtered = computed(()=>works.value.filter(work=>
+  (!state.value || state.value===work.status) &&
+  [work.title,work.description,...work.techStack].some(part=>part.toLowerCase().includes(keyword.value.trim().toLowerCase()))
+));
+const story = computed(()=>demo && selected.value && Object.hasOwn(extras,selected.value.id)
+  ? extras[selected.value.id as keyof typeof extras] : undefined);
+function resetFilters(){keyword.value='';state.value='';}
+watch(page,resetFilters);
 const long = props.mode==='long' ? '沿着海岸线记录每个停靠的车站与旅途中的光影'.repeat(4) : '';
 const heading = ref<HTMLElement>();
 watch([attempt,page],async (_,__,cleanup)=>{
@@ -83,7 +95,15 @@ function turn(delta:number){
         <RouterLink v-if="page>1 && phase==='empty'" :to="{query:{...route.query,page:undefined,project:undefined}}">返回第一页</RouterLink>
       </p>
       <section v-else-if="about && profile" class="spread bio-page">
-        <img class="photo" src="/desk.png" alt="" />
+        <div v-if="demo" class="album-strip">
+          <img class="photo" :src="profileSketch[memory]!.image" :alt="profileSketch[memory]!.alt" />
+          <div class="film" role="group" :aria-label="copy.gallery">
+            <button v-for="(entry,i) in profileSketch" :key="entry.date" :aria-pressed="memory===i" @click="memory=i">
+              <img :src="entry.image" :alt="entry.alt" />
+            </button>
+          </div>
+        </div>
+        <img v-else class="photo" src="/desk.png" alt="" />
         <div>
           <img v-if="profile.avatar" class="portrait" :src="profile.avatar" alt="" />
           <h2>{{ name }}</h2>
@@ -93,15 +113,40 @@ function turn(delta:number){
             <a v-if="isSafeHttpsUrl(link.url)" :href="link.url" rel="noopener noreferrer" target="_blank">{{ link.label }} ↗</a>
           </template>
         </div>
+        <div v-if="demo" class="memories">
+          <div>
+            <h3>{{ copy.tools }}</h3>
+            <p v-for="tool in gear" :key="tool">{{ tool }}</p>
+          </div>
+          <div>
+            <h3>{{ copy.history }}</h3>
+            <button v-for="(entry,i) in profileSketch" :key="entry.date" class="moment" :aria-pressed="memory===i" @click="memory=i">
+              <time>{{ entry.date }}</time><span>{{ entry.title }}</span>
+            </button>
+            <p aria-live="polite">{{ profileSketch[memory]!.body }}</p>
+          </div>
+        </div>
       </section>
       <template v-else>
+        <div v-if="!route.query.project" class="tools-row">
+          <input v-model="keyword" type="search" :aria-label="copy.search" :placeholder="copy.search" />
+          <select v-model="state" :aria-label="copy.filter">
+            <option value="">{{ copy.all }}</option>
+            <option v-for="(label,key) in status" :key="key" :value="key">{{ label }}</option>
+          </select>
+          <template v-if="keyword||state">
+            <small role="status">{{ copy.count }} {{ filtered.length }} / {{ works.length }}</small>
+            <button @click="resetFilters">{{ copy.clear }}</button>
+          </template>
+        </div>
+        <p v-if="!route.query.project&&!filtered.length" role="status">{{ copy.none }}</p>
         <RouterLink v-if="route.query.project" :to="{query:{...route.query,project:undefined}}">← 全部项目</RouterLink>
         <p v-if="route.query.project && !selected" role="status">当前页没有这个项目。</p>
-        <article v-for="(work,i) in selected?[selected]:route.query.project?[]:works" :key="work.id" class="spread" :class="{detail:selected}">
+        <article v-for="work in selected?[selected]:route.query.project?[]:filtered" :key="work.id" class="spread" :class="{detail:selected}">
           <img v-if="work.cover && (demo || isValidMediaUrl(work.cover))" class="photo" :src="work.cover" :alt="work.title" />
           <div v-else class="folio" aria-hidden="true">{{ work.title.slice(0,1) }}</div>
           <div>
-            <small>{{ String((page-1)*size+(selected?works.indexOf(work):i)+1).padStart(2,'0') }}  /  {{ status[work.status] }}</small>
+            <small>{{ String((page-1)*size+works.indexOf(work)+1).padStart(2,'0') }}  /  {{ status[work.status] }}</small>
             <h2><RouterLink :to="{query:{...route.query,project:work.id}}">{{ work.title }}</RouterLink></h2>
             <p v-if="!selected" class="excerpt">{{ work.description }}</p>
             <MarkdownReader v-else :source="work.description" />
@@ -109,6 +154,17 @@ function turn(delta:number){
             <RouterLink v-if="!selected" :to="{query:{...route.query,project:work.id}}">查看项目 →</RouterLink>
             <a v-if="isSafeHttpsUrl(work.repoUrl)" :href="work.repoUrl" target="_blank" rel="noopener noreferrer">源代码 ↗</a>
             <a v-if="isSafeHttpsUrl(work.demoUrl)" :href="work.demoUrl" target="_blank" rel="noopener noreferrer">在线体验 ↗</a>
+          </div>
+          <p v-if="work.updatedAt" class="stack">{{ copy.updated }} · {{ work.updatedAt.slice(0,10) }}</p>
+          <div v-if="story" class="project-story">
+            <h3>{{ copy.architecture }}</h3>
+            <ol class="flow">
+              <li v-for="step in story.flow" :key="step">{{ step }}</li>
+            </ol>
+            <h3>{{ copy.milestones }}</h3>
+            <p v-for="[date,entry] in story.history" :key="date"><time>{{ date }}</time>{{ entry }}</p>
+            <h3>{{ copy.related }}</h3>
+            <RouterLink :to="{path:'/d/articles',query:{mode,scene:route.query.scene,post:story.related.slug}}">{{ story.related.title }} →</RouterLink>
           </div>
         </article>
         <div v-if="total>size && !selected" class="pager">
@@ -137,7 +193,30 @@ a:hover {text-decoration:underline}
 .detail {display:block;margin-top:18px}
 .detail .photo {max-height:50svh;margin-bottom:24px}
 button:disabled {opacity:.5}
+h3 {font:normal 21px/1.5 var(--title);margin:24px 0 10px}
+.tools-row,.film,.flow {display:flex;align-items:center;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.tools-row input,.tools-row select {border:0;border-bottom:1px solid var(--edge);background:var(--paper);color:inherit;font:inherit;padding:9px 0;min-width:0;max-width:100%}
+.tools-row input {flex:1 1 220px}
+.album-strip {min-width:0}
+.film {margin:10px 0;gap:8px}
+.film button {width:64px;padding:3px;margin:0;opacity:.6}
+.film img {width:100%;aspect-ratio:1.5;border-radius:3px}
+.film button[aria-pressed=true] {opacity:1;box-shadow:0 0 0 1px var(--accent)}
+.memories {display:grid;grid-column:1/-1;grid-template-columns:42% 1fr;column-gap:7%;border-top:1px solid var(--edge);margin-top:26px}
+.bio-page {row-gap:0}
+.moment {min-height:44px;margin-bottom:12px;color:var(--muted)}
+.moment[aria-pressed=true] {color:var(--accent);text-decoration:underline;text-underline-offset:6px}
+.project-story,.memories {line-height:1.9}
+.project-story {border-top:1px solid var(--edge);margin-top:22px}
+time {color:var(--muted);margin-right:12px;font-variant-numeric:tabular-nums}
+.flow {padding:0;list-style:none;gap:12px;color:var(--accent)}
+.flow li+li::before {content:'→';margin-right:12px;color:var(--muted)}
 @media(max-width:740px){
+  .memories {display:block;margin-top:0}
+  .flow {display:grid;gap:4px}
+  .flow li+li::before {content:'↓'}
+  .tools-row {gap:10px}
+  .tools-row input {flex-basis:164px}
   .spread {display:flex;flex-direction:column;align-items:stretch;gap:16px;padding:22px 0}
   .bio-page .photo {aspect-ratio:2}
   .portrait {width:56px}
