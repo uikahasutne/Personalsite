@@ -4,15 +4,18 @@ import { author, welcome } from './edition';
 import type { Appearance } from './theme';
 const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
 defineEmits<{ about: [] }>();
-function ripple(event: PointerEvent) {
-  if (!props.scene || props.still || (event.target as HTMLElement).closest('a,button')) return;
-  const ring = document.createElement('i');
-  ring.className = 'ripple';
-  ring.style.left = event.pageX + 'px';
-  ring.style.top = event.pageY + 'px';
-  (event.currentTarget as HTMLElement).append(ring);
-  ring.animate([{ scale: 0.1, opacity: 0.8 }, { scale: 1, opacity: 0 }], 680)
-    .finished.finally(() => ring.remove());
+function ripple(event: MouseEvent) {
+  if (!props.scene || props.still || !event.detail || (event.target as Element).closest('a,button,dialog')) return;
+  const surface = event.currentTarget as HTMLElement;
+  const splash = document.createElement('span');
+  splash.className = 'ripple';
+  splash.setAttribute('aria-hidden','true');
+  splash.style.left = event.clientX + 'px';
+  splash.style.top = event.clientY + 'px';
+  for (let i=0;i<3;i++) splash.append(document.createElement('i'));
+  surface.append(splash);
+  // Also clean up if motion is disabled while a wave is expanding.
+  window.setTimeout(()=>splash.remove(),1500);
 }
 const editor = ref<HTMLDialogElement>();
 const storageKey = 'studio.homeLink';
@@ -60,7 +63,7 @@ function save(next?: Link) {
 }
 </script>
 <template>
-  <main class="welcome" @pointerdown="ripple">
+  <main class="welcome" @click="ripple">
     <section>
       <template v-if="scene">
         <button v-if="appearance?.avatar !== false" class="avatar" aria-label="关于我" @click="$emit('about')">

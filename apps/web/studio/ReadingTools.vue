@@ -8,6 +8,7 @@ const props = defineProps<{
 }>();
 
 const progress = ref(0);
+const showTop = ref(false);
 const activeHeading = ref('');
 const resumePosition = ref(0);
 const launcher = ref<HTMLButtonElement>();
@@ -85,6 +86,7 @@ function readPosition() {
 }
 
 function measure(save = false) {
+  showTop.value = window.scrollY > 64;
   const prose = document.getElementById('prose');
   if (!prose) return;
 
@@ -181,6 +183,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <button
+    v-show="showTop" type="button" class="back-top" aria-label="返回顶部"
+    :title="`已阅读 ${progress}% · 返回顶部`" @click="returnToTop"
+  >
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <circle cx="22" cy="22" r="20" class="track" />
+      <circle
+        cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100"
+        :stroke-dashoffset="100-progress" transform="rotate(-90 22 22)"
+      />
+      <path d="M22 30V14m-7 7 7-7 7 7" />
+    </svg>
+  </button>
   <div
     class="reading-tools"
     role="group"
@@ -200,7 +215,6 @@ onBeforeUnmount(() => {
         <progress :value="progress" max="100" />
       </label>
       <div class="commands">
-        <button type="button" @click="returnToTop">返回顶部</button>
         <button type="button" :aria-expanded="settingsOpen" aria-controls="reading-settings" @click="settingsOpen = !settingsOpen">
           阅读设置
         </button>
@@ -228,6 +242,16 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.back-top {
+  position:fixed;z-index:5;right:clamp(16px,4vw,60px);bottom:18px;
+  display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+  color:var(--accent);background:var(--paper);box-shadow:0 3px 16px #07182624;
+}
+.back-top svg {width:44px;height:44px;stroke-width:2}
+.track {stroke:var(--edge)}
+.back-top:hover path {translate:0 -2px}
+.back-top path {transition:translate .18s ease}
+:global(.panorama:has(.mini-play) .back-top) {margin-bottom:56px}
 .reading-tools {
   position:fixed;
   z-index:5;
@@ -266,9 +290,9 @@ a {display:block;padding:8px;color:var(--muted);overflow-wrap:anywhere;font-size
 a:is(:hover,:focus-visible) {color:var(--accent)}
 
 @media (max-width:700px) {
-  .reading-tools {bottom:calc(74px + env(safe-area-inset-bottom) + 8px)}
+  .reading-tools,.back-top {bottom:calc(74px + env(safe-area-inset-bottom) + 8px)}
 }
 @media print {
-  .reading-tools {display:none}
+  .reading-tools,.back-top {display:none}
 }
 </style>

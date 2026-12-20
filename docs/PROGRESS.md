@@ -84,3 +84,6 @@ StudioDirectory 接入项目分页、个人资料与站点设置。CommunityDesk
 
 ## M1 V9 · 搜索、阅读和手机导航
 按 Q50、Q53–58 实装。6.2 Sol 协助 MobileNav 和阅读组件。Chrome Computer Use 实测首页打开搜索、输入海风吹过、回车进入文章、打开阅读设置。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，仍有大分块提示。node .local/v9.cjs 覆盖 360、390、701、980、1366 宽度，验证四类结果、筛选、键盘与历史、移动底栏收展、目录、字号、桌面全屏。node .local/v9extra.cjs 验证首次动效、主题、长标题、搜索重试、真实文章查询及动态项目 200 空态。node .local/v8extra.cjs 验证主题兼容。node .local/v9note.cjs 用模拟响应验证首屏之外的笔记直达及失败重试，真实库无匹配记录。未测实体手机。
+
+## M1 V9 · 四项交互修正
+ArticleRail 以当前文章列表按日计数，支持悬停、轻触和方向键。ReadingTools 将回顶入口移到右下，并共用正文进度。WelcomePage 与 panorama.css 调整落水涟漪和首页防误选。pnpm --dir apps/web exec eslint studio/WelcomePage.vue studio/ReadingTools.vue studio/ArticleRail.vue --fix --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/polish.cjs 通过。独立 Chrome 1280/390 宽度验证日期与发布数、热力图键盘和触控、进度环、回顶、双击防误选、正文可选及关闭动效。检查落水动画中间帧。用户当前 Chrome 窗口另有用途，未切换窗口操作；未测实体手机。
