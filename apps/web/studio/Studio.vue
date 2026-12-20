@@ -136,8 +136,17 @@ function drift(event: PointerEvent) {
 function syncMotion() {
   systemStill.value = reduced.matches;
 }
+function syncMotionPreference(event: StorageEvent) {
+  if (event.storageArea === localStorage && (event.key === 'studioMotion' || event.key === null)) {
+    paused.value = localStorage.studioMotion === 'off';
+  }
+}
 reduced.addEventListener('change', syncMotion);
-onUnmounted(() => reduced.removeEventListener('change', syncMotion));
+window.addEventListener('storage', syncMotionPreference);
+onUnmounted(() => {
+  reduced.removeEventListener('change', syncMotion);
+  window.removeEventListener('storage', syncMotionPreference);
+});
 function toggleMotion() {
   paused.value = !paused.value;
   localStorage.studioMotion = paused.value ? 'off' : 'on';
@@ -327,12 +336,15 @@ function jump(id: string) {
             v-if="layout === 'd' && !slug && !systemStill"
             class="motion-switch"
             :aria-label="paused ? '开启动效' : '关闭动效'"
-            :title="paused ? '开启动效' : '关闭动效'"
+            :title="paused ? '动效已关闭，点击开启' : '动效已开启，点击关闭'"
             @click="toggleMotion"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg v-if="paused" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M10 8v8l6-4Z" fill="currentColor" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 8h9a3 3 0 1 0-3-3M2 12h17a2 2 0 1 0-2-2M5 16h9a3 3 0 1 1-3 3" />
-              <path v-if="paused" d="M3 3l18 18" />
             </svg>
           </button>
           <button

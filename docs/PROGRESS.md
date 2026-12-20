@@ -69,3 +69,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V6 · 栏目动效
 2026-12-20。文章、笔记和生活按导航顺序左右淡入，桌面金色下划线跟随移动。首页保留原有淡入淡出。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json 和 pnpm --filter @blog/web build 通过，存在大分块提示。node .local/sections.cjs 按导航激活及动画完成状态验证前进、后退、连点、关闭动效和系统减少动态。node .local/geometry.cjs 验证五宽度壁纸稳定，node .local/life-extra.cjs 验证音乐连续播放和生活接口。未使用 Computer Use，未测真机。
+
+## M1 V6 · 动效偏好
+Computer Use 在窗边版生活页确认开关原为关闭，开启后切到笔记。Studio.vue 同步同源标签页的动效偏好，调整关闭图标及提示。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/motion-sync.cjs、node .local/sections.cjs 通过。改后原 Chrome 窗口不可用，双标签页与栏目动画用自动化验证。
