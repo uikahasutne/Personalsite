@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onUnmounted, ref } from 'vue';
+import { computed, defineAsyncComponent, nextTick, onUnmounted, ref, watch } from 'vue';
 import { listMoments, MOMENT_MAX_IMAGES } from '../src/api/content';
 import { safeMediaUrl } from '../src/lib/content';
 import { read, section } from './edition';
@@ -39,8 +39,7 @@ async function load(retry=false) {
       }));
     }
     phase.value='ready';
-    const target = entries.value.find(p=>p.id===route.query.entry);
-    if (target?.body) await show(target);
+    if (page.value<=1) await openTarget();
   } catch {phase.value='error';}
 }
 
@@ -49,6 +48,14 @@ const visible = computed(()=>entries.value.filter(p=>p.date.startsWith(filter.va
 const selected = ref<Entry>();
 const dialog = ref<HTMLDialogElement>();
 const index = ref(0);
+async function openTarget(){
+  const target=entries.value.find(p=>p.id===route.query.entry);
+  if(target){
+    filter.value='';
+    await show(target);
+  }else dialog.value?.close();
+}
+watch(()=>route.query.entry,openTarget);
 async function show(entry:Entry, at=-1) {
   selected.value=entry;
   index.value=at;
@@ -117,7 +124,8 @@ void load();
         <img v-if="index>=0" class="zoom" :src="selected.images[index]" :alt="selected.title" />
         <div v-else class="text">
           <h2>{{ selected.title }}</h2>
-          <Reader :source="selected.body" />
+          <Reader v-if="selected.body" :source="selected.body" />
+          <p v-else>{{ selected.text }}</p>
         </div>
       </template>
     </dialog>

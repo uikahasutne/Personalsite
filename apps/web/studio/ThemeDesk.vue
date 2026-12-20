@@ -172,6 +172,12 @@ function download(){
         </div>
         <label class="file">选择本地图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="load($event,true)" /></label>
         <small>{{ draft.image.startsWith('data:')?'已选择本机图片 · ':'' }}PNG、JPEG、WebP · 最大 1 MB</small>
+        <label class="night">深色模式壁纸
+          <select :value="draft.nightImage" @change="edit({nightImage:($event.target as HTMLSelectElement).value});dark=true">
+            <option value="">沿用主壁纸</option>
+            <option v-for="item in presets" :key="item.src" :value="item.src">{{ item.name }}</option>
+          </select>
+        </label>
         <label v-for="key in (['x','mobileX','y','shade'] as const)" :key="key" class="range">
           {{ {x:'桌面水平焦点',mobileX:'手机水平焦点',y:'垂直焦点',shade:'暗色遮罩'}[key] }}
           <output>{{ draft[key] }}%</output>
@@ -186,6 +192,7 @@ function download(){
         <div class="options">
           <label><input type="checkbox" :checked="draft.avatar" @change="edit({avatar:!draft.avatar})" />显示头像</label>
           <label><input type="checkbox" :checked="draft.particles" @change="edit({particles:!draft.particles})" />飘浮粒子</label>
+          <label><input type="checkbox" :checked="draft.entrance" @change="edit({entrance:!draft.entrance})" />首次访问时壁纸渐清</label>
         </div>
         <div class="options">
           <label class="file">导入配置<input type="file" accept=".json" @change="load($event,false)" /></label>
@@ -226,6 +233,8 @@ label,small{display:block}
 .file:focus-within{outline:2px solid #286355}
 input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .range{margin-top:13px}
+.night{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.night select{border:1px solid #cfdad4;border-radius:6px;background:white;padding:5px}
 output{float:right;font-variant-numeric:tabular-nums}
 input{accent-color:#286355}
 input[type=range]{width:100%;margin:6px 0 0}

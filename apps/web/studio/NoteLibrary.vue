@@ -2,17 +2,36 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { groupNotes, studyLabels, type Study } from './notebooks';
-import { author, section, type Post } from './edition';
+import { author, read, section, type Post } from './edition';
 const NotePage = defineAsyncComponent(() => import('./NotePage.vue'));
 const props = defineProps<{ rows:Post[]; mode:string; phase:string; still:boolean }>();
 defineEmits<{retry:[]}>();
 const route = useRoute();
 const router = useRouter();
 const live = computed(() => props.mode === 'api');
-const notes = computed(() => props.rows.filter(p => section(p,props.mode) === 1));
+const loaded = computed(() => props.rows.filter(p => section(p,props.mode) === 1));
+const extra = ref<Post>();
+const notes = computed(() => extra.value ? [...loaded.value,extra.value] : loaded.value);
 const books = computed(() => groupNotes(notes.value,live.value));
 const slug = computed(() => typeof route.query.note === 'string' ? route.query.note : '');
 const current = computed(() => notes.value.find(p => p.slug === slug.value));
+// A search link can point beyond the first page of the public article feed.
+const lookup=ref('');
+const retry=ref(0);
+watch([slug,loaded,()=>props.phase,retry],async ([id,items,phase],_,cleanup)=>{
+  extra.value=undefined;
+  lookup.value='';
+  if(!live.value||!id||items.some(p=>p.slug===id)||!['ready','empty'].includes(phase))return;
+  let active=true;
+  cleanup(()=>{active=false});
+  lookup.value='loading';
+  try{
+    const [post]=await read('api',id,false);
+    if(!active)return;
+    if(post && section(post,'api')===1)extra.value=post;
+    lookup.value='';
+  }catch{if(active)lookup.value='error'}
+},{immediate:true});
 const query = ref('');
 const filter = ref('');
 const key = 'studio.study.' + (live.value?'api':'demo');
@@ -62,7 +81,7 @@ watch(current, post => {
 </script>
 <template>
   <NotePage
-    v-if="current && phase==='ready'" :key="current.slug" :post="current" :notes="notes" :live="live"
+    v-if="current && (phase==='ready'||extra)" :key="current.slug" :post="current" :notes="notes" :live="live"
     :still="still" :state="state(current.slug)" :temporary="temporary" @open="open" @record="record"
   />
   <main v-else ref="library" class="notebooks">
@@ -71,7 +90,8 @@ watch(current, post => {
       <p v-if="notes.length">{{ books.length }} 本&emsp;{{ notes.length }} 篇笔记</p>
     </div>
     <section class="volumes">
-      <div v-if="phase==='loading'" role="status">正在打开书架…</div>
+      <div v-if="phase==='loading'||lookup==='loading'" role="status">正在打开书架…</div>
+      <div v-else-if="lookup==='error'" role="alert">笔记读取失败。<button @click="retry++">重试</button></div>
       <div v-else-if="phase==='error'" role="alert">笔记加载失败。<button @click="$emit('retry')">重试</button></div>
       <div v-else-if="slug" role="status">未找到这篇笔记。<RouterLink class="shelf-back" :to="target()">返回书架</RouterLink></div>
       <p v-else-if="!notes.length" role="status">暂无公开笔记</p>

@@ -196,3 +196,35 @@
 @media(max-width:700px){
   .panorama .backdrop.configured {background-position:var(--mobile-x) var(--focus-y)}
 }
+:root:has(.panorama)::view-transition-old(root),
+:root:has(.panorama)::view-transition-new(root) {
+  animation:none;
+  mix-blend-mode:normal;
+}
+.panorama footer {gap:8px 20px;flex-wrap:wrap}
+.panorama footer select {max-width:145px}
+.panorama:not(.still) .tools button:active {scale:.92}
+@media(max-width:700px) {
+  .panorama:not(.landing) .reading-surface {padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .panorama:not(.landing) .mini-play {bottom:calc(74px + env(safe-area-inset-bottom));max-width:56vw}
+  .panorama footer {font-size:13px}
+  .panorama footer label {display:flex;align-items:center;gap:6px}
+}
+@media(max-width:360px) {
+  .d.panorama .tools button,.panorama .to-music {width:30px}
+}
+@media(min-width:701px) and (max-width:820px) {
+  .d.panorama .tools button,.panorama .to-music {width:32px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .panorama.entering:not(.still) .backdrop {animation:focus-wallpaper .8s ease-out}
+  .panorama.entering:not(.still) .portrait {animation:welcome-mark .66s ease-out}
+}
+@keyframes focus-wallpaper {
+  from {filter:blur(9px) brightness(.88)}
+  to {filter:blur(0) brightness(1)}
+}
+@keyframes welcome-mark {
+  from {opacity:0;scale:.94}
+  to {opacity:1;scale:1}
+}

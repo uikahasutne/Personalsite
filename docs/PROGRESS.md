@@ -81,3 +81,6 @@ StudioDirectory 接入项目分页、个人资料与站点设置。CommunityDesk
 
 ## M1 V8 · 本地工作台
 /workbench 复用 5196 原型入口，独立加载工作台样式。6.2 Sol 协助 OverviewDesk 和 DraftDesk。主题使用受限图片和 JSON 配置，通过同源 iframe 预览并向当前浏览器的访客原型同步。Chrome Computer Use 进入工作台，切换窗边和手机预览，取消后恢复桌面，未写用户配置。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，部分块超过 500 kB。node .local/v8.cjs 通过，覆盖四宽度、主题冲突、回滚、无效配置、自选图片、Markdown 保存恢复与导入导出。文章、动态、项目、归档经测试 API 均返回 200。node .local/v8extra.cjs 发现切回主题时 iframe 加载时序问题，增加就绪通知后通过，覆盖手机焦点、暗色、粒子、头像、配置导出再导入及折叠侧栏。
+
+## M1 V9 · 搜索、阅读和手机导航
+按 Q50、Q53–58 实装。6.2 Sol 协助 MobileNav 和阅读组件。Chrome Computer Use 实测首页打开搜索、输入海风吹过、回车进入文章、打开阅读设置。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，仍有大分块提示。node .local/v9.cjs 覆盖 360、390、701、980、1366 宽度，验证四类结果、筛选、键盘与历史、移动底栏收展、目录、字号、桌面全屏。node .local/v9extra.cjs 验证首次动效、主题、长标题、搜索重试、真实文章查询及动态项目 200 空态。node .local/v8extra.cjs 验证主题兼容。node .local/v9note.cjs 用模拟响应验证首屏之外的笔记直达及失败重试，真实库无匹配记录。未测实体手机。

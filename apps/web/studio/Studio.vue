@@ -14,6 +14,8 @@ import NoteLibrary from './NoteLibrary.vue';
 import LifeHub from './LifeHub.vue';
 import CoastHome from './CoastHome.vue';
 import StudioDirectory from './StudioDirectory.vue';
+import SearchDesk from './SearchDesk.vue';
+import MobileNav from './MobileNav.vue';
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const route = useRoute();
@@ -34,11 +36,12 @@ const view = params.get('scene');
 // Old scene links select only the persistent wallpaper.
 const scene = layout === 'd' && view !== 'classic' ? (view === 'window' ? 'window' : 'bay') : '';
 const appearance = scene ? useAppearance(value => { dark.value=value; }) : ref(null);
+const imageSource=computed(()=>dark.value && appearance.value?.nightImage || appearance.value?.image);
 const backgroundStyle = computed(() => {
   const t = appearance.value;
   if (!t) return;
   return {
-    backgroundImage: `url("${t.image}")`,
+    backgroundImage: `url("${imageSource.value}")`,
     '--focus-x': t.x+'%', '--focus-y': t.y+'%', '--mobile-x': t.mobileX+'%',
     '--night': `rgb(0 18 38 / ${Math.min(95,t.shade+(dark.value?35:0))}%)`,
   };
@@ -60,6 +63,7 @@ const back = computed(() => {
   return '/d/articles?' + query;
 });
 const profile = ref<HTMLDialogElement>();
+const searchDesk = ref<InstanceType<typeof SearchDesk>>();
 const wallpaper = ref(false);
 const restore = ref<HTMLButtonElement>();
 const viewButton = ref<HTMLButtonElement>();
@@ -72,24 +76,61 @@ function showProfile() {
   open.value = false;
   profile.value?.showModal();
 }
-const dark = ref(
-  localStorage.studioTheme
-    ? localStorage.studioTheme === 'dark'
-    : matchMedia('(prefers-color-scheme: dark)').matches,
-);
+const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+const preference = ref(localStorage.studioTheme || 'system');
+function night(){
+  const hour=new Date().getHours();
+  if(preference.value==='time')return hour>=19 || hour<7;
+  if(preference.value==='system')return systemTheme.matches;
+  return preference.value==='dark';
+}
+const dark = ref(night());
+function syncTheme(){dark.value=night()}
+systemTheme.addEventListener('change',syncTheme);
+const clock=window.setInterval(()=>{if(preference.value==='time')syncTheme()},60000);
+onUnmounted(()=>{
+  systemTheme.removeEventListener('change',syncTheme);
+  clearInterval(clock);
+});
 watchEffect(() => {
   const theme = dark.value ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
   document.documentElement.className = layout === 'b' ? 'print' : '';
 });
-function toggle() {
-  dark.value = !dark.value;
-  localStorage.studioTheme = dark.value ? 'dark' : 'light';
+function chooseTheme(value:string){
+  localStorage.studioTheme=preference.value=value;
+  syncTheme();
+}
+function toggle(event:MouseEvent) {
+  const target=dark.value?'light':'dark';
+  if(!scene || still.value || !document.startViewTransition){chooseTheme(target);return}
+  const {left,top,width,height}=(event.currentTarget as HTMLElement).getBoundingClientRect();
+  const x=left+width/2, y=top+height/2;
+  const radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  const transition=document.startViewTransition(async()=>{
+    chooseTheme(target);
+    await nextTick();
+  });
+  void transition.ready.then(()=>{
+    document.documentElement.animate({
+      clipPath:[0,radius].map(r=>`circle(${r}px at ${x}px ${y}px)`),
+    },{duration:460,easing:'ease-out',pseudoElement:'::view-transition-new(root)'});
+  }).catch(()=>{ /* The browser can skip the animation on resize. */ });
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const systemStill = ref(reduced.matches);
 const paused = ref(localStorage.studioMotion === 'off');
 const still = computed(() => systemStill.value || paused.value);
+const entering = ref(false);
+if(scene && landing.value && !still.value && appearance.value?.entrance!==false && window.parent===window){
+  try{
+    if(!localStorage.getItem('studio.welcomed')){
+      entering.value=true;
+      localStorage.setItem('studio.welcomed','yes');
+    }
+  }catch{ /* Storage is optional for the welcome animation. */ }
+}
+watch([page,still],()=>{entering.value=false});
 const backdrop = ref<HTMLElement>();
 const surface = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
@@ -274,12 +315,12 @@ function jump(id: string) {
 </script>
 <template>
   <div
-    :class="[layout, composition, { desk: appearance ? appearance.image === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="[layout, composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
   >
     <template v-if="layout === 'd'">
-      <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" />
+      <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" @animationend.self="entering=false" />
       <SeaBreeze v-if="appearance?.particles !== false" />
     </template>
     <header
@@ -327,6 +368,9 @@ function jump(id: string) {
         <RouterLink v-else-if="slug && scene" :to="back">← 返回{{ page === 1 ? '文章' : '首页' }}</RouterLink>
         <a v-else-if="slug" :href="back">← 返回{{ page === 1 ? '文章' : '首页' }}</a>
         <div class="tools">
+          <button v-if="scene" aria-label="站内搜索" title="站内搜索 (Ctrl + K)" aria-keyshortcuts="Control+k Meta+k" @click="searchDesk?.show()">
+            <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
+          </button>
           <RouterLink
             v-if="scene && !slug" class="to-music" :to="{path:'/d/life',query:{scene,mode,tab:'music'}}"
             aria-label="音乐空间" title="音乐空间" @click="open=false"
@@ -509,6 +553,14 @@ function jump(id: string) {
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
         <a href="/">壁纸与原型</a>
+        <label v-if="scene">外观
+          <select aria-label="外观" :value="preference" @change="chooseTheme(($event.target as HTMLSelectElement).value)">
+            <option value="system">跟随系统</option>
+            <option value="time">定时 · 19:00–07:00 深色</option>
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select>
+        </label>
         <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
         <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
           <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
@@ -521,6 +573,8 @@ function jump(id: string) {
     >
       {{ player.isPlaying?'暂停':'继续播放' }} · {{ player.currentTrack.title }}
     </button>
+    <SearchDesk v-if="scene" ref="searchDesk" :mode="mode" :scene="scene" :disabled="wallpaper" @open="open=false; idle=false" />
+    <MobileNav v-if="scene && !landing" :scene="scene" :mode="mode" :still="still" />
     <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
       <img :src="author.avatar" alt="" />
       <h2>{{ appearance?.name ?? author.name }}</h2>

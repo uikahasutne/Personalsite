@@ -10,13 +10,69 @@ const props = defineProps<{
 const progress = ref(0);
 const activeHeading = ref('');
 const resumePosition = ref(0);
-const compact = ref(false);
+const launcher = ref<HTMLButtonElement>();
+const panelOpen = ref(false);
+const pinned = ref(false);
+const settingsOpen = ref(false);
+const fullscreen = ref(false);
+const fullscreenFailed = ref(false);
+let ownsFullscreen = false;
+
+function openOnHover(event: PointerEvent) {
+  if (event.pointerType === 'mouse') panelOpen.value = true;
+}
+
+function closePanel() {
+  panelOpen.value = false;
+  pinned.value = false;
+  directoryOpen.value = false;
+  settingsOpen.value = false;
+  fullscreenFailed.value = false;
+}
+
+function collapseOnLeave(event: PointerEvent) {
+  if (event.pointerType === 'mouse' && !pinned.value &&
+      !(event.currentTarget as HTMLElement).contains(document.activeElement)) closePanel();
+}
+
+function collapseOnBlur(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) closePanel();
+}
+
+function togglePanel() {
+  if (pinned.value) closePanel();
+  else {
+    pinned.value = true;
+    panelOpen.value = true;
+  }
+}
+
+function returnToTop() {
+  window.scrollTo({ top: 0, behavior: props.still ? 'instant' : 'smooth' });
+}
+
+function syncFullscreen() {
+  fullscreen.value = Boolean(document.fullscreenElement);
+  if (!fullscreen.value) ownsFullscreen = false;
+}
+
+async function toggleFullscreen() {
+  fullscreenFailed.value = false;
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await document.documentElement.requestFullscreen();
+      ownsFullscreen = true;
+    }
+  } catch {
+    fullscreenFailed.value = true;
+  }
+}
 const directoryOpen = ref(false);
 const storageKey = computed(() => `studio:reading:${props.slug}`);
 
 let frame = 0;
 let lastStoredPosition = 0;
-let viewport: MediaQueryList | undefined;
 let resizeObserver: ResizeObserver | undefined;
 
 function readPosition() {
@@ -66,7 +122,7 @@ function reset() {
   cancelAnimationFrame(frame);
   resumePosition.value = readPosition();
   lastStoredPosition = resumePosition.value;
-  directoryOpen.value = !compact.value;
+  closePanel();
   resizeObserver?.disconnect();
   const prose = document.getElementById('prose');
   if (prose) resizeObserver?.observe(prose);
@@ -79,6 +135,7 @@ async function resumeReading() {
 
   const savedPosition = resumePosition.value;
   resumePosition.value = 0;
+  launcher.value?.focus({ preventScroll: true });
   await nextTick();
   const rect = prose.getBoundingClientRect();
   const offset = Math.min(savedPosition, Math.max(0, rect.height - window.innerHeight + 80));
@@ -89,19 +146,15 @@ function jump(id: string) {
   const heading = document.getElementById(id);
   if (!heading) return;
 
-  if (compact.value) directoryOpen.value = false;
+  closePanel();
+  launcher.value?.focus({ preventScroll: true });
   requestAnimationFrame(() => {
     const top = window.scrollY + heading.getBoundingClientRect().top - 80;
     window.scrollTo({ top, behavior: props.still ? 'instant' : 'smooth' });
   });
 }
 
-function resize() {
-  const matches = viewport?.matches ?? false;
-  if (compact.value !== matches) {
-    compact.value = matches;
-    directoryOpen.value = !matches;
-  }
+function measureOnResize() {
   measure();
 }
 
@@ -109,44 +162,57 @@ watch(() => props.slug, reset, { flush: 'post' });
 watch(() => props.toc, () => measure(), { flush: 'post' });
 
 onMounted(() => {
-  viewport = window.matchMedia('(max-width: 850px)');
   resizeObserver = new ResizeObserver(() => measure());
-  resize();
+  syncFullscreen();
   reset();
   window.addEventListener('scroll', measureOnScroll, { passive: true });
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', measureOnResize);
+  document.addEventListener('fullscreenchange', syncFullscreen);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', measureOnScroll);
-  window.removeEventListener('resize', resize);
+  window.removeEventListener('resize', measureOnResize);
+  document.removeEventListener('fullscreenchange', syncFullscreen);
+  if (ownsFullscreen && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   resizeObserver?.disconnect();
   cancelAnimationFrame(frame);
 });
 </script>
 
 <template>
-  <div class="reading-tools" role="group" aria-label="阅读工具">
-    <label class="progress-label">
-      <span>阅读进度</span>
-      <span aria-hidden="true">{{ progress }}%</span>
-      <progress :value="progress" max="100" />
-    </label>
-    <button v-if="resumePosition" class="resume" type="button" @click="resumeReading">
-      继续上次阅读
+  <div
+    class="reading-tools"
+    role="group"
+    aria-label="阅读工具"
+    @pointerenter="openOnHover"
+    @pointerleave="collapseOnLeave"
+    @focusout="collapseOnBlur"
+    @keydown.esc.stop="closePanel(); launcher?.focus()"
+  >
+    <button ref="launcher" class="launcher" type="button" :aria-expanded="panelOpen" aria-controls="reading-tool-panel" @click="togglePanel">
+      阅读工具
     </button>
-    <template v-if="toc.length">
-      <button
-        v-if="compact"
-        class="directory-toggle"
-        type="button"
-        :aria-expanded="directoryOpen"
-        @click="directoryOpen = !directoryOpen"
-      >
-        {{ directoryOpen ? '收起目录' : '展开目录' }}
-      </button>
-      <nav v-show="directoryOpen" class="directory" aria-label="文章目录">
-        <strong v-if="!compact">目录</strong>
+    <div v-show="panelOpen" id="reading-tool-panel" class="tool-panel">
+      <label class="progress-label">
+        <span>阅读进度</span>
+        <span aria-hidden="true">{{ progress }}%</span>
+        <progress :value="progress" max="100" />
+      </label>
+      <div class="commands">
+        <button type="button" @click="returnToTop">返回顶部</button>
+        <button type="button" :aria-expanded="settingsOpen" aria-controls="reading-settings" @click="settingsOpen = !settingsOpen">
+          阅读设置
+        </button>
+        <button v-if="toc.length" type="button" :aria-expanded="directoryOpen" aria-controls="reading-directory" @click="directoryOpen = !directoryOpen">
+          目录
+        </button>
+        <button type="button" @click="toggleFullscreen">{{ fullscreen ? '退出全屏' : '全屏' }}</button>
+        <button v-if="resumePosition" type="button" @click="resumeReading">继续上次阅读</button>
+      </div>
+      <p v-if="fullscreenFailed" role="status">当前浏览器未能切换全屏。</p>
+      <div v-show="settingsOpen" id="reading-settings"><slot /></div>
+      <div v-if="toc.length" v-show="directoryOpen" id="reading-directory" role="navigation" aria-label="正文目录">
         <ol>
           <li v-for="item in toc" :key="item.id">
             <a
@@ -156,85 +222,53 @@ onBeforeUnmount(() => {
             >{{ item.text }}</a>
           </li>
         </ol>
-      </nav>
-    </template>
+      </div>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .reading-tools {
-  display: block;
-  color: var(--ink);
-  min-width: 0;
+  position:fixed;
+  z-index:5;
+  left:clamp(12px, 4vw, 60px);
+  bottom:18px;
+  display:grid;
+  grid-template-columns:auto;
+  justify-items:start;
+  color:var(--ink);
 }
 
-.progress-label {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.35rem;
-  color: var(--muted);
-  font-size: 0.8rem;
+.tool-panel,.launcher {
+  background:var(--paper);
+  border:1px solid var(--edge);
+  border-radius:10px;
+  box-shadow:0 4px 20px #07182619;
 }
 
-progress {
-  grid-column: 1 / -1;
-  width: 100%;
-  height: 0.35rem;
-  accent-color: var(--accent);
+.tool-panel {
+  grid-row:1;
+  width:min(280px, calc(100vw - 32px));
+  max-height: min(60dvh, 460px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:12px;
 }
 
-.reading-tools :is(.resume, .directory-toggle) {
-  margin-top: 0.65rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--edge);
-  border-radius: 0.25rem;
-  color: var(--ink);
-  background: var(--paper);
+.launcher {grid-row:2;min-height:44px;padding:0 12px;font-size:14px}
+.progress-label {display:grid;grid-template-columns:1fr auto;gap:5px;color:var(--muted);font-size:13px}
+progress {grid-column:1/-1;width:100%;height:6px;accent-color:var(--accent)}
+.commands {display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.commands button {min-height:36px;padding:0 8px;border:1px solid var(--edge);border-radius:5px;font-size:13px}
+button[aria-expanded=true],a[aria-current] {color:var(--accent)}
+ol {margin:8px 0 0;padding:0;list-style:none}
+a {display:block;padding:8px;color:var(--muted);overflow-wrap:anywhere;font-size:14px}
+a:is(:hover,:focus-visible) {color:var(--accent)}
+
+@media (max-width:700px) {
+  .reading-tools {bottom:calc(74px + env(safe-area-inset-bottom) + 8px)}
 }
-
-.reading-tools .directory {
-  display: block;
-  margin-top: 0.8rem;
-  max-height: 55vh;
-  overflow: auto;
-  font-size: 0.85rem;
-}
-
-.directory ol {
-  margin: 0.45rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.directory a {
-  display: block;
-  text-align:left;
-  line-height:1.65;
-  padding: 0.5rem 0.55rem;
-  border-inline-start: 2px solid var(--edge);
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.directory a:is(:hover, :focus-visible, [aria-current]) {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-
-@media (max-width: 850px) {
-  .reading-tools {
-    position: static;
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:12px;
-  }
-
-  .progress-label {flex:1;min-width:100px}
-  .reading-tools :is(.resume,.directory-toggle) {margin:0;border:none;font-size:14px;color:var(--accent)}
-  .reading-tools .directory {
-    width:100%;
-    max-height: 35vh;
-  }
+@media print {
+  .reading-tools {display:none}
 }
 </style>

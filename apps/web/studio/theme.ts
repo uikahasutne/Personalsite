@@ -9,7 +9,7 @@ export const presets = [
 ];
 export const defaults = {
   name:author.name, intro:author.intro, image:'/hill.png', x:60, y:50, mobileX:60,
-  shade:7, particles:true, avatar:true,
+  shade:7, particles:true, avatar:true, entrance:true, nightImage:'',
 };
 export type Appearance = typeof defaults;
 export function parseTheme(value:unknown): Appearance {
@@ -22,7 +22,10 @@ export function parseTheme(value:unknown): Appearance {
     !(presets.some(p=>p.src===t.image)||/^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(t.image)))
     throw Error('请检查图片、署名与焦点范围');
   const { name,intro,image,x,y,mobileX,shade,particles,avatar }=t;
-  return {name,intro,image,x,y,mobileX,shade,particles,avatar};
+  const entrance=t.entrance??true;
+  const nightImage=t.nightImage??'';
+  if(typeof entrance!=='boolean' || (nightImage!==''&&!presets.some(p=>p.src===nightImage)))throw Error('夜间壁纸或入场设置无效');
+  return {name,intro,image,x,y,mobileX,shade,particles,avatar,entrance,nightImage};
 }
 export function readAppearance(){
   const raw=localStorage.getItem(themeKey);

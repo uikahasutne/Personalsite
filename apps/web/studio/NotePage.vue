@@ -7,6 +7,8 @@ import { getArticle } from '../src/api/articles';
 import type { Post } from './edition';
 import { groupNotes, studyLabels, review, type Study } from './notebooks';
 import ReadingTools from './ReadingTools.vue';
+import ReadingSettings from './ReadingSettings.vue';
+import { useReadingPreferences } from './readingPreferences';
 import NoteGraph from './NoteGraph.vue';
 
 const props = defineProps<{post:Post;notes:Post[];live:boolean;still:boolean;state:Study;temporary:boolean}>();
@@ -20,6 +22,7 @@ const failed = ref(false);
 const toc = ref<{id:string;text:string}[]>([]);
 const expanded = ref(false);
 const focused = ref(false);
+const { size, leading, measure } = useReadingPreferences();
 async function load() {
   failed.value = false;
   try {
@@ -27,10 +30,10 @@ async function load() {
     if (!source.value) failed.value = true;
   } catch { failed.value = true; }
 }
-onMounted(()=>{if (props.live) void load();});
+onMounted(()=>{if (props.live && !source.value) void load();});
 </script>
 <template>
-  <main class="note-page" :class="{focused}">
+  <main class="note-page" :class="{focused}" :style="{'--measure':measure+'px','--size':size+'px','--leading':leading}">
     <div class="actions">
       <RouterLink aria-current-value="false" class="shelf-back" :to="{path:'/d/notes',query:{...route.query,note:undefined}}">← 返回书架</RouterLink>
       <button v-if="!focused" class="toggle" :aria-expanded="expanded" @click="expanded=!expanded">笔记目录</button>
@@ -70,10 +73,12 @@ onMounted(()=>{if (props.live) void load();});
         </section>
       </article>
       <aside v-show="!focused" class="related">
-        <ReadingTools v-if="source" :slug="post.slug" :toc="toc" :still="still" />
         <NoteGraph v-if="!live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
       </aside>
     </div>
+    <ReadingTools v-if="source && !failed" :slug="post.slug" :toc="toc" :still="still">
+      <ReadingSettings v-model:size="size" v-model:leading="leading" v-model:measure="measure" />
+    </ReadingTools>
   </main>
 </template>
 <style scoped>
@@ -84,7 +89,7 @@ onMounted(()=>{if (props.live) void load();});
 .actions .toggle {display:none}
 .workspace {display:grid;grid-template-columns:minmax(176px,18%) minmax(0,1fr) minmax(210px,19%);gap:4%;align-items:start}
 .focused .workspace {display:block}
-article {width:100%;max-width:770px;min-width:0;margin:auto}
+article {width:100%;max-width:var(--measure);min-width:0;margin:auto}
 .byline {justify-content:space-between;color:var(--muted);font-size:14px}
 select {background:var(--paper);color:var(--accent);min-height:36px;cursor:pointer}
 h1 {font-size:clamp(26px,2.5vw,40px);line-height:1.4;margin:14px 0 28px;text-wrap:balance}
@@ -97,7 +102,7 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
 .tree a:is([aria-current='page'],:hover) {color:var(--accent);border-color:currentColor}
 .related {display:grid;gap:26px}
 #prose :deep(.md-content p) {color:var(--ink)}
-#prose :deep(.md-reader) {font-size:17px;overflow-wrap:anywhere}
+#prose :deep(.md-reader) {font-size:var(--size);line-height:var(--leading);overflow-wrap:anywhere}
 .question {border-left:3px solid var(--accent);padding:4px 0 4px 21px;margin-top:52px}
 .question p {margin:10px 0;color:var(--ink)}
 .question details {margin:0;border:none;padding:0}
@@ -116,7 +121,6 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
   .window .workspace {row-gap:12px}
   .window .actions .toggle {display:none}
 
-  .window article {max-width:820px}
 }
 @media(max-width:1120px){
   .workspace {grid-template-columns:minmax(0,1fr) 225px}
@@ -129,7 +133,6 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
   .workspace>* {width:100%;max-width:740px;margin:auto}
   .related {position:static;max-height:none;overflow:visible}
   .related {display:contents}
-  .related :deep(.reading-tools) {order:-1;margin:0;width:100%}
   .tree.expanded {order:-2}
   .related :deep(.note-graph) {width:100%}
   .note-page {width:90%;margin-top:0}
@@ -138,6 +141,5 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
   .actions {margin-bottom:18px}
   .actions button {font-size:13px}
   .byline {font-size:13px}
-  #prose :deep(.md-reader) {font-size:16px}
 }
 </style>

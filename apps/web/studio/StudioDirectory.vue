@@ -7,6 +7,7 @@ import { getProfile, isSafeHttpsUrl, type Profile } from '../src/api/profile';
 import { getSettings } from '../src/api/settings';
 import { isValidMediaUrl } from '../src/lib/settings';
 import { author } from './edition';
+import { projectSamples } from './projectSamples';
 import CommunityDesk from './CommunityDesk.vue';
 
 const props = defineProps<{mode:string}>();
@@ -51,10 +52,7 @@ watch([attempt,page],async (_,__,cleanup)=>{
         profile.value={...info,avatar:info.avatar||site.avatar,intro:info.intro||site.signature,socials:info.socials.length?info.socials:site.socials};
       }
     } else if(demo){
-      works.value=[
-        {id:'palette',title:long||'拾色簿',cover:'/hill.png',description:'从一张照片里拾取五种颜色，按拍摄月份收进色谱。翻过一年，可以看到海从冬天的灰蓝变成夏天的青绿。',techStack:['TypeScript','Canvas'],status:'ACTIVE',repoUrl:'',demoUrl:''},
-        {id:'platform',title:'站台录音机',cover:'/train.png',description:'把每一次到站的环境声标在旅途时间线上，按车站和日期回听。',techStack:['Vue','Web Audio'],status:'PLANNED',repoUrl:'',demoUrl:''}
-      ];
+      works.value=projectSamples.map(work=>({...work,techStack:[...work.techStack],title:long || work.title}));
       total.value=works.value.length;
     } else {
       const result=await listProjects({page:page.value,size},options);

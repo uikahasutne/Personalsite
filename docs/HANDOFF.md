@@ -68,3 +68,6 @@ design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.conf
 
 ## M1 V8
 pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/workbench?tab=theme 预览与应用，/workbench?tab=write 写作，/d 查看本机效果。使用同一浏览器同源地址。主题图片最大 1 MB，导出 JSON 包含自选图片。草稿和主题仅在浏览器中，清空站点数据前请导出。不要将原型当作已认证的管理后台。
+
+## M1 V9
+/d 右上角放大镜或 Ctrl / Cmd + K 搜索，方向键选中、回车打开。手机底栏仅在栏目页显示。阅读工具位于文章和笔记左下，控件可固定。栏目页页脚选择外观，定时模式按浏览器本地时间 19 点至次日 7 点使用深色。/workbench?tab=theme 可配置深色预设及首次进入动画。使用原型地址，不会修改正式站点。
