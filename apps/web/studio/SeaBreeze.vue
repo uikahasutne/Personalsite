@@ -1,4 +1,28 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+
+const layer = ref<HTMLElement>();
+function scatter(x: number, y: number) {
+  if (!layer.value) return;
+  for (const fleck of layer.value.querySelectorAll('i')) {
+    const box = fleck.getBoundingClientRect();
+    const dx = box.left + box.width / 2 - x;
+    const dy = box.top + box.height / 2 - y;
+    const distance = Math.hypot(dx, dy);
+    if (!box.width || distance >= 180) continue;
+    const push = 30 * (1 - distance / 180) / Math.max(distance, 1);
+    // Keep the existing drift on translate, independent of the brief push.
+    const start = getComputedStyle(fleck).transform;
+    fleck.getAnimations().find(animation => animation.id === 'scatter')?.cancel();
+    fleck.animate([
+      { transform: start, easing: 'ease-out' },
+      { transform: 'translate(' + dx * push + 'px,' + dy * push + 'px)', offset: 0.23, easing: 'ease-in-out' },
+      { transform: 'none' },
+    ], { duration: 1150, id: 'scatter' });
+  }
+}
+defineExpose({ scatter });
+
 // Stable positions keep the composition unchanged across theme switches.
 const flecks = Array.from({ length: 58 }, (_, i) => {
   const y = (i * 37.37 + 4) % 98;
@@ -36,7 +60,7 @@ const tide = Array.from(
 );
 </script>
 <template>
-  <div class="breeze" aria-hidden="true">
+  <div ref="layer" class="breeze" aria-hidden="true">
     <svg class="water" viewBox="0 0 1440 255" preserveAspectRatio="none">
       <path v-for="d in tide" :key="d" :d="d" />
       <path class="sand" d="M-20 105 C320 204 403 105 716 200 S1280 62 1460 86" />

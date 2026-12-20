@@ -82,27 +82,42 @@
 }
 .d.landing :is(input,textarea,dialog) {user-select:text}
 .d.landing img {-webkit-user-drag:none}
-.panorama .ripple {
+.panorama .stardust {
+  --light:255 235 179;
   position:fixed;pointer-events:none;z-index:1;
-  width:0;height:0;color:#f3fcff;
+  color:#fffdf1;
+  animation:starlight 1.2s both;
 }
-.panorama .ripple i {
-  position:absolute;translate:-50% -50%;border-radius:50%;
-  width:clamp(150px,17vw,260px);aspect-ratio:1.65;
-  border:2px solid #edfbffe6;
-  box-shadow:0 2px 4px #002f4c69,inset 0 2px 3px #002e4c66,inset 0 -3px 7px #ceefff91;
-  background:radial-gradient(ellipse closest-side,transparent 78%,#c2eeff26 95%,transparent);
-  animation:water-wave 1.16s cubic-bezier(.15,.54,.34,.96) both;
+[data-theme=dark] .panorama .stardust {--light:167 212 255;color:#effaff}
+.panorama .stardust::before {
+  content:'';position:absolute;translate:-50% -50%;
+  width:108px;aspect-ratio:1;
+  background:radial-gradient(circle,rgb(var(--light) / .56),rgb(var(--light) / .18) 36%,transparent 70%);
+  animation:soft-flash .68s ease-out both;
 }
-.panorama .ripple i:nth-child(2) {animation-delay:.14s;animation-duration:1.05s;width:clamp(112px,13vw,196px)}
-.panorama .ripple i:nth-child(3) {animation-delay:.37s;animation-duration:.89s;width:clamp(74px,9vw,135px)}
-@keyframes water-wave {
-  from {transform:scale(.035);opacity:0}
-  14% {opacity:.96}
-  65% {opacity:.35}
-  to {transform:scale(1);opacity:0}
+.panorama .stardust i {
+  position:absolute;translate:-50% -50%;aspect-ratio:1;border-radius:50%;
+  background:currentColor;box-shadow:0 0 6px 1px rgb(var(--light) / .9);
+  animation:dust-drift 1s cubic-bezier(.15,.65,.3,1) both;
 }
-.panorama.still .ripple {display:none}
+.panorama .stardust i:nth-child(4n+1) {
+  aspect-ratio:.77;
+  clip-path:polygon(50% 0,60% 38%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 38%);
+}
+@keyframes soft-flash {
+  from {transform:scale(.25)}
+  to {transform:scale(1.2);opacity:0}
+}
+@keyframes starlight {
+  0%,45% {opacity:1}
+  to {opacity:0}
+}
+@keyframes dust-drift {
+  from {transform:scale(.25) rotate(-30deg)}
+  35% {transform:translate(calc(var(--dx) * .8),calc(var(--dy) * .8)) scale(1) rotate(0deg)}
+  to {transform:translate(var(--dx),calc(var(--dy) - 14px)) scale(.2) rotate(30deg)}
+}
+.panorama.still .stardust {display:none}
 @media(min-width:980px){
   .panorama nav {margin:0;position:absolute;left:50%;translate:-50%}
   .panorama .article-nav .bridge {left:50%;right:auto;translate:-50%;width:530px}

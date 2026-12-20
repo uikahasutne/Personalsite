@@ -17,6 +17,7 @@ import StudioDirectory from './StudioDirectory.vue';
 import SearchDesk from './SearchDesk.vue';
 import MobileNav from './MobileNav.vue';
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
+const breeze = ref<InstanceType<typeof SeaBreeze>>();
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const route = useRoute();
 const router = useRouter();
@@ -321,7 +322,7 @@ function jump(id: string) {
   >
     <template v-if="layout === 'd'">
       <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" @animationend.self="entering=false" />
-      <SeaBreeze v-if="appearance?.particles !== false" />
+      <SeaBreeze v-if="appearance?.particles !== false" ref="breeze" />
     </template>
     <header
       @focusout="
@@ -456,7 +457,7 @@ function jump(id: string) {
           目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
         </aside>
       </main>
-      <WelcomePage v-else-if="landing" ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @about="showProfile" />
+      <WelcomePage v-else-if="landing" ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @scatter="breeze?.scatter" @about="showProfile" />
       <CoastHome
         v-else-if="layout === 'd' && !slug"
         :still="still"

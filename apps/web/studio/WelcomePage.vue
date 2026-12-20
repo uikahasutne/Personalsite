@@ -3,19 +3,32 @@ import { ref } from 'vue';
 import { author, welcome } from './edition';
 import type { Appearance } from './theme';
 const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
-defineEmits<{ about: [] }>();
-function ripple(event: MouseEvent) {
+const emit = defineEmits<{ about: []; scatter: [x: number, y: number] }>();
+let nextId = 0;
+function makeDust() {
+  const count = 6 + Math.floor(Math.random() * 4);
+  const phase = Math.random() * Math.PI * 2;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = phase + (i + Math.random() * 0.6) * Math.PI * 2 / count;
+    const radius = 34 + Math.random() * 54;
+    return {
+      '--dx': Math.cos(angle) * radius + 'px',
+      '--dy': Math.sin(angle) * radius * 0.8 - 18 + 'px',
+      width: (i % 4 === 0 ? 8 + Math.random() * 6 : 2 + Math.random() * 2) + 'px',
+      animationDuration: 850 + Math.random() * 350 + 'ms',
+    };
+  });
+}
+const bursts = ref<{ id: number; x: number; y: number; dust: ReturnType<typeof makeDust> }[]>([]);
+function sparkle(event: MouseEvent) {
   if (!props.scene || props.still || !event.detail || (event.target as Element).closest('a,button,dialog')) return;
-  const surface = event.currentTarget as HTMLElement;
-  const splash = document.createElement('span');
-  splash.className = 'ripple';
-  splash.setAttribute('aria-hidden','true');
-  splash.style.left = event.clientX + 'px';
-  splash.style.top = event.clientY + 'px';
-  for (let i=0;i<3;i++) splash.append(document.createElement('i'));
-  surface.append(splash);
-  // Also clean up if motion is disabled while a wave is expanding.
-  window.setTimeout(()=>splash.remove(),1500);
+  const { clientX: x, clientY: y } = event;
+  emit('scatter', x, y);
+  if (bursts.value.length >= 4) bursts.value.shift();
+  bursts.value.push({ id: nextId++, x, y, dust: makeDust() });
+}
+function clearBurst(id: number) {
+  bursts.value = bursts.value.filter(burst => burst.id !== id);
 }
 const editor = ref<HTMLDialogElement>();
 const storageKey = 'studio.homeLink';
@@ -63,7 +76,14 @@ function save(next?: Link) {
 }
 </script>
 <template>
-  <main class="welcome" @click="ripple">
+  <main class="welcome" @click="sparkle">
+    <span
+      v-for="burst in bursts" :key="burst.id" class="stardust" aria-hidden="true"
+      :style="{ left: burst.x + 'px', top: burst.y + 'px' }"
+      @animationend.self="clearBurst(burst.id)" @animationcancel.self="clearBurst(burst.id)"
+    >
+      <i v-for="(style, index) in burst.dust" :key="index" :style="style" />
+    </span>
     <section>
       <template v-if="scene">
         <button v-if="appearance?.avatar !== false" class="avatar" aria-label="关于我" @click="$emit('about')">
