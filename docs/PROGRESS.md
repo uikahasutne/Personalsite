@@ -75,3 +75,6 @@ Computer Use 在窗边版生活页确认开关原为关闭，开启后切到笔�
 
 ## M1 · 统一原型
 文章默认画廊、笔记主题索引、生活月份手账，日历可展开。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/unified.cjs、node .local/sections.cjs 通过。Chrome Computer Use 实测首页进入画廊并返回，动效开启。移动端为模拟宽度。
+
+## M1 V7 · 项目与交流页面
+StudioDirectory 接入项目分页、个人资料与站点设置。CommunityDesk 仅演示友链分类、申请预览和临时留言回复。Chrome Computer Use 依次检查项目、关于、更多和留言板。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，部分分块超过 500 kB。node .local/v7.cjs 六宽度验证详情、分类、申请校验、留言回复、错误恢复与真实空态。node .local/sections.cjs 与构建并行时未采到一次退出动画，单独复测通过。通过 5196 代理访问本地测试服务 projects、profile、settings 均返回 200，项目列表和个人资料为空。未验证非空真实项目分页和移动真机。

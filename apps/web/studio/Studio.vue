@@ -12,6 +12,7 @@ import ArticleShelf from './ArticleShelf.vue';
 import NoteLibrary from './NoteLibrary.vue';
 import LifeHub from './LifeHub.vue';
 import CoastHome from './CoastHome.vue';
+import StudioDirectory from './StudioDirectory.vue';
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
 const route = useRoute();
@@ -239,7 +240,7 @@ if (layout === 'd') {
         return;
       }
       document.title = (labels.coast[i] ?? '首页') + ' · ' + author.site;
-      if (i > 0 && !life.value) ensureLoaded();
+      if (i > 0 && i < 4 && !life.value) ensureLoaded();
     },
     { immediate: true },
   );
@@ -247,7 +248,7 @@ if (layout === 'd') {
 function change(event: Event) {
   const query = new URLSearchParams(location.search);
   query.set('mode', (event.target as HTMLSelectElement).value);
-  if (!life.value) {
+  if (!life.value && page.value < 4) {
     location.assign(route.path + '?mode=' + query.get('mode') + variant);
     return;
   }
@@ -284,7 +285,7 @@ function jump(id: string) {
         }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
         <nav v-if="home && !slug" ref="navigation" :class="{ open }">
           <template v-if="layout === 'd'">
-            <template v-for="(path, i) in pages" :key="path">
+            <template v-for="(path, i) in scene ? pages : pages.slice(0, 4)" :key="path">
               <ArticleMenu
                 v-if="i === 1"
                 :rows="rows"
@@ -299,7 +300,6 @@ function jump(id: string) {
                 labels.coast[i]
               }}</RouterLink>
             </template>
-            <button v-if="scene" @click="showProfile">关于</button>
             <button v-if="!landing && !scene" class="utility-link" @click="jump('utilities')">日历与音乐</button>
           </template>
           <template v-else>
@@ -375,6 +375,7 @@ function jump(id: string) {
         }}&emsp;{{ label }} ↗</a>
       </main>
       <template v-else-if="life" />
+      <StudioDirectory v-else-if="scene && page >= 4" :key="route.path" :mode="mode" />
       <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :mode="mode" :still="still" @retry="load(true)" />
       <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
       <EssayPage v-else-if="writing && current" :key="slug" :post="current" :mode="mode" :still="still" :back="back" />
@@ -513,7 +514,8 @@ function jump(id: string) {
       <img :src="author.avatar" alt="" />
       <h2>{{ author.name }}</h2>
       <p>{{ author.intro }}</p>
-      <a :href="author.github">GitHub ↗</a>
+      <a :href="author.github">GitHub ↗</a>&emsp;
+      <RouterLink :to="{path:'/d/about',query:{scene,mode}}" @click="profile?.close()">关于我 →</RouterLink>
       <button autofocus @click="profile?.close()">关闭</button>
     </dialog>
     <button v-if="scene && landing && wallpaper" ref="restore" class="restore" aria-label="返回首页" @click="wallpaper = false" />
