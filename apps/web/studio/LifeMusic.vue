@@ -9,6 +9,55 @@ const player = usePlayerStore();
 const audio = ref<HTMLAudioElement>();
 const phase = ref<'loading' | 'ready' | 'error'>('loading');
 const motion = ref(true);
+const local = new Set<string>();
+const feedback = ref('');
+type Line = {time:number; text:string};
+const lyrics = ref(new Map<string,Line[]>());
+const lines = computed(()=>lyrics.value.get(track.value?.id ?? '') ?? []);
+const activeLine = computed(()=>{
+  for(let i=lines.value.length-1;i>=0;i--)if(lines.value[i]!.time<=player.currentTime)return i;
+  return -1;
+});
+const serverCount = computed(()=>player.tracks.filter(item=>!local.has(item.audioUrl)).length);
+
+function addAudio(event:Event) {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files??[]).filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|flac|m4a|ogg)$/i.test(f.name));
+  input.value='';
+  feedback.value=files.length?'':'请选择音频文件。';
+  const tracks=files.map(file=>{
+    const audioUrl=URL.createObjectURL(file);
+    local.add(audioUrl);
+    return {id:audioUrl,title:file.name.replace(/\.[^.]+$/,''),artist:'本地音乐',album:'',cover:'',audioUrl,externalUrl:''};
+  });
+  player.setPlaylist([...player.tracks,...tracks]);
+}
+
+async function addLyrics(event:Event) {
+  const input=event.target as HTMLInputElement;
+  const file=input.files?.[0];
+  const id=track.value?.id;
+  input.value='';
+  if(!file||!id)return;
+  try {
+    if(file.size>512000)throw Error();
+    const parsed:Line[]=[];
+    for(const line of (await file.text()).split(/\r?\n/)){
+      const tags=/\[(\d{1,3}):([0-5]\d(?:\.\d{1,3})?)\]/g;
+      const text=line.replace(tags,'').trim();
+      if(text)for(const match of line.matchAll(tags)) parsed.push({time:Number(match[1])*60+Number(match[2]),text});
+    }
+    if(!parsed.length)throw Error();
+    lyrics.value.set(id,parsed.sort((a,b)=>a.time-b.time));
+    feedback.value='';
+  }catch{feedback.value='请使用带时间标签的 UTF-8 LRC 歌词文件，大小不超过 500 KB。';}
+}
+
+function move(index:number, step:number) {
+  const list=player.tracks.slice();
+  list.splice(index+step,0,...list.splice(index,1));
+  player.setPlaylist(list);
+}
 const rotating = computed(
   () => props.active && !props.still && motion.value && !player.buffering && player.playback === 'playing',
 );
@@ -93,13 +142,22 @@ onMounted(() => {
   if (audio.value) release = player.bindAudio(audio.value);
   void load();
 });
-onUnmounted(() => release?.());
+onUnmounted(() => {
+  release?.();
+  for(const url of local) URL.revokeObjectURL(url);
+});
 </script>
 
 <template>
   <section class="life-music" aria-label="音乐">
     <audio ref="audio" preload="none" />
 
+    <div v-if="phase==='ready' && player.enabled" class="music-files">
+      <label>添加本地音乐<input type="file" accept="audio/*" multiple @change="addAudio" /></label>
+      <label v-if="track">导入当前曲目歌词<input type="file" accept=".lrc,text/plain" @change="addLyrics" /></label>
+      <small>音乐与歌词只在当前页面会话中使用，刷新后清空。</small>
+      <p v-if="feedback" role="alert">{{ feedback }}</p>
+    </div>
     <p v-if="phase === 'loading'" role="status">正在加载音乐…</p>
     <div v-else-if="phase === 'error'" class="music-message">
       <p role="alert">音乐加载失败</p>
@@ -119,7 +177,7 @@ onUnmounted(() => release?.());
           <div v-else class="cover-placeholder" aria-hidden="true">♫</div>
         </div>
         <div class="music-console">
-          <p class="music-caption">{{ demo ? '演示曲目' : '随身听' }}</p>
+          <p class="music-caption">{{ local.has(track.audioUrl) ? '本机歌单' : demo ? '演示曲目' : '随身听' }}</p>
           <h2>{{ track.title }}</h2>
           <p>{{ [track.artist, track.album].filter(Boolean).join(' · ') }}</p>
           <input
@@ -145,6 +203,15 @@ onUnmounted(() => release?.());
           </div>
           <p v-if="player.playback === 'error'" role="alert">这首曲目暂时无法播放。</p>
           <p v-else-if="player.playback === 'loading' || player.buffering" role="status">正在缓冲…</p>
+          <div v-if="lines.length" class="lyric-lines" aria-label="同步歌词">
+            <button
+              v-for="(line,i) in lines.slice(Math.max(activeLine-1,0),Math.max(activeLine+2,2))"
+              :key="line.time+line.text+i" :aria-current="line===lines[activeLine]?'true':undefined"
+              :disabled="!player.duration" @click="player.seek(line.time)"
+            >
+              {{ line.text }}
+            </button>
+          </div>
           <div class="music-options">
             <label>音量 <input type="range" min="0" max="100" :value="player.volume" @input="player.setVolume(value($event))" /></label>
             <label v-if="!still"><input v-model="motion" type="checkbox" /> 唱片转动</label>
@@ -155,8 +222,12 @@ onUnmounted(() => release?.());
       <section class="music-list" aria-labelledby="music-list-heading">
         <h2 id="music-list-heading">曲目</h2>
         <ol>
-          <li v-for="item in player.tracks" :key="item.id" :class="{ selected: player.currentTrack?.id === item.id }">
+          <li v-for="(item,i) in player.tracks" :key="item.id" :class="{ selected: player.currentTrack?.id === item.id }">
             <div><strong>{{ item.title }}</strong><small>{{ [item.artist, item.album].filter(Boolean).join(' · ') }}</small></div>
+            <template v-if="player.tracks.length>1">
+              <button :aria-label="'上移 '+item.title" :disabled="!i" @click="move(i,-1)">↑</button>
+              <button :aria-label="'下移 '+item.title" :disabled="i===player.tracks.length-1" @click="move(i,1)">↓</button>
+            </template>
             <button v-if="item.audioUrl" type="button" :aria-label="(player.currentTrack?.id === item.id && player.isPlaying ? '暂停 ' : '播放 ') + item.title" @click="play(item)">
               {{ player.currentTrack?.id === item.id && player.isPlaying ? '暂停' : '播放' }}
             </button>
@@ -165,7 +236,7 @@ onUnmounted(() => release?.());
           </li>
         </ol>
         <p v-if="moreFailed" role="alert">更多曲目加载失败。</p>
-        <button v-if="player.tracks.length < total" type="button" :disabled="loadingMore" @click="more">
+        <button v-if="serverCount < total" type="button" :disabled="loadingMore" @click="more">
           {{ loadingMore ? '加载中…' : moreFailed ? '重新加载更多' : '加载更多' }}
         </button>
       </section>
@@ -261,6 +332,14 @@ button {
 }
 button.music-play { background: var(--accent); color: var(--paper); border-color: transparent; }
 button:disabled { opacity: 0.5; cursor: default; }
+.music-files {display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;color:var(--muted);margin-bottom:14px}
+.music-files label {position:relative;color:var(--accent);cursor:pointer;line-height:42px}
+.music-files label:focus-within {outline:2px solid currentColor}
+.music-files input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.lyric-lines {margin-top:16px;min-height:96px;border-left:2px solid var(--edge);padding-left:14px}
+.lyric-lines button {display:block;border:0;background:none;padding:0;text-align:left;line-height:1.75;min-height:32px;color:var(--muted);overflow-wrap:anywhere;max-width:100%}
+.lyric-lines button:hover {color:var(--accent)}
+.lyric-lines button[aria-current] {font-weight:600;color:var(--accent)}
 .music-list { margin-top: 36px; }
 .music-list ol { margin: 0 0 16px; padding: 0; list-style: none; }
 .music-list li {

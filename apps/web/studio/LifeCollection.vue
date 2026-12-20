@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LifeJournal from './LifeJournal.vue';
 import { computed, ref, watch } from 'vue';
 import { GAME_STATUSES, listGames, type GamePlayStatus } from '../src/api/content';
 import { COLLECTIONS_PAGE_SIZE, formatGameScore, formatHours, safeMediaUrl } from '../src/lib/content';
@@ -136,6 +137,7 @@ function chooseCategory(tab: string) {
         {{ tab }}
       </button>
     </div>
+    <LifeJournal :category="kind==='games'?'游戏':category" />
     <div v-if="phase === 'ready' && entries.length" class="collection-filters" role="group" aria-label="状态筛选">
       <button type="button" :aria-pressed="filter === ''" @click="filter = ''">{{ copy.all }}</button>
       <button

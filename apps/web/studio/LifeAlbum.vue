@@ -10,6 +10,7 @@ interface Photo {
   id: string;
   src: string;
   caption: string;
+  date: string;
   alt: string;
 }
 
@@ -24,13 +25,13 @@ const demo: Album[] = [
   {
     id: 'coast', title: '沿着海岸', description: '从坡顶走到海边道口。',
     photos: [
-      { id: 'hill', src: '/hill.png', caption: '坡顶望海', alt: '推着自行车从坡顶望向海湾' },
-      { id: 'train', src: '/train.png', caption: '驶过海边道口', alt: '海边道口驶来的绿皮电车' },
+      { id: 'hill', date:'2026-04-12', src: '/hill.png', caption: '坡顶望海', alt: '推着自行车从坡顶望向海湾' },
+      { id: 'train', date:'2026-04-19', src: '/train.png', caption: '驶过海边道口', alt: '海边道口驶来的绿皮电车' },
     ],
   },
   {
     id: 'indoors', title: '窗前日常', description: '留给阅读和写字的午后。',
-    photos: [{ id: 'desk', src: '/desk.png', caption: '窗边书桌', alt: '靠海窗边的书桌' }],
+    photos: [{ id: 'desk', date:'2026-04-15', src: '/desk.png', caption: '窗边书桌', alt: '靠海窗边的书桌' }],
   },
 ];
 
@@ -45,7 +46,21 @@ const playing = ref(false);
 let touchStart: { x: number; y: number } | null = null;
 
 const visible = computed(() => albums.value.filter((album) => selected.value === null || selected.value === album.id));
-const photos = computed(() => visible.value.flatMap((album) => album.photos));
+const layout = ref<'album'|'date'|'masonry'>('album');
+const photos = computed(() => {
+  const list = visible.value.flatMap(album => album.photos);
+  return layout.value === 'date' ? list.sort((a,b)=>b.date.localeCompare(a.date)) : list;
+});
+const groups = computed(() => {
+  if (layout.value === 'album') return visible.value;
+  if (layout.value === 'masonry') return [{id:'all',title:'',description:'',photos:photos.value}];
+  const days = new Map<string, Photo[]>();
+  for (const photo of photos.value) {
+    if (!days.has(photo.date)) days.set(photo.date, []);
+    days.get(photo.date)!.push(photo);
+  }
+  return Array.from(days, ([date, list]) => ({id:date,title:date,description:'',photos:list}));
+});
 const available = computed(() => photos.value.filter((photo) => photo.src && !broken.value[photo.id]));
 const viewing = ref<Photo[]>([]);
 const current = computed(() => viewing.value[index.value]);
@@ -95,6 +110,7 @@ watch([() => props.mode, attempt], async ([mode, retries], _, cleanup) => {
         description: album.description,
         photos: photoRecords.map((photo, offset) => ({
           id: photo.id,
+          date: photo.createdAt.slice(0,10),
           src: safeMediaUrl(photo.image),
           caption: photo.caption,
           alt: photo.caption || `${album.title} · 照片 ${offset + 1}`,
@@ -169,12 +185,16 @@ watch(playing, (active, _, cleanup) => {
           {{ album.title }}
         </button>
       </div>
-      <section v-for="album in visible" :key="album.id" class="album-group">
-        <header>
+      <div class="album-filters" role="group" aria-label="照片排版">
+        <button v-for="(label,key) in {album:'分相册',date:'按上传日期',masonry:'瀑布流'}" :key="key" :aria-pressed="layout===key" @click="layout=key">{{ label }}</button>
+      </div>
+      <p v-if="!groups.length" role="status">这个相册还没有照片。</p>
+      <section v-for="album in groups" :key="album.id" class="album-group">
+        <header v-if="album.title">
           <h2>{{ album.title }}</h2>
           <p v-if="album.description">{{ album.description }}</p>
         </header>
-        <div v-if="album.photos.length" class="album-photos">
+        <div v-if="album.photos.length" class="album-photos" :class="{masonry:layout==='masonry'}">
           <figure v-for="photo in album.photos" :key="photo.id">
             <button v-if="photo.src && !broken[photo.id]" type="button" class="photo-trigger" :aria-label="`查看${photo.caption || photo.alt}`" @click="openPhoto(photo)">
               <img :src="photo.src" :alt="photo.alt" loading="lazy" decoding="async" @error="broken[photo.id] = true" />
@@ -223,6 +243,9 @@ watch(playing, (active, _, cleanup) => {
 .album-group header {border:0}
 .album-group header p { margin: .5rem 0 1rem; }
 .album-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.album-photos.masonry {display:block;columns:3 240px;column-gap:1.25rem}
+.masonry figure {break-inside:avoid;padding-bottom:1.5rem}
+.masonry .photo-trigger,.masonry .photo-trigger img {aspect-ratio:auto;height:auto}
 .album-photos figure, .preview-photo { margin: 0; }
 .album-photos figure:only-child { grid-column: 1 / -1; width: min(100%, 48rem); }
 .photo-trigger, .photo-unavailable { display: block; width: 100%; aspect-ratio: 16 / 10; background: var(--paper); }

@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { author } from './edition';
+import LifeJournal from './LifeJournal.vue';
 import LifeTimeline from './LifeTimeline.vue';
 
 const LifeAlbum = defineAsyncComponent(() => import('./LifeAlbum.vue'));
@@ -35,6 +36,7 @@ watch([tab,()=>props.active], () => {
       </div>
     </div>
     <template v-if="active">
+      <LifeJournal v-if="tab==='timeline'||tab==='trips'" :category="tabs[tab]" />
       <LifeTimeline v-if="tab==='timeline'" :mode="mode" />
       <LifeAlbum v-else-if="tab==='album'" :mode="mode" :still="still" />
       <LifeCollection v-else-if="tab==='screen'||tab==='games'" :key="tab" :mode="mode" :kind="tab" />
