@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { notebookText as text } from './notebooks';
+import { computed, ref } from 'vue';
 import type { Post } from './edition';
 
-const props = defineProps<{ slug: string; notes: Post[] }>();
+const props = defineProps<{ live:boolean; slug: string; notes: Post[] }>();
 const emit = defineEmits<{ open: [slug: string] }>();
 
 const copy = {
-  title: '知识关联',
   cache: '缓存命中',
   query: '慢查询',
   paging: '游标分页',
@@ -25,38 +25,65 @@ const connections = [
   { from: 'cache-hit-rate', to: 'cursor-pagination' }, // A cursor identifies a distinct page for caching.
 ];
 
-const nodes = computed(() =>
-  topics.flatMap((topic) => {
-    const note = props.notes.find(({ slug }) => slug === topic.slug);
-    return note ? [{ ...topic, title: note.title }] : [];
-  }),
-);
+type Link = {from:string; to:string};
+const key = 'studio.noteLinks.'+(props.live?'api':'demo');
+const error = ref(false);
+const choice = ref('');
+function stored():Link[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || '[]');
+    if (Array.isArray(data)) return data.filter(edge=>typeof edge?.from==='string' && typeof edge?.to==='string');
+  } catch { error.value = true; }
+  return [];
+}
+const manual = ref(stored());
+const edges = computed(()=>props.live ? manual.value : [...connections,...manual.value]);
+const related = computed(()=>props.notes.filter(note=>edges.value.some(edge=>
+  (edge.from===props.slug && edge.to===note.slug) || (edge.to===props.slug && edge.from===note.slug))));
+const choices = computed(()=>props.notes.filter(note=>note.slug!==props.slug && !related.value.includes(note)));
+function change(id:string, remove=false) {
+  if (!id) return;
+  const next = remove ? manual.value.filter(edge=>!matches(edge,id)) : [...manual.value,{from:props.slug,to:id}];
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+    manual.value=next;
+    choice.value='';
+    error.value=false;
+  } catch { error.value=true; }
+}
+function matches(edge:Link,id:string) {
+  return (edge.from===props.slug && edge.to===id) || (edge.to===props.slug && edge.from===id);
+}
+const nodes = computed(() => {
+  if (!props.live) return topics.flatMap(topic=>{
+    const note=props.notes.find(item=>item.slug===topic.slug);
+    return note ? [{...topic,title:note.title}] : [];
+  });
+  const orbit=related.value.slice(0,6);
+  return props.notes.filter(note=>note.slug===props.slug||orbit.includes(note)).map(note=>{
+    const i=orbit.indexOf(note);
+    const angle=i<0?0:2*Math.PI*i/orbit.length-Math.PI/2;
+    return {slug:note.slug,title:note.title,label:Array.from(note.title).slice(0,5).join(''),
+      x:i<0?50:50+34*Math.cos(angle),y:i<0?42:42+36*Math.sin(angle)};
+  });
+});
 const lines = computed(() =>
-  connections.flatMap(({ from, to }) => {
+  edges.value.flatMap(({ from, to }) => {
     const start = nodes.value.find((node) => node.slug === from);
     const end = nodes.value.find((node) => node.slug === to);
     return start && end ? [{ start, end }] : [];
   }),
 );
-const related = computed(() =>
-  nodes.value.filter(({ slug }) =>
-    lines.value.some(
-      ({ start, end }) =>
-        (start.slug === props.slug && end.slug === slug) ||
-        (end.slug === props.slug && start.slug === slug),
-    ),
-  ),
-);
 </script>
 
 <template>
-  <section v-if="related.length" class="note-graph" :aria-label="copy.title">
-    <h3>{{ copy.title }}</h3>
-    <div class="graph">
+  <section v-if="notes.length>1" class="note-graph" :aria-label="text.links">
+    <h3>{{ text.links }}</h3>
+    <div v-if="related.length" class="graph" :class="{local:live}">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <line
           v-for="{ start, end } in lines"
-          :key="start.slug + end.slug"
+          :key="JSON.stringify([start.slug,end.slug])"
           :x1="start.x"
           :y1="start.y"
           :x2="end.x"
@@ -84,12 +111,35 @@ const related = computed(() =>
         <button type="button" @click="emit('open', note.slug)">
           <span>{{ note.title }}</span><span aria-hidden="true">↗</span>
         </button>
+        <button
+          v-if="manual.some(edge=>matches(edge,note.slug))"
+          class="unlink" type="button" :aria-label="text.remove+note.title" @click="change(note.slug,true)"
+        >
+          ×
+        </button>
       </li>
     </ul>
+    <form v-if="choices.length" @submit.prevent="change(choice)">
+      <select v-model="choice" :aria-label="text.link" required>
+        <option value="" disabled>{{ text.link }}</option>
+        <option v-for="note in choices" :key="note.slug" :value="note.slug">{{ note.title }}</option>
+      </select>
+      <button :disabled="!choice">{{ text.add }}</button>
+    </form>
+    <small v-if="error" role="alert">{{ text.saveError }}</small>
+    <small v-else>{{ text.local }}</small>
   </section>
 </template>
 
 <style scoped>
+.graph.local{height:220px;margin-top:26px}
+form,li{display:flex;align-items:center;gap:6px}
+form{margin-top:14px;font-size:13px}
+form select{min-width:0;flex:1;min-height:40px;color:var(--ink);background:var(--paper)}
+form button{color:var(--accent);min-height:40px}
+li .unlink{width:32px;flex:none;font-size:20px;color:var(--muted);justify-content:center}
+small{display:block;font-size:12px;color:var(--muted);margin-top:8px}
+
 .note-graph {
   min-inline-size: 205px;
   color: var(--ink);

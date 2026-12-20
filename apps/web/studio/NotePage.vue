@@ -5,7 +5,7 @@ import { MarkdownReader } from '@blog/markdown';
 import '@blog/markdown/style.css';
 import { getArticle } from '../src/api/articles';
 import type { Post } from './edition';
-import { groupNotes, studyLabels, review, type Study } from './notebooks';
+import { groupNotes, studyLabels, review, readingThemes, loadNoteTheme, notebookText, type NoteTheme, type Study } from './notebooks';
 import ReadingTools from './ReadingTools.vue';
 import ReadingSettings from './ReadingSettings.vue';
 import { useReadingPreferences } from './readingPreferences';
@@ -22,6 +22,13 @@ const failed = ref(false);
 const toc = ref<{id:string;text:string}[]>([]);
 const expanded = ref(false);
 const focused = ref(false);
+const theme = ref(loadNoteTheme());
+const themeTemporary = ref(false);
+function applyTheme(event:Event) {
+  theme.value = (event.target as HTMLSelectElement).value as NoteTheme;
+  try { localStorage.setItem('studio.noteTheme',theme.value); }
+  catch { themeTemporary.value = true; }
+}
 const { size, leading, measure } = useReadingPreferences();
 async function load() {
   failed.value = false;
@@ -33,9 +40,12 @@ async function load() {
 onMounted(()=>{if (props.live && !source.value) void load();});
 </script>
 <template>
-  <main class="note-page" :class="{focused}" :style="{'--measure':measure+'px','--size':size+'px','--leading':leading}">
+  <main class="note-page" :data-reading="theme" :class="{focused}" :style="{'--measure':measure+'px','--size':size+'px','--leading':leading}">
     <div class="actions">
       <RouterLink aria-current-value="false" class="shelf-back" :to="{path:'/d/notes',query:{...route.query,note:undefined}}">← 返回书架</RouterLink>
+      <select :value="theme" :aria-label="notebookText.theme" @change="applyTheme">
+        <option v-for="(label,id) in readingThemes" :key="id" :value="id">{{ label }}</option>
+      </select>
       <button v-if="!focused" class="toggle" :aria-expanded="expanded" @click="expanded=!expanded">笔记目录</button>
       <button :aria-pressed="focused" @click="focused=!focused">{{ focused?'退出专注':'专注阅读' }}</button>
     </div>
@@ -59,6 +69,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
             <option v-for="(label,id) in studyLabels" :key="id" :value="id">{{ label }}</option>
           </select>
         </div>
+        <small v-if="themeTemporary" role="status">{{ notebookText.temporary }}</small>
         <small v-if="temporary" role="status">本次学习状态仅在当前页面有效。</small>
         <h1>{{ post.title }}</h1>
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
@@ -73,7 +84,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         </section>
       </article>
       <aside v-show="!focused" class="related">
-        <NoteGraph v-if="!live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
+        <NoteGraph :live="live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
       </aside>
     </div>
     <ReadingTools v-if="source && !failed" :slug="post.slug" :toc="toc" :still="still">
@@ -82,6 +93,21 @@ onMounted(()=>{if (props.live && !source.value) void load();});
   </main>
 </template>
 <style scoped>
+.actions{flex-wrap:wrap}
+.actions select{min-width:72px;max-width:100%;padding:0 6px}
+.note-page[data-reading=paper]{--paper:#fcf6e9;--ink:#403224;--accent:#874b20;--muted:#745c42;--edge:#d5c5a6}
+.note-page[data-reading=paper] article{background:repeating-linear-gradient(transparent 0 calc(var(--size) * var(--leading) - 1px),#a4773621 0 calc(var(--size) * var(--leading)));font-family:Georgia,STSong,SimSun,serif}
+.note-page[data-reading=manga]{--paper:#fffbfc;--ink:#32283b;--muted:#72556b;--accent:#a73057;--edge:#e7bcce}
+.note-page[data-reading=manga] h1{padding:16px;border:2px solid var(--ink);box-shadow:5px 5px var(--accent);background:radial-gradient(#ae5b8230 1px,transparent 1px) 0 0 / 6px 6px;font-weight:850}
+.note-page[data-reading=library]{--paper:#f7f5e9;--ink:#193d34;--muted:#576a5d;--accent:#446143;--edge:#b4c5ab}
+.note-page[data-reading=library] h1{text-align:center;letter-spacing:.06em;font-family:Georgia,KaiTi,serif;padding:12px 0;border-block:3px double var(--accent)}
+.note-page[data-reading=library] article{font-family:Georgia,STSong,serif}
+:global([data-theme=dark] .note-page[data-reading=paper]){--paper:#2e2821;--ink:#f5e7d1;--accent:#eec798;--muted:#d2bc9d;--edge:#5c5040}
+:global([data-theme=dark] .note-page[data-reading=manga]){--paper:#2c2431;--ink:#f6e4f0;--accent:#ff9abb;--muted:#dbb9d4;--edge:#744260}
+:global([data-theme=dark] .note-page[data-reading=library]){--paper:#142e27;--ink:#ecedd9;--accent:#e3c58a;--muted:#bdd1be;--edge:#3f6654}
+.note-page:not([data-reading=study]){background:var(--paper);color:var(--ink);box-shadow:0 0 0 100vmax var(--paper)}
+.note-page:not([data-reading=study]) :is(article,h1,h2){overflow-wrap:anywhere}
+
 .note-page {width:min(92%,1440px);margin:16px auto 76px}
 .actions,.byline,h2 {display:flex;align-items:center;gap:12px}
 .actions {padding-bottom:10px;border-bottom:1px solid var(--edge);margin-bottom:32px;font-size:14px}

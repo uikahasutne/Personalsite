@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { groupNotes, studyLabels, type Study } from './notebooks';
+import { groupNotes, studyLabels, review, notebookText as copy, type Study } from './notebooks';
 import { author, read, section, type Post } from './edition';
 const NotePage = defineAsyncComponent(() => import('./NotePage.vue'));
 const props = defineProps<{ rows:Post[]; mode:string; phase:string; still:boolean }>();
@@ -48,8 +48,8 @@ function state(id:string):Study {
   const value = states.value[id];
   return value && Object.hasOwn(studyLabels,value) ? value : 'new';
 }
-function record(value:Study) {
-  states.value = {...states.value,[slug.value]:value};
+function record(value:Study, id=slug.value) {
+  states.value = {...states.value,[id]:value};
   try { localStorage.setItem(key,JSON.stringify(states.value)); }
   catch { temporary.value = true; }
 }
@@ -65,6 +65,32 @@ function target(note?:string) {
   return {path:'/d/notes',query:{...route.query,note}};
 }
 function open(id:string) {void router.push(target(id));}
+const mastered = computed(()=>studyCount(notes.value));
+const queue = computed(()=>shown.value.flatMap(book=>book.items)
+  .filter(p=>filter.value || state(p.slug)!=='done')
+  .sort((a,b)=>Number(state(b.slug)==='review')-Number(state(a.slug)==='review')));
+const session = ref<HTMLDialogElement>();
+const cards = ref<Post[]>([]);
+const cursor = ref(0);
+const revealed = ref(false);
+const card = computed(()=>cards.value[cursor.value]);
+const question = computed(()=>card.value && !live.value ? review[card.value.slug] : undefined);
+const revealButton = ref<HTMLButtonElement>();
+const exitButton = ref<HTMLButtonElement>();
+function startReview() {
+  cards.value = queue.value.slice();
+  cursor.value = 0;
+  revealed.value = false;
+  session.value?.showModal();
+}
+async function assess(result:Study) {
+  if(!card.value) return;
+  record(result,card.value.slug);
+  cursor.value++;
+  revealed.value = false;
+  await nextTick();
+  (revealButton.value ?? exitButton.value)?.focus();
+}
 const library = ref<HTMLElement>();
 let lastOpened = '';
 watch(slug, async (id,previous) => {
@@ -106,6 +132,34 @@ watch(current, post => {
             <option v-for="(text,id) in studyLabels" :key="id" :value="id">{{ text }}</option>
           </select>
         </div>
+        <div class="study-strip">
+          <div>
+            <span>{{ copy.done }} {{ mastered }} / {{ notes.length }}</span>
+            <progress :value="mastered" :max="notes.length" :aria-label="copy.done" />
+          </div>
+          <button v-if="queue.length" @click="startReview">{{ copy.start }} · {{ queue.length }} →</button>
+        </div>
+        <dialog ref="session" :aria-label="copy.session">
+          <header>
+            <span>{{ copy.session }} · {{ Math.min(cursor+1,cards.length) }} / {{ cards.length }}</span>
+            <button ref="exitButton" @click="session?.close()">{{ copy.goBack }}</button>
+          </header>
+          <template v-if="card">
+            <h2>{{ card.title }}</h2>
+            <p>{{ question?.[0] ?? copy.prompt }}</p>
+            <button v-if="!revealed" ref="revealButton" autofocus class="reveal" @click="revealed=true">{{ question ? copy.reveal : copy.excerpt }}</button>
+            <template v-else>
+              <p class="answer">{{ question?.[1] || card.excerpt || copy.missing }}</p>
+              <div class="rate">
+                <RouterLink :to="target(card.slug)" @click="session?.close()">{{ copy.reread }}</RouterLink>
+                <button @click="assess('review')">{{ copy.again }}</button>
+                <button @click="assess('done')">{{ copy.done }}</button>
+              </div>
+            </template>
+          </template>
+          <h2 v-else role="status">{{ copy.empty }}</h2>
+          <small role="status">{{ temporary ? copy.temporary : copy.localStudy }}</small>
+        </dialog>
         <div v-if="!shown.length" role="status">没有匹配的笔记。<button @click="query='';filter=''">清除筛选</button></div>
         <div class="books">
           <div v-for="book in shown" :key="book.name" class="volume">
@@ -129,6 +183,20 @@ watch(current, post => {
   </main>
 </template>
 <style scoped>
+.study-strip,dialog header,.rate{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.study-strip{margin:-8px 0 28px;font-size:14px;color:var(--muted)}
+.study-strip button,dialog button,.rate a{color:var(--accent);min-height:40px}
+progress{display:block;accent-color:var(--accent);height:6px;width:125px;margin-top:5px}
+dialog{width:min(520px,92vw);padding:clamp(18px,4vw,36px);color:var(--ink);background:var(--paper);border:none;border-radius:14px;overflow-wrap:anywhere}
+dialog::backdrop{background:#102b3875}
+dialog header,dialog small{font-size:13px;color:var(--muted)}
+dialog h2{font:600 22px/1.5 var(--title);margin:18px 0}
+dialog p{margin:12px 0;line-height:1.85}
+dialog .answer{border-left:2px solid var(--accent);padding-left:14px}
+dialog small{display:block;margin-top:18px}
+.rate a{margin-right:auto;display:grid;align-items:center}
+.rate button:last-child,.reveal{background:var(--accent);color:var(--paper);padding:0 12px;border-radius:6px}
+
 .notebooks {min-height:80svh}
 h1 {font-size:clamp(34px,4vw,56px)}
 .volumes {width:min(88%,1080px);margin:32px auto 86px}
