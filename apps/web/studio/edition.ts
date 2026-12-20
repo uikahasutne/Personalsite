@@ -72,6 +72,7 @@ export const labels = {
   ja: ['ホーム', '記事', '暮らし', '自己紹介'],
 };
 export type Post = (typeof posts)[number] & {
+  related?: {slug:string;title:string}[];
   previous?: {slug:string;title:string} | null;
   next?: {slug:string;title:string} | null;
 };
@@ -90,9 +91,17 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
   if (mode === 'api') {
     if (slug) {
       const p = await getArticle(slug);
-      return [{ ...convert(p), markdown: p.markdown, previous:p.previous, next:p.next }];
+      return [{ ...convert(p), markdown: p.markdown, previous:p.previous, next:p.next, related:p.related }];
     }
-    return (await listArticles()).items.map(convert);
+    const first=await listArticles();
+    const items=new Map(first.items.map(item=>[item.id,item]));
+    const pages=Math.ceil(first.total/Math.max(1,first.size));
+    for(let page=2;page<=pages;page++){
+      const batch=await listArticles({page,size:first.size});
+      if(!batch.items.length)break;
+      for(const item of batch.items)items.set(item.id,item);
+    }
+    return [...items.values()].map(convert);
   }
   const { posts } = await import('./posts');
   const rows =

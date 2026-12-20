@@ -82,7 +82,7 @@ export const posts: StudioPost[] = [
 归一化函数其实很简单：
 
 ` +
-      "```ts\nexport function normalizeFenceLanguage(info: string): string {\n  const raw = info.trim().split(/\\s+/)[0] ?? '';\n  return raw\n    .toLowerCase()\n    .replace(/^\\{?\\.?/, '')\n    .replace(/[^a-z0-9+#._-]/g, '')\n    .slice(0, 32);\n}\n```" +
+      "```ts title=\"language.ts\"\nexport function normalizeFenceLanguage(info: string): string {\n  const raw = info.trim().split(/\\s+/)[0] ?? '';\n  return raw\n    .toLowerCase()\n    .replace(/^\\{?\\.?/, '')\n    .replace(/[^a-z0-9+#._-]/g, '')\n    .slice(0, 32);\n}\n```" +
       String.raw`
 
 注意这里没有白名单式的“允许语言列表”。白名单的问题在于，每加一个语言就要改一次代码；而归一化之后，高亮器认不出来自然就会退化成纯文本，风险从“配置遗漏”变成了“默认安全”。

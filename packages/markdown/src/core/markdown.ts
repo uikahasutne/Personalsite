@@ -323,7 +323,7 @@ const COPY_ICON =
   '<path d="M5 15V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
   '</svg>';
 
-function renderCodeBlock(state: RenderState, rawLang: string, code: string): string {
+function renderCodeBlock(state: RenderState, rawLang: string, code: string, filename = ''): string {
   const id = nextId(state, 'code');
   const lang = rawLang || null;
   state.codes.set(id, { id, code, lang });
@@ -333,7 +333,7 @@ function renderCodeBlock(state: RenderState, rawLang: string, code: string): str
   const preLabel = escapeHtml(messages.codeBlockLabel);
   const classLang = lang ? ` class="language-${escapeHtml(lang)}"` : '';
   return (
-    `<figure class="md-code" data-md-code="${id}" data-lang="${escapeHtml(lang ?? '')}">` +
+    `<figure class="md-code" data-md-code="${id}" data-lang="${escapeHtml(lang ?? '')}"${filename ? ` data-filename="${escapeHtml(filename)}"` : ''}>` +
     `<figcaption class="md-code-head">` +
     `<span class="md-code-lang">${escapeHtml(displayLang)}</span>` +
     `<button type="button" class="md-code-copy" data-md-copy="${id}" aria-label="${copyLabel}" title="${copyLabel}">` +
@@ -453,7 +453,8 @@ function createRenderer(): MarkdownItInstance {
     const rawLang = normalizeFenceLanguage(token.info ?? '');
     const code = (token.content ?? '').replace(/\n$/, '');
     if (rawLang === 'mermaid') return renderMermaidBlock(state, code);
-    return renderCodeBlock(state, rawLang, code);
+    const filename = /(?:^|\s)title="([^"\r\n]{1,120})"/.exec(token.info ?? '')?.[1];
+    return renderCodeBlock(state, rawLang, code, filename);
   };
 
   const mathInlineRender: RendererRule = (tokens, idx, _options, env) => {

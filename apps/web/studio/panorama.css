@@ -251,6 +251,8 @@
   border-radius:16px 16px 0 0;
   overflow:clip;
 }
+.d.writing.story > .reading-surface {background:transparent}
+.d.writing.story .reading-surface > footer {background:var(--paper);margin:0;width:100%;padding-inline:5%}
 .d:not(.landing,.still) > .reading-surface {
   animation:open-page .38s cubic-bezier(.22,.68,.28,1);
 }

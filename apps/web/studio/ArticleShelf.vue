@@ -1,19 +1,22 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { section, coverFor, type Post } from './edition';
+import { artCover, artFor, crop, useArt } from './art';
+import { section, type Post } from './edition';
 import { series } from './series';
 import ArticleRail from './ArticleRail.vue';
 
 const props = defineProps<{ rows: Post[]; phase: string; mode: string; scene: string }>();
 defineEmits<{ retry: [] }>();
+useArt();
+const missing=ref(new Set<string>());
 const route = useRoute();
 const router = useRouter();
 const field = (key: string) => typeof route.query[key] === 'string' ? route.query[key] : '';
 const category = computed(() => field('category'));
 const month = computed(() => field('month'));
 const collection = computed(() => field('series'));
-const gallery = computed(() => field('view') !== 'list');
+const gallery = computed(() => field('view') === 'grid');
 const search = ref(field('q'));
 watch(() => field('q'), (q) => { search.value = q; });
 const entries = computed(() => props.rows.filter(p => section(p, props.mode) === 0));
@@ -90,7 +93,9 @@ watch(() => props.phase, async (phase) => {
             :id="'story-'+p.slug" :key="p.slug" aria-current-value="false"
             :to="{path:route.path,query:{...route.query,post:p.slug}}" @click.exact="remember(p)"
           >
-            <figure v-if="coverFor(p,mode)"><img :src="coverFor(p,mode)" alt="" loading="lazy" /></figure>
+            <figure v-if="artCover(p,mode,true) && !missing.has(artCover(p,mode,true))">
+              <img :src="artCover(p,mode,true)" :style="{objectPosition:crop(artFor(p,mode))}" alt="" loading="lazy" referrerpolicy="no-referrer" @error="missing.add(artCover(p,mode,true))" />
+            </figure>
             <div>
               <small><time>{{ p.date.replaceAll('-', ' . ') }}</time>{{ p.category }}</small>
               <h2>{{ p.title }}</h2>

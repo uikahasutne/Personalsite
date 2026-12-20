@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { MarkdownReader } from '@blog/markdown';
+import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
 import { getArticle } from '../src/api/articles';
 import type { Post } from './edition';
@@ -75,7 +75,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
         <p v-else-if="!source" role="status">正在加载正文…</p>
         <div v-else id="prose">
-          <MarkdownReader :source="source" @toc="toc=$event" />
+          <StudioMarkdown :source="source" @toc="toc=$event" />
         </div>
         <section v-if="quiz" class="question">
           <h2>回想一下</h2>

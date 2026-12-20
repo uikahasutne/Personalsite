@@ -53,6 +53,17 @@ afterEach(() => {
 });
 
 describe('code blocks and syntax highlighting', () => {
+  it('keeps a fence title as inert metadata without changing the source or language', () => {
+    const title = "a'<img src=x>&.ts";
+    const wrapper = mountReader({ source: ['```ts title="' + title + '"', TS_CODE, '```'].join('\n') });
+    const figure = wrapper.get('figure.md-code');
+    expect(figure.attributes('data-filename')).toBe(title);
+    expect(figure.attributes('data-lang')).toBe('ts');
+    expect(figure.find('img').exists()).toBe(false);
+    expect(figure.get('pre code').element.textContent).toBe(TS_CODE);
+    wrapper.unmount();
+  });
+
   it('renders fenced code safely, highlights lazily, and keeps original text', async () => {
     const wrapper = mountReader({ source: sourceWithBlocks() });
     const root = wrapper.element as HTMLElement;
