@@ -65,3 +65,6 @@ design/visual-redesign，pnpm --dir apps/web exec vite studio --config vite.conf
 
 ## M1 V6 · 共享壁纸
 检查 /d?scene=bay、/d?scene=window 和 /d。切换文章、笔记、生活及返回时关注同一壁纸的边缘参照物，尤其注意短页面进入长页面。旧遮罩动画测试已由背景连续性检查取代。
+
+## M1 V8
+pnpm --dir apps/web exec vite studio --config vite.config.ts --port 5196。/workbench?tab=theme 预览与应用，/workbench?tab=write 写作，/d 查看本机效果。使用同一浏览器同源地址。主题图片最大 1 MB，导出 JSON 包含自选图片。草稿和主题仅在浏览器中，清空站点数据前请导出。不要将原型当作已认证的管理后台。

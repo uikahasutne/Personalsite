@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { author, welcome } from './edition';
-const props = defineProps<{ scene: string; still: boolean }>();
+import type { Appearance } from './theme';
+const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
 defineEmits<{ about: [] }>();
 function ripple(event: PointerEvent) {
   if (!props.scene || props.still || (event.target as HTMLElement).closest('a,button')) return;
@@ -62,11 +63,11 @@ function save(next?: Link) {
   <main class="welcome" @pointerdown="ripple">
     <section>
       <template v-if="scene">
-        <button class="avatar" aria-label="关于我" @click="$emit('about')">
+        <button v-if="appearance?.avatar !== false" class="avatar" aria-label="关于我" @click="$emit('about')">
           <img class="portrait" :src="author.avatar" alt="" />
         </button>
-        <h1>{{ author.name }}</h1>
-        <p>{{ author.intro }}</p>
+        <h1>{{ appearance?.name ?? author.name }}</h1>
+        <p v-if="appearance?.intro !== ''">{{ appearance?.intro ?? author.intro }}</p>
       </template>
       <template v-else>
         <img class="portrait" :src="author.avatar" alt="" />

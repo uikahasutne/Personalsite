@@ -78,3 +78,6 @@ Computer Use 在窗边版生活页确认开关原为关闭，开启后切到笔�
 
 ## M1 V7 · 项目与交流页面
 StudioDirectory 接入项目分页、个人资料与站点设置。CommunityDesk 仅演示友链分类、申请预览和临时留言回复。Chrome Computer Use 依次检查项目、关于、更多和留言板。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，部分分块超过 500 kB。node .local/v7.cjs 六宽度验证详情、分类、申请校验、留言回复、错误恢复与真实空态。node .local/sections.cjs 与构建并行时未采到一次退出动画，单独复测通过。通过 5196 代理访问本地测试服务 projects、profile、settings 均返回 200，项目列表和个人资料为空。未验证非空真实项目分页和移动真机。
+
+## M1 V8 · 本地工作台
+/workbench 复用 5196 原型入口，独立加载工作台样式。6.2 Sol 协助 OverviewDesk 和 DraftDesk。主题使用受限图片和 JSON 配置，通过同源 iframe 预览并向当前浏览器的访客原型同步。Chrome Computer Use 进入工作台，切换窗边和手机预览，取消后恢复桌面，未写用户配置。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --filter @blog/web build 通过，部分块超过 500 kB。node .local/v8.cjs 通过，覆盖四宽度、主题冲突、回滚、无效配置、自选图片、Markdown 保存恢复与导入导出。文章、动态、项目、归档经测试 API 均返回 200。node .local/v8extra.cjs 发现切回主题时 iframe 加载时序问题，增加就绪通知后通过，覆盖手机焦点、暗色、粒子、头像、配置导出再导入及折叠侧栏。

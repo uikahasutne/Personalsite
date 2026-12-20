@@ -3,6 +3,7 @@ import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watc
 import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
 import { useRoute, useRouter } from 'vue-router';
 import SeaBreeze from './SeaBreeze.vue';
+import { useAppearance } from './theme';
 import { usePlayerStore } from '../src/stores/player';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
@@ -32,6 +33,16 @@ const slug = computed(() => typeof route.query.post === 'string' ? route.query.p
 const view = params.get('scene');
 // Old scene links select only the persistent wallpaper.
 const scene = layout === 'd' && view !== 'classic' ? (view === 'window' ? 'window' : 'bay') : '';
+const appearance = scene ? useAppearance(value => { dark.value=value; }) : ref(null);
+const backgroundStyle = computed(() => {
+  const t = appearance.value;
+  if (!t) return;
+  return {
+    backgroundImage: `url("${t.image}")`,
+    '--focus-x': t.x+'%', '--focus-y': t.y+'%', '--mobile-x': t.mobileX+'%',
+    '--night': `rgb(0 18 38 / ${Math.min(95,t.shade+(dark.value?35:0))}%)`,
+  };
+});
 const composition = computed(() => scene && (landing.value ? 'bay' : 'window'));
 const variant = layout === 'd' ? '&scene=' + (scene || 'classic') : '';
 const writing = computed(() => !!scene && page.value === 1);
@@ -158,7 +169,7 @@ const matchMediaSmall = matchMedia('(max-width:700px)').matches;
 const open = ref(false);
 const idle = ref(false);
 watchEffect((cleanup) => {
-  if (!scene || !landing.value || still.value || wallpaper.value || open.value) return;
+  if (!scene || !landing.value || still.value || wallpaper.value || open.value || window.parent!==window) return;
   let timer: number;
   const wake = () => {
     idle.value = false;
@@ -263,13 +274,13 @@ function jump(id: string) {
 </script>
 <template>
   <div
-    :class="[layout, composition, { desk: scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="[layout, composition, { desk: appearance ? appearance.image === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
   >
     <template v-if="layout === 'd'">
-      <div ref="backdrop" class="backdrop" aria-hidden="true" />
-      <SeaBreeze />
+      <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" />
+      <SeaBreeze v-if="appearance?.particles !== false" />
     </template>
     <header
       @focusout="
@@ -401,7 +412,7 @@ function jump(id: string) {
           目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
         </aside>
       </main>
-      <WelcomePage v-else-if="landing" ref="welcomePage" :scene="composition" :still="still" @about="showProfile" />
+      <WelcomePage v-else-if="landing" ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @about="showProfile" />
       <CoastHome
         v-else-if="layout === 'd' && !slug"
         :still="still"
@@ -512,8 +523,8 @@ function jump(id: string) {
     </button>
     <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
       <img :src="author.avatar" alt="" />
-      <h2>{{ author.name }}</h2>
-      <p>{{ author.intro }}</p>
+      <h2>{{ appearance?.name ?? author.name }}</h2>
+      <p>{{ appearance?.intro ?? author.intro }}</p>
       <a :href="author.github">GitHub ↗</a>&emsp;
       <RouterLink :to="{path:'/d/about',query:{scene,mode}}" @click="profile?.close()">关于我 →</RouterLink>
       <button autofocus @click="profile?.close()">关闭</button>

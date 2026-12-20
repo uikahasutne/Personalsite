@@ -190,3 +190,9 @@
   .d > .backdrop,.d > .breeze {display:none}
   .d:not(.landing) > .reading-surface {width:100%;margin:0;animation:none}
 }
+.panorama .backdrop.configured {background-position:var(--focus-x) var(--focus-y)}
+.panorama .welcome section {min-width:0;max-width:100%}
+.panorama .welcome p {white-space:pre-line}
+@media(max-width:700px){
+  .panorama .backdrop.configured {background-position:var(--mobile-x) var(--focus-y)}
+}
