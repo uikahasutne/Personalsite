@@ -6,7 +6,7 @@ const props = defineProps<{ rows: Post[]; phase: string; mode: string; menuOpen:
 const emit = defineEmits<{ request: []; retry: []; close: [] }>();
 const route = useRoute();
 
-const variant = computed(() => route.query.scene === 'bay' || route.query.scene === 'window');
+const variant = computed(() => route.query.scene !== 'classic');
 const activeCategory = ref('');
 const expanded = ref(false);
 const toggle = ref<HTMLButtonElement>();
@@ -120,7 +120,7 @@ watch(
         <template v-else>
           <section v-for="[name, items] in groups" :key="name">
             <h3>{{ name }}</h3>
-            <a v-for="p in items" :key="p.slug" :href="'/d/articles?mode=' + mode + '&post=' + p.slug">{{
+            <a v-for="p in items" :key="p.slug" :href="'/d/articles?scene=classic&mode=' + mode + '&post=' + p.slug">{{
               p.title
             }}</a>
           </section>

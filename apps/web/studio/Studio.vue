@@ -29,8 +29,10 @@ const source = params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
 const slug = computed(() => typeof route.query.post === 'string' ? route.query.post : '');
 const view = params.get('scene');
-const scene = layout === 'd' && (view === 'bay' || view === 'window') ? view : '';
-const variant = scene ? '&scene=' + scene : '';
+// Old scene links select only the persistent wallpaper.
+const scene = layout === 'd' && view !== 'classic' ? (view === 'window' ? 'window' : 'bay') : '';
+const composition = computed(() => scene && (landing.value ? 'bay' : 'window'));
+const variant = layout === 'd' ? '&scene=' + (scene || 'classic') : '';
 const writing = computed(() => !!scene && page.value === 1);
 const library = computed(() => !!scene && page.value === 2 && !slug.value);
 const life = computed(() => !!scene && page.value === 3 && !slug.value);
@@ -260,7 +262,7 @@ function jump(id: string) {
 </script>
 <template>
   <div
-    :class="[layout, scene, { story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="[layout, composition, { desk: scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
   >
@@ -274,7 +276,7 @@ function jump(id: string) {
       "
     >
       <div class="bar">
-        <RouterLink v-if="layout === 'd'" class="brand" :to="slug ? back : {path:'/d',query:scene ? {scene,mode} : {mode}}">
+        <RouterLink v-if="layout === 'd'" class="brand" :to="slug ? back : {path:'/d',query:scene ? {scene,mode} : {mode,scene:'classic'}}">
           <img :src="author.avatar" alt="" />{{ scene ? editions.d : author.site }}
           <small v-if="!scene && !slug" class="badge">{{ modes[mode] }}</small>
         </RouterLink>
@@ -363,23 +365,17 @@ function jump(id: string) {
     </header>
     <div ref="surface" class="reading-surface">
       <main v-if="!home" class="compare wrap">
-        <h1>首页原型评审</h1>
-        <p>同一个博客的两套排版预览。海湾以居中署名和文章列表为主，窗边采用左侧署名和封面画廊。两套共用演示内容，各栏目的排版可以自由组合。</p>
-        <a href="/d?scene=bay"><img src="/hill.png" alt="" />海湾 · 中轴署名</a>
-        <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边 · 左侧署名</a>
-        <a href="/d/articles?scene=bay"><img src="/train.png" alt="" />文章 · 海湾列表</a>
-        <a href="/d/articles?scene=window"><img src="/desk.png" alt="" />文章 · 窗边画廊</a>
-        <a href="/d/notes?scene=bay"><img src="/hill.png" alt="" />笔记 · 海湾书架</a>
-        <a href="/d/notes?scene=window"><img src="/desk.png" alt="" />笔记 · 窗边索引</a>
-        <a href="/d/life?scene=bay"><img src="/hill.png" alt="" />生活 · 日历时间线</a>
-        <a href="/d/life?scene=window"><img src="/desk.png" alt="" />生活 · 月份手账</a>
+        <h1>博客预览</h1>
+        <p>首页居中署名，文章采用封面画廊，笔记按主题索引，生活按月份翻阅。选择壁纸后，所有栏目共用同一张背景。</p>
+        <a href="/d"><img src="/hill.png" alt="" />海湾壁纸</a>
+        <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边壁纸</a>
         <p>早期方案</p>
-        <a v-for="(label, key) in editions" :key="key" :href="'/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
+        <a v-for="(label, key) in editions" :key="key" :href="key === 'd' ? '/d?scene=classic' : '/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
           key.toUpperCase()
         }}&emsp;{{ label }} ↗</a>
       </main>
       <template v-else-if="life" />
-      <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :scene="scene" :mode="mode" :still="still" @retry="load(true)" />
+      <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :mode="mode" :still="still" @retry="load(true)" />
       <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
       <EssayPage v-else-if="writing && current" :key="slug" :post="current" :mode="mode" :still="still" :back="back" />
       <main v-else-if="writing" class="state" role="status">
@@ -404,7 +400,7 @@ function jump(id: string) {
           目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
         </aside>
       </main>
-      <WelcomePage v-else-if="landing" ref="welcomePage" :scene="scene" :still="still" @about="showProfile" />
+      <WelcomePage v-else-if="landing" ref="welcomePage" :scene="composition" :still="still" @about="showProfile" />
       <CoastHome
         v-else-if="layout === 'd' && !slug"
         :still="still"
@@ -500,7 +496,7 @@ function jump(id: string) {
       </main>
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-        <a href="/">对比首页原型</a>
+        <a href="/">壁纸与原型</a>
         <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
         <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
           <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>

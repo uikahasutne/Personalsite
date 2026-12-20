@@ -72,3 +72,6 @@ V06 文章分栏和 V07 海风动效已在 D 实现。pnpm --dir apps/web exec e
 
 ## M1 V6 · 动效偏好
 Computer Use 在窗边版生活页确认开关原为关闭，开启后切到笔记。Studio.vue 同步同源标签页的动效偏好，调整关闭图标及提示。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/motion-sync.cjs、node .local/sections.cjs 通过。改后原 Chrome 窗口不可用，双标签页与栏目动画用自动化验证。
+
+## M1 · 统一原型
+文章默认画廊、笔记主题索引、生活月份手账，日历可展开。pnpm --dir apps/web exec eslint studio --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/unified.cjs、node .local/sections.cjs 通过。Chrome Computer Use 实测首页进入画廊并返回，动效开启。移动端为模拟宽度。

@@ -14,9 +14,9 @@
 [data-theme=dark] .d.panorama.landing {
   --accent: #9beae3;
 }
-.d.panorama.window .backdrop {
+.d.panorama.desk .backdrop {
   --photo: url('/desk.png') 53% center;
-  --light: linear-gradient(75deg,#102322dc, #182515ad 38%,transparent 75%);
+  --light: radial-gradient(ellipse at 50% 46%, #102322ce, #18251565 46%, transparent 80%);
 }
 .panorama .backdrop {
   background: var(--photo) / cover no-repeat;
@@ -62,12 +62,6 @@
 .panorama .welcome .links {margin-top:24px;gap:4px}
 .panorama .links a {width:44px;height:44px}
 .panorama .links a svg {width:24px;filter:drop-shadow(0 1px 3px #001b27ad)}
-.d.window .welcome {place-items:end start;padding:72px 9vw 13vh;text-align:left}
-.window .welcome section {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px 22px}
-.window .welcome .portrait {width:clamp(54px,5vw,82px)}
-.window .welcome h1 {font-style:italic;margin:0;font-size:clamp(44px,6.6vw,120px)}
-.window .welcome :is(p,.links) {grid-column:1/-1;justify-content:flex-start}
-.window .welcome .links {margin:10px 0 0 -10px}
 .panorama .bio {
   border:none;
   background:var(--paper);
@@ -84,8 +78,8 @@
 .panorama.wallpaper :is(header,.welcome section,.breeze,.backdrop::after) {visibility:hidden;opacity:0}
 .panorama .ripple {position:absolute;width:80px;height:80px;translate:-50% -50%;border:1px solid #fff;border-radius:50%;pointer-events:none}
 @media(min-width:980px){
-  .bay nav {margin:0;position:absolute;left:50%;translate:-50%}
-  .bay .article-nav .bridge {left:50%;right:auto;translate:-50%;width:530px}
+  .panorama nav {margin:0;position:absolute;left:50%;translate:-50%}
+  .panorama .article-nav .bridge {left:50%;right:auto;translate:-50%;width:530px}
 }
 @media(max-width:700px){
   .d.panorama .bar {width:94%;height:66px}
@@ -95,10 +89,7 @@
   .d.panorama .welcome {padding:36px 4vw 98px}
   .panorama .welcome h1 {font-size:12vw}
   .panorama .welcome p {font-size:4.3vw;letter-spacing:.04em}
-  .d.window .welcome {padding:48px 7vw 14vh}
-  .d.panorama.window .backdrop {--light:linear-gradient(0deg,#051b1ae6, #14231b85 41%, transparent 75%)}
-  .window .welcome section {gap:10px;display:block}
-  .window .welcome h1 {font-size:14vw;margin-top:12px}
+  .d.panorama.desk .backdrop {--light:radial-gradient(ellipse at center, #051b1ad9, #14231b66 62%, transparent)}
 }
 @media(max-height:550px){
   .d.panorama .welcome {padding-block:12px 32px}
@@ -162,7 +153,7 @@
   background:transparent;
   text-shadow:0 1px 5px #041929a8;
 }
-.d.window > header {--paper:#192d29}
+.d.desk > header {--paper:#192d29}
 [data-theme=dark] .d > header {--accent:#9beae3}
 .reading-surface {display:contents}
 .d:not(.landing) > .reading-surface {

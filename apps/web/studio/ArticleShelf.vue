@@ -13,7 +13,7 @@ const field = (key: string) => typeof route.query[key] === 'string' ? route.quer
 const category = computed(() => field('category'));
 const month = computed(() => field('month'));
 const collection = computed(() => field('series'));
-const gallery = computed(() => (field('view') || (props.scene === 'window' ? 'grid' : 'list')) === 'grid');
+const gallery = computed(() => field('view') !== 'list');
 const search = ref(field('q'));
 watch(() => field('q'), (q) => { search.value = q; });
 const entries = computed(() => props.rows.filter(p => section(p, props.mode) === 0));

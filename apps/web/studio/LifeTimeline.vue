@@ -9,7 +9,7 @@ const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
   return (await import('@blog/markdown')).MarkdownReader;
 });
-const props = defineProps<{mode:string;scene:string}>();
+const props = defineProps<{mode:string}>();
 type Entry = {id:string;date:string;title:string;text:string;images:string[];body:string};
 const route = useRoute();
 const entries = ref<Entry[]>([]);
@@ -72,8 +72,8 @@ void load();
 <template>
   <div ref="start" class="timeline">
     <aside v-if="entries.length">
-      <button v-if="scene==='bay'" class="calendar-toggle" :aria-expanded="calendar" @click="calendar=!calendar">{{ calendar?'收起日历':'按日期查找' }}</button>
-      <MonthIndex v-if="scene==='bay'" :class="{expanded:calendar}" :dates="entries.map(p=>p.date)" :selected="filter" @pick="pick" />
+      <button class="calendar-toggle" :aria-expanded="calendar" @click="calendar=!calendar">{{ calendar?'收起日历':'按日期查找' }}</button>
+      <MonthIndex v-if="calendar" class="expanded" :dates="entries.map(p=>p.date)" :selected="filter" @pick="pick" />
       <template v-else>
         <img class="room" src="/desk.png" alt="" />
         <div class="months" role="group" aria-label="月份">
@@ -126,7 +126,7 @@ void load();
 <style scoped>
 .timeline {display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:7%;align-items:start}
 aside {grid-column:2;grid-row:1;position:sticky;top:30px;min-width:0}
-.calendar-toggle {display:none}
+.calendar-toggle {color:var(--accent);font-size:14px}
 .clear,.full {font-size:14px;color:var(--accent)}
 .stream {grid-column:1;grid-row:1;min-width:0}
 article {display:grid;grid-template-columns:84px minmax(0,1fr);gap:26px;position:relative}

@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { groupNotes, studyLabels, type Study } from './notebooks';
 import { author, section, type Post } from './edition';
 const NotePage = defineAsyncComponent(() => import('./NotePage.vue'));
-const props = defineProps<{ rows:Post[]; mode:string; phase:string; scene:string; still:boolean }>();
+const props = defineProps<{ rows:Post[]; mode:string; phase:string; still:boolean }>();
 defineEmits<{retry:[]}>();
 const route = useRoute();
 const router = useRouter();
@@ -92,10 +92,9 @@ watch(current, post => {
             <RouterLink aria-current-value="false" :to="target(book.items[0]!.slug)" class="book" :data-note="book.items[0]!.slug" :style="{'--cloth':book.color}">
               <div class="binding">
                 <img v-if="book.cover" :src="book.cover" alt="" />
-                <h2 v-if="scene!=='window'">{{ book.name }}</h2>
               </div>
               <div class="index">
-                <h2 v-if="scene==='window'">{{ book.name }}</h2>
+                <h2>{{ book.name }}</h2>
                 <span>{{ book.items.length }} 篇<span v-if="studyCount(book.items)">&emsp;已掌握 {{ studyCount(book.items) }} 篇</span></span>
                 <time>{{ book.items[0]!.date }}</time>
               </div>

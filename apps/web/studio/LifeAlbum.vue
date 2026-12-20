@@ -4,7 +4,7 @@ import { listAlbums, listPhotos } from '../src/api/content';
 import type { Page } from '../src/api/records';
 import { safeMediaUrl } from '../src/lib/content';
 
-const props = defineProps<{ mode: string; scene: string; still: boolean }>();
+const props = defineProps<{ mode: string; still: boolean }>();
 
 interface Photo {
   id: string;

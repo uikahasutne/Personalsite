@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { GAME_STATUSES, listGames, type GamePlayStatus } from '../src/api/content';
 import { COLLECTIONS_PAGE_SIZE, formatGameScore, formatHours, safeMediaUrl } from '../src/lib/content';
 
-const props = defineProps<{ mode: string; scene: string; kind: 'screen' | 'games' }>();
+const props = defineProps<{ mode: string; kind: 'screen' | 'games' }>();
 
 interface Entry {
   id: string;
@@ -126,7 +126,7 @@ function chooseCategory(tab: string) {
 </script>
 
 <template>
-  <section class="life-collection" :data-collection="kind" :data-scene="scene" :aria-label="labels.title">
+  <section class="life-collection" :data-collection="kind" :aria-label="labels.title">
     <p v-if="demo" class="collection-demo">{{ copy.demo }}</p>
     <div v-if="kind === 'screen'" class="collection-categories" role="group" :aria-label="copy.screen.title">
       <button

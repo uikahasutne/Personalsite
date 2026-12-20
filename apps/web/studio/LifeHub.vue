@@ -35,9 +35,9 @@ watch([tab,()=>props.active], () => {
       </div>
     </div>
     <template v-if="active">
-      <LifeTimeline v-if="tab==='timeline'" :mode="mode" :scene="scene" />
-      <LifeAlbum v-else-if="tab==='album'" :mode="mode" :scene="scene" :still="still" />
-      <LifeCollection v-else-if="tab==='screen'||tab==='games'" :key="tab" :mode="mode" :scene="scene" :kind="tab" />
+      <LifeTimeline v-if="tab==='timeline'" :mode="mode" />
+      <LifeAlbum v-else-if="tab==='album'" :mode="mode" :still="still" />
+      <LifeCollection v-else-if="tab==='screen'||tab==='games'" :key="tab" :mode="mode" :kind="tab" />
       <LifeTrips v-else-if="tab==='trips'" :mode="mode" />
     </template>
     <div v-if="mountedPlayer" v-show="playingView">
