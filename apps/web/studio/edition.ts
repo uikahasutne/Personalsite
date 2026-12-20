@@ -9,6 +9,15 @@ export const author = {
   intro: '写代码，也带着相机四处走走。',
   notice: '海边散步系列更新到了第三篇。',
 };
+export const signature = {
+  fonts: { classic: '经典', sans: '简洁黑体', script: '楷书' },
+  spacing: { normal: '标准', compact: '紧凑', loose: '舒展' },
+  frames: { white: '细白边', double: '双线', none: '无边框' },
+  font: '署名字体', density: '排版间距', frame: '头像边框',
+  hint: '回车换行，用 **文字** 标出重点。',
+  focus: { x:'桌面水平焦点', mobileX:'手机水平焦点', y:'桌面垂直焦点', mobileY:'手机垂直焦点', shade:'暗色遮罩' },
+  sparkle: '点击星尘',
+};
 export const welcome = {
   hello: '你好，我是 ',
   start: '写代码，',

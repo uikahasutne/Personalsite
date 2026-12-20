@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue';
+import { signature } from './edition';
 import { defaults, parseTheme, presets, readAppearance, themeKey, type Appearance } from './theme';
 
 const message=ref('');
@@ -107,7 +108,7 @@ async function load(event:Event,photo:boolean){
         reader.onerror=reject;
         reader.readAsDataURL(file);
       });
-      theme=parseTheme({...draft.value,image,x:50,y:50,mobileX:50});
+      theme=parseTheme({...draft.value,image,x:50,y:50,mobileX:50,mobileY:50});
     }else theme=parseTheme(JSON.parse(await file.text()));
     const img=new Image();
     img.src=theme.image;
@@ -165,7 +166,7 @@ function download(){
         <div class="presets">
           <button
             v-for="item in presets" :key="item.src" :aria-pressed="draft.image===item.src"
-            @click="edit({image:item.src,x:item.x,mobileX:item.x,y:50})"
+            @click="edit({image:item.src,x:item.x,mobileX:item.x,y:50,mobileY:50})"
           >
             <img :src="item.src" alt="" />{{ item.name }}
           </button>
@@ -178,20 +179,37 @@ function download(){
             <option v-for="item in presets" :key="item.src" :value="item.src">{{ item.name }}</option>
           </select>
         </label>
-        <label v-for="key in (['x','mobileX','y','shade'] as const)" :key="key" class="range">
-          {{ {x:'桌面水平焦点',mobileX:'手机水平焦点',y:'垂直焦点',shade:'暗色遮罩'}[key] }}
+        <label v-for="key in (['x','mobileX','y','mobileY','shade'] as const)" :key="key" class="range" :for="'focus-' + key">
+          {{ signature.focus[key] }}
           <output>{{ draft[key] }}%</output>
           <input
-            type="range" min="0" :max="key==='shade'?80:100" :value="draft[key]"
-            @input="edit({[key]:($event.target as HTMLInputElement).valueAsNumber});if(key!=='y'&&key!=='shade')mobile=key==='mobileX'"
+            :id="'focus-' + key" type="range" min="0" :max="key==='shade'?80:100" :value="draft[key]"
+            @input="edit({[key]:($event.target as HTMLInputElement).valueAsNumber});if(key!=='shade')mobile=key.startsWith('mobile')"
           />
         </label>
         <h2>首页署名</h2>
         <label>昵称<input type="text" maxlength="36" :value="draft.name" @input="edit({name:($event.target as HTMLInputElement).value})" /></label>
         <label>简介<textarea :value="draft.intro" maxlength="100" rows="2" @input="edit({intro:($event.target as HTMLTextAreaElement).value})" /></label>
+        <small>{{ signature.hint }}</small>
+        <label class="night">{{ signature.font }}
+          <select :value="draft.font" @change="edit({font:($event.target as HTMLSelectElement).value})">
+            <option v-for="(text,key) in signature.fonts" :key="key" :value="key">{{ text }}</option>
+          </select>
+        </label>
+        <label class="night">{{ signature.density }}
+          <select :value="draft.density" @change="edit({density:($event.target as HTMLSelectElement).value})">
+            <option v-for="(text,key) in signature.spacing" :key="key" :value="key">{{ text }}</option>
+          </select>
+        </label>
+        <label class="night">{{ signature.frame }}
+          <select :value="draft.frame" :disabled="!draft.avatar" @change="edit({frame:($event.target as HTMLSelectElement).value})">
+            <option v-for="(text,key) in signature.frames" :key="key" :value="key">{{ text }}</option>
+          </select>
+        </label>
         <div class="options">
           <label><input type="checkbox" :checked="draft.avatar" @change="edit({avatar:!draft.avatar})" />显示头像</label>
           <label><input type="checkbox" :checked="draft.particles" @change="edit({particles:!draft.particles})" />飘浮粒子</label>
+          <label><input type="checkbox" :checked="draft.sparkle" @change="edit({sparkle:!draft.sparkle})" />{{ signature.sparkle }}</label>
           <label><input type="checkbox" :checked="draft.entrance" @change="edit({entrance:!draft.entrance})" />首次访问时壁纸渐清</label>
         </div>
         <div class="options">

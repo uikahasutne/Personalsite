@@ -87,3 +87,6 @@ StudioDirectory 接入项目分页、个人资料与站点设置。CommunityDesk
 
 ## M1 V9 · 四项交互修正
 ArticleRail 以当前文章列表按日计数，支持悬停、轻触和方向键。ReadingTools 将回顶入口移到右下，并共用正文进度。WelcomePage 与 panorama.css 调整落水涟漪和首页防误选。pnpm --dir apps/web exec eslint studio/WelcomePage.vue studio/ReadingTools.vue studio/ArticleRail.vue --fix --max-warnings=0、pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、node .local/polish.cjs 通过。独立 Chrome 1280/390 宽度验证日期与发布数、热力图键盘和触控、进度环、回顶、双击防误选、正文可选及关闭动效。检查落水动画中间帧。用户当前 Chrome 窗口另有用途，未切换窗口操作；未测实体手机。
+
+## M1 V10 · 首页署名和手机构图
+Q51、64、67、68。主题工作台增加署名字体、间距、边框、简介强调、点击星尘开关和手机垂直焦点。旧配置继承原垂直焦点。仅本机预览。pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、变更文件 ESLint、node .local/signature.cjs、node .local/v8extra.cjs 通过。Chrome 验证预览、保存、导入导出和 360px 长文本。Computer Use 浏览器连接不可用，未占用用户窗口，未测实体手机。

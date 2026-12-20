@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { author, welcome } from './edition';
 import type { Appearance } from './theme';
 const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
 const emit = defineEmits<{ about: []; scatter: [x: number, y: number] }>();
+const lines = computed(() => (props.appearance?.intro ?? author.intro).split(/\*\*([^*\n]+)\*\*/));
 let nextId = 0;
 function makeDust() {
   const count = 6 + Math.floor(Math.random() * 4);
@@ -21,7 +22,7 @@ function makeDust() {
 }
 const bursts = ref<{ id: number; x: number; y: number; dust: ReturnType<typeof makeDust> }[]>([]);
 function sparkle(event: MouseEvent) {
-  if (!props.scene || props.still || !event.detail || (event.target as Element).closest('a,button,dialog')) return;
+  if (!props.scene || props.appearance?.sparkle === false || props.still || !event.detail || (event.target as Element).closest('a,button,dialog')) return;
   const { clientX: x, clientY: y } = event;
   emit('scatter', x, y);
   if (bursts.value.length >= 4) bursts.value.shift();
@@ -84,13 +85,17 @@ function save(next?: Link) {
     >
       <i v-for="(style, index) in burst.dust" :key="index" :style="style" />
     </span>
-    <section>
+    <section :data-font="appearance?.font" :data-density="appearance?.density" :data-frame="appearance?.frame">
       <template v-if="scene">
         <button v-if="appearance?.avatar !== false" class="avatar" aria-label="关于我" @click="$emit('about')">
           <img class="portrait" :src="author.avatar" alt="" />
         </button>
         <h1>{{ appearance?.name ?? author.name }}</h1>
-        <p v-if="appearance?.intro !== ''">{{ appearance?.intro ?? author.intro }}</p>
+        <p v-if="appearance?.intro !== ''">
+          <template v-for="(part, index) in lines" :key="index">
+            <em v-if="index % 2">{{ part }}</em><template v-else>{{ part }}</template>
+          </template>
+        </p>
       </template>
       <template v-else>
         <img class="portrait" :src="author.avatar" alt="" />

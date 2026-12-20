@@ -233,9 +233,19 @@
 }
 .panorama .backdrop.configured {background-position:var(--focus-x) var(--focus-y)}
 .panorama .welcome section {min-width:0;max-width:100%}
+.panorama .welcome :is(h1,p) {overflow-wrap:anywhere}
 .panorama .welcome p {white-space:pre-line}
+.panorama .welcome p em {text-decoration-color:var(--accent)}
+.panorama .welcome [data-font=sans] :is(h1,p) {font-family:system-ui,sans-serif;letter-spacing:.025em}
+.panorama .welcome [data-font=script] :is(h1,p) {font-family:KaiTi,STKaiti,serif;letter-spacing:.06em}
+.panorama .welcome [data-frame=double] .portrait {outline:1px solid #fffb;outline-offset:4px}
+.panorama .welcome [data-frame=none] .portrait {border-color:transparent}
+.panorama .welcome [data-density=compact] :is(h1,p,.links) {margin-top:6px}
+.panorama .welcome [data-density=compact] p {line-height:1.45}
+.panorama .welcome [data-density=loose] :is(h1,p,.links) {margin-top:clamp(16px,3.6svh,36px)}
+.panorama .welcome [data-density=loose] p {line-height:1.95}
 @media(max-width:700px){
-  .panorama .backdrop.configured {background-position:var(--mobile-x) var(--focus-y)}
+  .panorama .backdrop.configured {background-position:var(--mobile-x) var(--mobile-y)}
 }
 :root:has(.panorama)::view-transition-old(root),
 :root:has(.panorama)::view-transition-new(root) {

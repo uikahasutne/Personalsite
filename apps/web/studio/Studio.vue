@@ -43,7 +43,7 @@ const backgroundStyle = computed(() => {
   if (!t) return;
   return {
     backgroundImage: `url("${imageSource.value}")`,
-    '--focus-x': t.x+'%', '--focus-y': t.y+'%', '--mobile-x': t.mobileX+'%',
+    '--focus-x': t.x+'%', '--focus-y': t.y+'%', '--mobile-x': t.mobileX+'%', '--mobile-y': t.mobileY+'%',
     '--night': `rgb(0 18 38 / ${Math.min(95,t.shade+(dark.value?35:0))}%)`,
   };
 });

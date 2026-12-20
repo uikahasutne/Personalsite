@@ -1,5 +1,5 @@
 import { ref, onUnmounted } from 'vue';
-import { author } from './edition';
+import { author, signature } from './edition';
 
 export const themeKey = 'studio.appearance.v1';
 export const presets = [
@@ -9,6 +9,7 @@ export const presets = [
 ];
 export const defaults = {
   name:author.name, intro:author.intro, image:'/hill.png', x:60, y:50, mobileX:60,
+  mobileY:50, font:'classic', density:'normal', frame:'white', sparkle:true,
   shade:7, particles:true, avatar:true, entrance:true, nightImage:'',
 };
 export type Appearance = typeof defaults;
@@ -25,7 +26,11 @@ export function parseTheme(value:unknown): Appearance {
   const entrance=t.entrance??true;
   const nightImage=t.nightImage??'';
   if(typeof entrance!=='boolean' || (nightImage!==''&&!presets.some(p=>p.src===nightImage)))throw Error('夜间壁纸或入场设置无效');
-  return {name,intro,image,x,y,mobileX,shade,particles,avatar,entrance,nightImage};
+  const {mobileY=y, font='classic', density='normal', frame='white', sparkle=true}=t;
+  if(!Number.isInteger(mobileY)||mobileY<0||mobileY>100||typeof sparkle!=='boolean'||
+    !Object.keys(signature.fonts).includes(font)||!Object.keys(signature.spacing).includes(density)||
+    !Object.keys(signature.frames).includes(frame))throw Error('请检查手机焦点和署名样式');
+  return {name,intro,image,x,y,mobileX,mobileY,font,density,frame,sparkle,shade,particles,avatar,entrance,nightImage};
 }
 export function readAppearance(){
   const raw=localStorage.getItem(themeKey);
