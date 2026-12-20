@@ -8,9 +8,9 @@ const props = defineProps<{ mode: string; still: boolean; active: boolean }>();
 const player = usePlayerStore();
 const audio = ref<HTMLAudioElement>();
 const phase = ref<'loading' | 'ready' | 'error'>('loading');
-const motion = ref(false);
+const motion = ref(true);
 const rotating = computed(
-  () => props.active && !props.still && motion.value && player.playback === 'playing',
+  () => props.active && !props.still && motion.value && !player.buffering && player.playback === 'playing',
 );
 const track = computed(() => player.currentTrack ?? player.playableTracks[0]);
 const demo = computed(() => !['api', 'empty', 'loading'].includes(props.mode));
@@ -111,7 +111,9 @@ onUnmounted(() => release?.());
       <div v-if="track" class="music-deck">
         <div class="music-art">
           <div class="vinyl" :class="{ rotating }" aria-hidden="true">
-            <span class="vinyl-label"></span>
+            <span class="vinyl-label">
+              <img v-if="track.cover" :src="track.cover" alt="" />
+            </span>
           </div>
           <img v-if="track.cover" :src="track.cover" alt="" />
           <div v-else class="cover-placeholder" aria-hidden="true">♫</div>
@@ -211,17 +213,27 @@ onUnmounted(() => release?.());
   aspect-ratio: 1;
   border-radius: 50%;
   background:
-    conic-gradient(from 28deg, transparent, #fff2 12%, transparent 26%, transparent 52%, #fff2 65%, transparent 79%),
+    conic-gradient(from 28deg, transparent, #fff4 10%, transparent 18%, transparent 52%, #fff3 61%, transparent 68%),
     repeating-radial-gradient(circle, #171a1a 0 2px, #252828 3px 4px);
   box-shadow: 4px 8px 22px #17151438;
-  animation: music-spin 13s linear infinite paused;
+  animation: music-spin 9s linear infinite paused;
 }
 .vinyl.rotating { animation-play-state: running; }
 .vinyl-label {
-  width: 34%;
+  position: relative;
+  width: 38%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(circle, #171a1a 0 7%, var(--accent) 8% 100%);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent) 40%, #f6e2bc 40% 54%, var(--accent) 54%);
+  box-shadow: 0 0 0 2px #141616, 0 0 0 3px #ffffff38;
+}
+.vinyl-label img { width: 100%; height: 100%; object-fit: cover; }
+.vinyl-label::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #171a1a 0 7%, #f8e8ce 8% 10%, transparent 11% 62%, #fff9 63% 64%, transparent 65%);
 }
 @keyframes music-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
