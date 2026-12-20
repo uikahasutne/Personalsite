@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onActivated, onMounted, onUnmounted, ref, watch } from 'vue';
-import { signature, homeTools, labels, pages } from './edition';
+import { wallpaperPool } from './scenery';
+import { signature, scenery, homeTools, labels, pages } from './edition';
 import { defaults, parseTheme, presets, readAppearance, validSocial, type Social, themeKey, type Appearance } from './theme';
 
 const message=ref('');
@@ -18,6 +19,13 @@ const width=ref(800);
 let revision='';
 let observer:ResizeObserver;
 const dirty=computed(()=>JSON.stringify(draft.value)!==JSON.stringify(stored.value));
+const schedule = computed(() => {
+  const images = wallpaperPool(draft.value);
+  return images.map((src,i) => ({
+    name: presets.find(p=>p.src===src)?.name ?? scenery.local,
+    start: String(i*24/images.length).padStart(2,'0')+':00',
+  }));
+});
 const socialError = computed(()=>!draft.value.socials.every(validSocial));
 function moved<T>(items:T[], index:number, step:number) {
   const result = items.slice();
@@ -48,7 +56,7 @@ function preview(){
   // The embedded preview needs plain data, including the nested link objects.
   const snapshot = {
     ...theme,
-    order: [...theme.order],
+    order: [...theme.order], extras:[...theme.extras],
     socials: theme.socials.filter(validSocial).map(item => ({...item})),
     name: theme.name.trim() || defaults.name,
   };
@@ -189,6 +197,36 @@ function download(){
         </div>
         <label class="file">选择本地图片<input type="file" accept="image/jpeg,image/png,image/webp" @change="load($event,true)" /></label>
         <small>{{ draft.image.startsWith('data:')?'已选择本机图片 · ':'' }}PNG、JPEG、WebP · 最大 1 MB</small>
+        <label class="night">{{ scenery.mode }}
+          <select :value="draft.rotation" @change="edit({rotation:($event.target as HTMLSelectElement).value})">
+            <option v-for="(text,key) in scenery.modes" :key="key" :value="key">{{ text }}</option>
+          </select>
+        </label>
+        <fieldset v-if="draft.rotation!=='fixed'" class="pool">
+          <legend>{{ scenery.pool }}</legend>
+          <div class="options">
+            <label v-for="item in presets" :key="item.src">
+              <input
+                type="checkbox" :disabled="draft.image===item.src"
+                :checked="draft.image===item.src||draft.extras.includes(item.src)"
+                @change="edit({extras:draft.extras.includes(item.src)?draft.extras.filter(src=>src!==item.src):[...draft.extras,item.src]})"
+              />{{ item.name }}
+            </label>
+          </div>
+          <small>{{ scenery.poolHint }}</small>
+          <small v-if="schedule.length===1" role="status">{{ scenery.single }}</small>
+          <template v-else-if="draft.rotation==='clock'">
+            <small>{{ scenery.schedule }}</small>
+            <div v-for="slot in schedule" :key="slot.start" class="time-slot">
+              <time>{{ slot.start }}</time>{{ slot.name }}
+            </div>
+          </template>
+          <label v-if="draft.rotation==='cycle'" class="night">{{ scenery.interval }}
+            <select :value="draft.interval" @change="edit({interval:Number(($event.target as HTMLSelectElement).value)})">
+              <option v-for="n in [10,30,60,300]" :key="n" :value="n">{{ n }} {{ scenery.seconds }}</option>
+            </select>
+          </label>
+        </fieldset>
         <label class="night">深色模式壁纸
           <select :value="draft.nightImage" @change="edit({nightImage:($event.target as HTMLSelectElement).value});dark=true">
             <option value="">沿用主壁纸</option>
@@ -203,10 +241,21 @@ function download(){
             @input="edit({[key]:($event.target as HTMLInputElement).valueAsNumber});if(key!=='shade')mobile=key.startsWith('mobile')"
           />
         </label>
+        <label class="night"><span>{{ scenery.color }}</span><input type="checkbox" :checked="draft.tint" @change="edit({tint:!draft.tint})" /></label>
+        <label class="night">{{ scenery.season }}
+          <select :value="draft.season" @change="edit({season:($event.target as HTMLSelectElement).value,particles:true})">
+            <option v-for="(text,key) in scenery.seasons" :key="key" :value="key">{{ text }}</option>
+          </select>
+        </label>
         <h2>首页署名</h2>
         <label>昵称<input type="text" maxlength="36" :value="draft.name" @input="edit({name:($event.target as HTMLInputElement).value})" /></label>
         <label>简介<textarea :value="draft.intro" maxlength="100" rows="2" @input="edit({intro:($event.target as HTMLTextAreaElement).value})" /></label>
         <small>{{ signature.hint }}</small>
+        <label class="night"><span>{{ scenery.quotes }}</span><input type="checkbox" :checked="draft.quotes" @change="edit({quotes:!draft.quotes})" /></label>
+        <label v-if="draft.quotes">{{ scenery.list }}
+          <textarea :value="draft.sentences" maxlength="600" rows="4" @input="edit({sentences:($event.target as HTMLTextAreaElement).value})" />
+          <small>{{ scenery.hint }}</small>
+        </label>
         <label class="night">{{ signature.font }}
           <select :value="draft.font" @change="edit({font:($event.target as HTMLSelectElement).value})">
             <option v-for="(text,key) in signature.fonts" :key="key" :value="key">{{ text }}</option>
@@ -291,6 +340,9 @@ label,small{display:block}
 input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
 .range{margin-top:13px}
 .night{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.pool{margin:14px 0;padding:10px 12px;border:1px solid #cfdad4;border-radius:8px;min-width:0}
+.time-slot{display:flex;gap:18px;margin-top:6px;font-variant-numeric:tabular-nums}
+.pool small{margin-top:8px;line-height:1.65}
 .social-edit{margin:12px 0;padding-bottom:12px;border-bottom:1px solid #dde5df}
 .social-edit [role=alert]{color:#a43c27}
 .order-row{display:flex;gap:6px;align-items:center}

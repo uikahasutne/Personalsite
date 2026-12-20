@@ -127,6 +127,20 @@ i:nth-of-type(5n + 1) {
   aspect-ratio: 2.3;
   border-radius: 95% 0 95% 0;
 }
+[data-season=spring] .breeze i {
+  background:#ffe0df;border-radius:4% 85% 20% 80%;aspect-ratio:.74;
+  box-shadow:inset 1px 1px #fff8;
+}
+[data-season=summer] .breeze i {
+  background:#fbffb7;box-shadow:0 0 4px #fff59c,0 0 11px 3px #edff7aaa;
+  border-radius:50%;aspect-ratio:1;max-width:4px;
+}
+[data-season=autumn] .breeze i {
+  aspect-ratio:1.85;border-radius:90% 4%;background:linear-gradient(155deg,#ffe8a0,#ed8939);
+}
+[data-season=winter] .breeze i {
+  background:white;box-shadow:0 0 4px #fff9;border-radius:50%;aspect-ratio:1;max-width:5px;
+}
 @media (prefers-reduced-motion: no-preference) {
   .breeze i {
     animation-name: drift;
@@ -134,6 +148,16 @@ i:nth-of-type(5n + 1) {
     animation-iteration-count: infinite;
     animation-direction: alternate;
   }
+  [data-season=spring] .breeze i, [data-season=autumn] .breeze i, [data-season=winter] .breeze i {
+    animation-name:fall;animation-direction:normal;
+  }
+}
+@keyframes fall {
+  from {translate:0 -14vh;opacity:0}
+  18% {opacity:var(--alpha)}
+  55% {translate:calc(2 * var(--dx)) 3vh;rotate:calc(var(--angle) + 95deg)}
+  80% {opacity:var(--alpha)}
+  to {translate:calc(-1 * var(--dx)) 21vh;rotate:calc(var(--angle) + 190deg);opacity:0}
 }
 @keyframes drift {
   from {

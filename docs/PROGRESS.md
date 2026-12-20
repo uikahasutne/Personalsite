@@ -94,3 +94,7 @@ Q51、64、67、68。主题工作台增加署名字体、间距、边框、简�
 ## M1 V10 · 唱片、社交入口和栏目顺序
 Q37、67、69、71。LifeMusic 播放时默认转动，暂停、缓冲及关闭动效时停止。主题工作台支持五个社交入口、图标、排序、链接目标和五个栏目的顺序。手机同步排序。首页头像停留触发星点。仅本机原型。
 pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json 和 pnpm --dir apps/web exec eslint studio --max-warnings=0 通过。node .local/disctest.cjs 验证 390/1280 演示音频播放、暂停、恢复、开关和减弱动效。node .local/links.cjs、node .local/v8extra.cjs、node .local/signature.cjs 验证预览、配置兼容、链接校验、头像、菜单位置和手机跳转。Computer Use 浏览器连接不可用，使用独立 Chrome 自动化。未测实体手机或在线曲库。
+
+## M1 V10.1 · 首页壁纸、一言和季节
+Q1、5、7、40、65。scenery.ts 统一处理主图加勾选预设、每次打开随机、首页轮播、当地时段、深色专用图优先及强调色。Studio 与 panorama.css 在解码后淡入，其他栏目暂停轮播。ThemeDesk、theme、edition 支持本机设置与旧数据，WelcomePage 和 SeaBreeze 支持自填一言、春樱、夏萤、秋叶和冬雪。默认设置不变。未接入视频、远程句源、服务端保存、逐页取色或自动对比度校正。
+pnpm --dir apps/web exec vue-tsc -p studio/tsconfig.json、pnpm --dir apps/web exec eslint studio --max-warnings=0、NODE_ENV=development 下 pnpm --dir apps/web exec vite build studio --config vite.config.ts --outDir ../../../.local/scene-dev-101 通过，有大分块提示。独立 Chrome 运行 node .local/scene101.cjs、clock101.cjs、random101.cjs、v8extra.cjs、signature.cjs 通过。覆盖轮播与阅读冻结、颜色变化、换句不移位、指定时钟、冬季、减弱动效、选图范围、深色覆盖及配置兼容。未做实体手机与 Computer Use 人工复核。

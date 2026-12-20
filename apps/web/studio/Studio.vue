@@ -2,6 +2,7 @@
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
 import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
 import { useRoute, useRouter } from 'vue-router';
+import { useScenery } from './scenery';
 import SeaBreeze from './SeaBreeze.vue';
 import { useAppearance } from './theme';
 import { usePlayerStore } from '../src/stores/player';
@@ -41,7 +42,7 @@ const navPages = computed(() => scene && appearance.value
   ? [pages[0]!, ...appearance.value.order, pages[pages.length-1]!]
   : pages);
 function position(index:number) { return navPages.value.indexOf(pages[index]!); }
-const imageSource=computed(()=>dark.value && appearance.value?.nightImage || appearance.value?.image);
+
 const backgroundStyle = computed(() => {
   const t = appearance.value;
   if (!t) return;
@@ -126,6 +127,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const systemStill = ref(reduced.matches);
 const paused = ref(localStorage.studioMotion === 'off');
 const still = computed(() => systemStill.value || paused.value);
+const { imageSource, previousImage, accent } = useScenery(appearance,dark,landing,still);
+const season = computed(() => appearance.value?.season === 'auto'
+  ? ['winter','spring','summer','autumn'][Math.floor(((new Date().getMonth()+1)%12)/3)]
+  : appearance.value?.season);
 const entering = ref(false);
 if(scene && landing.value && !still.value && appearance.value?.entrance!==false && window.parent===window){
   try{
@@ -321,11 +326,18 @@ function jump(id: string) {
 <template>
   <div
     :class="[layout, composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :style="landing && accent ? {'--home-tint':accent} : undefined"
+    :data-season="season"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
   >
     <template v-if="layout === 'd'">
-      <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" @animationend.self="entering=false" />
+      <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" @animationend.self="entering=false">
+        <img
+          v-if="previousImage" :key="previousImage" class="previous-wallpaper" :src="previousImage" alt=""
+          @animationend="previousImage=undefined"
+        />
+      </div>
       <SeaBreeze v-if="appearance?.particles !== false" ref="breeze" />
     </template>
     <header

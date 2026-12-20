@@ -1,9 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { author, welcome } from './edition';
 import { defaults, type Appearance } from './theme';
 const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
 const emit = defineEmits<{ about: []; scatter: [x: number, y: number] }>();
+const quotes = computed(() => props.appearance?.quotes
+  ? props.appearance.sentences.split('\n').map(line=>line.trim()).filter(Boolean) : []);
+const currentQuote = ref(0);
+watch([()=>props.appearance?.sentences, ()=>props.appearance?.quotes, ()=>props.still], (_, __, cleanup)=>{
+  currentQuote.value = 0;
+  if (props.still || quotes.value.length < 2) return;
+  const timer = window.setInterval(()=>{
+    if (!document.hidden) currentQuote.value = (currentQuote.value+1)%quotes.value.length;
+  },10000);
+  cleanup(()=>clearInterval(timer));
+}, {immediate:true});
 const lines = computed(() => (props.appearance?.intro ?? author.intro).split(/\*\*([^*\n]+)\*\*/));
 let nextId = 0;
 function makeDust() {
@@ -91,7 +102,10 @@ function save(next?: Link) {
           <img class="portrait" :src="author.avatar" alt="" />
         </button>
         <h1>{{ appearance?.name ?? author.name }}</h1>
-        <p v-if="appearance?.intro !== ''">
+        <p v-if="quotes.length" class="quote-stack">
+          <span v-for="(quote,i) in quotes" :key="i" :aria-hidden="i!==currentQuote">{{ quote }}</span>
+        </p>
+        <p v-else-if="appearance?.intro !== ''">
           <template v-for="(part, index) in lines" :key="index">
             <em v-if="index % 2">{{ part }}</em><template v-else>{{ part }}</template>
           </template>

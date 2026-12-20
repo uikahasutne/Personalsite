@@ -9,6 +9,15 @@ export const author = {
   intro: '写代码，也带着相机四处走走。',
   notice: '海边散步系列更新到了第三篇。',
 };
+export const scenery = {
+  mode: '切换方式', modes: {fixed:'固定', random:'每次打开随机', cycle:'定时轮播', clock:'按时段'},
+  pool: '参与切换的壁纸', poolHint:'主壁纸始终参与。深色模式专用壁纸优先。进入其他栏目后暂停轮播。',
+  schedule:'按本地时间切换', single:'再勾选至少一张壁纸，即可自动切换。', local:'本机图片', interval:'轮播间隔', seconds:'秒',
+  color:'从壁纸提取首页强调色', season:'粒子样式',
+  seasons:{default:'浮尘',auto:'跟随季节',spring:'春樱',summer:'夏夜萤火',autumn:'秋叶',winter:'冬雪'},
+  quotes:'轮换一言', list:'一言内容', hint:'每行一句，每 10 秒淡入下一句。留空使用简介，减弱动效时固定显示。',
+  samples:'风把树影写在窗台上。\n今天也留一点时间给喜欢的事。\n晚霞落在回家的路上。',
+};
 export const homeTools = {
   social: '首页社交入口', add: '添加入口', remove: '删除', up: '上移', down: '下移',
   label: '名称', address: '链接地址', icon: '图标', newTab: '新窗口打开',

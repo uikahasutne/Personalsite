@@ -1,5 +1,5 @@
 import { ref, onUnmounted } from 'vue';
-import { author, signature, pages, homeTools } from './edition';
+import { author, signature, pages, homeTools, scenery } from './edition';
 
 export const themeKey = 'studio.appearance.v1';
 export const presets = [
@@ -18,7 +18,12 @@ export function validSocial(item:Social) {
     return item.url.startsWith('/') ? target.origin===location.origin : /^https?:\/\//i.test(item.url);
   } catch { return false; }
 }
+const sceneryDefaults = {
+  rotation:'fixed', extras:[] as string[], interval:30, season:'default',
+  tint:false, quotes:false, sentences:scenery.samples,
+};
 export const defaults = {
+  ...sceneryDefaults,
   order:pages.slice(1,-1),
   socials:[{label:'GitHub',url:author.github,icon:'github',newTab:false}] as Social[],
   name:author.name, intro:author.intro, image:'/hill.png', x:60, y:50, mobileX:60,
@@ -46,7 +51,14 @@ export function parseTheme(value:unknown): Appearance {
   const {order=defaults.order,socials=defaults.socials}=t;
   if(!Array.isArray(order)||order.length!==defaults.order.length||!defaults.order.every(path=>order.includes(path))||
      !Array.isArray(socials)||socials.length>5||!socials.every(validSocial))throw Error('请检查栏目和社交入口');
-  return {order,socials,name,intro,image,x,y,mobileX,mobileY,font,density,frame,sparkle,shade,particles,avatar,entrance,nightImage};
+  const { rotation='fixed', extras=[], interval=30, season='default', tint=false,
+    quotes=false, sentences=scenery.samples }=t;
+  if(!Object.keys(scenery.modes).includes(rotation)||!Object.keys(scenery.seasons).includes(season)||
+    !Array.isArray(extras)||extras.length>presets.length||new Set(extras).size!==extras.length||
+    !extras.every(src=>presets.some(item=>item.src===src))||![10,30,60,300].includes(interval)||
+    typeof tint!=='boolean'||typeof quotes!=='boolean'||typeof sentences!=='string'||sentences.length>600)
+    throw Error('请检查壁纸、粒子和一言设置');
+  return {rotation,extras,interval,season,tint,quotes,sentences,order,socials,name,intro,image,x,y,mobileX,mobileY,font,density,frame,sparkle,shade,particles,avatar,entrance,nightImage};
 }
 export function readAppearance(){
   const raw=localStorage.getItem(themeKey);
