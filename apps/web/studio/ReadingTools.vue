@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from './site';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import ChapterOutline from './ChapterOutline.vue';
@@ -230,9 +231,9 @@ onBeforeUnmount(() => {
     :title="`已阅读 ${progress}% · 返回顶部`" @click="returnToTop"
   >
     <svg viewBox="0 0 44 44" aria-hidden="true">
-      <circle cx="22" cy="22" r="20" class="track" />
+      <circle v-if="site?.studio.progress !== false" cx="22" cy="22" r="20" class="track" />
       <circle
-        cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100"
+        v-if="site?.studio.progress !== false" cx="22" cy="22" r="20" pathLength="100" stroke-dasharray="100"
         :stroke-dashoffset="100-progress" transform="rotate(-90 22 22)"
       />
       <path d="M22 30V14m-7 7 7-7 7 7" />

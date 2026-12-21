@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from './site';
 import { publishedPostsOnly } from './edition';
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
@@ -118,7 +119,7 @@ watch(slug, async (id,previous) => {
   }
 });
 watch(current, post => {
-  if (route.path === '/d/notes') document.title = (post?.title ?? '笔记')+' · '+author.site;
+  if (route.path === '/d/notes') document.title = (post?.title ?? '笔记')+' · '+(site.value?.seo.title || site.value?.name || author.site);
 }, {immediate:true});
 </script>
 <template>

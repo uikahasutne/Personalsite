@@ -60,7 +60,7 @@
 .panorama .welcome .portrait {
   border-radius:50%;
   border:2px solid #fffc;
-  width:clamp(80px,7vw,104px);
+  width:clamp(80px,7vw,104px);aspect-ratio:1;object-fit:cover;
   box-shadow:0 5px 25px #031a2f36;
   margin:0;
   transition:scale .35s;
@@ -182,8 +182,8 @@
 .panorama .brand img {display:none}
 .panorama .article-nav .catalog {border-radius:12px}
 .panorama .article-nav .catalog {
-  background:color-mix(in srgb,var(--paper) 96%,transparent);
-  backdrop-filter:blur(8px);
+  background:color-mix(in srgb,var(--paper) var(--surface-opacity,96%),transparent);
+  backdrop-filter:blur(var(--surface-blur,8px));
 }
 @media (prefers-contrast:more),(prefers-reduced-transparency:reduce) {
   .panorama .article-nav .catalog {background:var(--paper);backdrop-filter:none}
@@ -247,7 +247,8 @@
   width:min(91%,1300px);
   margin:clamp(24px,7svh,88px) auto 0;
   min-height:80svh;
-  background:color-mix(in srgb,var(--paper) 96%,transparent);
+  position:relative;isolation:isolate;
+  background:color-mix(in srgb,var(--paper) var(--surface-opacity,96%),transparent);
   border-radius:16px 16px 0 0;
   overflow:clip;
 }
@@ -326,3 +327,21 @@
   from {opacity:0;scale:.94}
   to {opacity:1;scale:1}
 }
+
+.panorama .brand .site-logo {display:block;width:30px;height:30px;object-fit:cover;border-radius:50%}
+.panorama .welcome .site-notice {font-size:14px;max-width:38em;max-height:6em;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
+.panorama .welcome .links {flex-wrap:wrap}
+@media (prefers-reduced-transparency: reduce),(prefers-contrast: more) {
+  .d.panorama:not(.landing) > .reading-surface {background:var(--paper);backdrop-filter:none}
+}
+
+.d:not(.landing,.story) > .reading-surface::before {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  backdrop-filter:blur(var(--surface-blur,0px));
+}
+
+.d.panorama .links a.shortcut {display:inline-flex;align-items:center;gap:6px;width:auto;max-width:min(72vw,22rem);padding-inline:8px}
+.d.panorama .shortcut span,.d.panorama .brand span {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.d.panorama .brand span {max-width:min(18vw,12em)}
+.panorama .welcome h1 {overflow-wrap:anywhere;text-wrap:balance}
+.d.panorama .shortcut svg {width:18px;flex:none}

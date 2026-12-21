@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { listMusic } from '../src/api/music';
-import { getSettings } from '../src/api/settings';
+import { site } from './site';
 import { usePlayerStore } from '../src/stores/player';
 
 const props = defineProps<{ mode: string; still: boolean; active: boolean }>();
@@ -77,6 +77,8 @@ async function load(retried=false) {
     phase.value = 'error';
     return;
   }
+  if (site.value) player.applySettings(site.value.player);
+  if (site.value?.player.enabled === false) {phase.value='ready';return;}
   if (demo.value) {
     player.setPlaylist([
       {
@@ -91,9 +93,7 @@ async function load(retried=false) {
     ]);
   } else if (props.mode === 'api') {
     try {
-      const settings = await getSettings();
-      player.applySettings(settings.player);
-      if (settings.player.enabled) {
+      {
         const result = await listMusic({ page: 1, size: pageSize });
         player.setPlaylist(result.items);
         page.value = result.page;

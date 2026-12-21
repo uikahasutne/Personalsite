@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from './site';
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { author } from './edition';
@@ -21,7 +22,7 @@ const mountedPlayer = ref(false);
 watch([tab,()=>props.active], () => {
   if (!props.active) return;
   if (playingView.value) mountedPlayer.value = true;
-  document.title = tabs[tab.value]+' · 生活 · '+author.site;
+  document.title = tabs[tab.value]+' · 生活 · '+(site.value?.seo.title || site.value?.name || author.site);
 },{immediate:true});
 </script>
 <template>

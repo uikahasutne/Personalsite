@@ -1,4 +1,4 @@
-import { copyFile, writeFile } from 'node:fs/promises';
+import { copyFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { publishedPosts } from './published-posts.mjs';
 import { join, resolve } from 'node:path';
@@ -8,6 +8,28 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 const root = join(here, 'studio');
 const pages = process.argv.includes('--pages');
 const posts = await publishedPosts();
+async function publicFile(path) {
+  const response = await fetch('http://127.0.0.1:8080'+path, {
+    redirect:'error',signal:AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw Error('读取公开站点配置或图片失败 '+response.status);
+  return response;
+}
+const settings = await (await publicFile('/api/v1/settings')).json();
+const media = {};
+const images = new Map();
+for (const path of new Set([settings.logo,settings.avatar,...Object.values(settings.backgrounds)])) {
+  if (!path) continue;
+  if (!/^\/api\/v1\/media\/[0-9a-f]{32}$/.test(path)) throw Error('站点图片路径无效');
+  const response = await publicFile(path);
+  const ext = {'image/png':'png','image/jpeg':'jpg'}[response.headers.get('content-type')?.split(';')[0]];
+  if (!ext) throw Error('站点图片类型无效');
+  const file = path.slice(-32)+'.'+ext;
+  media[path]='/site-media/'+file;
+  images.set(file,new Uint8Array(await response.arrayBuffer()));
+}
+const escapeHtml = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+
 const outDir = join(here, '.local', pages ? 'published-pages-site' : 'published-visitor-preview');
 let injected = false;
 await build({
@@ -27,9 +49,15 @@ await build({
     buildEnd(error) {
       if (!error && !injected) throw Error('未能替换演示文章，已停止构建。');
     },
-    transformIndexHtml: html => html.replace('沿海手记', pages ? '沿海手记' : '沿海手记 · 本地预览'),
+    transformIndexHtml: html => html
+      .replace('<title>沿海手记</title>', () => '<title>'+escapeHtml(settings.seo.title || settings.name)+'</title>')
+      .replace('name="description" content=""', () => 'name="description" content="'+escapeHtml(settings.seo.description || settings.signature)+'"')
+      .replace(/<link rel="icon" href="[^"]+"[^>]*>/, tag => media[settings.logo] ? '<link rel="icon" href="'+media[settings.logo]+'" />' : tag),
   }],
 });
+await mkdir(join(outDir,'site-media'),{recursive:true});
+for(const [file,bytes] of images) await writeFile(join(outDir,'site-media',file),bytes);
+await writeFile(join(outDir,'site-settings.json'),JSON.stringify({settings,media}));
 for (const name of ['mark.svg', 'hill.png', 'desk.png', 'train.png', 'coast.wav']) {
   await copyFile(join(root, name), join(outDir, name));
 }

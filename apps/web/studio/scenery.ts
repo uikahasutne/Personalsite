@@ -28,7 +28,7 @@ function sample(image: HTMLImageElement) {
   return best ? 'hsl(' + hue + ' 82% 80%)' : undefined;
 }
 
-export function useScenery(theme: Ref<Appearance|null>, dark: Ref<boolean>, home: Ref<boolean>, still: Ref<boolean>) {
+export function useScenery(theme: Ref<Appearance|null>, dark: Ref<boolean>, home: Ref<boolean>, still: Ref<boolean>, override: Ref<string|undefined>) {
   const index = ref(0);
   const mode = computed(() => theme.value?.rotation);
   const pool = computed(() => theme.value ? wallpaperPool(theme.value) : []);
@@ -54,7 +54,7 @@ export function useScenery(theme: Ref<Appearance|null>, dark: Ref<boolean>, home
     const timer = window.setInterval(update, clock ? 60000 : theme.value!.interval*1000);
     cleanup(() => clearInterval(timer));
   }, {immediate:true});
-  const desired = computed(() => night.value || pool.value[index.value] || theme.value?.image);
+  const desired = computed(() => override.value || night.value || pool.value[index.value] || theme.value?.image);
   imageSource.value = desired.value;
   const previousImage = ref<string>();
   const accent = ref<string>();

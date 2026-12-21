@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { MarkdownReader } from '@blog/markdown';
 import { listProjects, type Project } from '../src/api/content';
 import { getProfile, isSafeHttpsUrl, type Profile } from '../src/api/profile';
-import { getSettings } from '../src/api/settings';
+import { site as settings } from './site';
 import { isValidMediaUrl } from '../src/lib/settings';
 import { author } from './edition';
 import { projectSamples } from './projectSamples';
@@ -56,10 +56,17 @@ watch([attempt,page],async (_,__,cleanup)=>{
   try {
     if(about){
       if(demo){
-        name.value=long || author.name;
+        name.value=long || settings.value?.name || author.name;
+        if (settings.value) {
+          const {avatar,signature,socials}=settings.value;
+          profile.value={avatar:avatar || author.avatar,intro:signature,socials,techStack:[]};
+          phase.value='ready';
+          return;
+        }
         profile.value={avatar:author.avatar,intro:author.intro+'\n\n喜欢坐慢车，拍车窗里一闪而过的光。回到桌前，把路上的片段写成手记，把开发时遇到的问题整理成笔记。',techStack:['Vue','TypeScript','Java','MySQL'],socials:[{label:'GitHub',url:author.github}]};
       }else{
-        const [info,site]=await Promise.all([getProfile(options),getSettings(options)]);
+        const info=await getProfile(options);
+        const site=settings.value ?? {name:author.name,avatar:author.avatar,signature:author.intro,socials:[]};
         name.value=site.name;
         profile.value={...info,avatar:info.avatar||site.avatar,intro:info.intro||site.signature,socials:info.socials.length?info.socials:site.socials};
       }

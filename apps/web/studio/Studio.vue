@@ -4,7 +4,9 @@ import { pages, labels, author, read, type Post } from './edition';
 import { useRoute, useRouter } from 'vue-router';
 import { useScenery } from './scenery';
 import SeaBreeze from './SeaBreeze.vue';
-import { useAppearance } from './theme';
+import { site, preview } from './site';
+import { sections } from '../../../packages/studio-settings';
+import { defaults, useAppearance } from './theme';
 import { usePlayerStore } from '../src/stores/player';
 import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
@@ -26,10 +28,33 @@ const landing = computed(() => page.value === 0 && !slug.value);
 const mode = import.meta.env.MODE === 'static-preview' ? 'demo' : 'api';
 const scene = new URLSearchParams(location.search).get('scene') === 'window' ? 'window' : 'bay';
 const slug = computed(() => page.value === 1 && typeof route.query.post === 'string' ? route.query.post : '');
-const appearance = scene ? useAppearance(value => { dark.value=value; }) : ref(null);
-const navPages = computed(() => scene && appearance.value
-  ? [pages[0]!, ...appearance.value.order, pages[pages.length-1]!]
-  : pages);
+const personal = useAppearance(value => { dark.value=value; });
+const appearance = computed(() => {
+  const saved = site.value;
+  if (!saved) return personal.value;
+  const base = personal.value ?? defaults;
+  return {...base, name:saved.studio.title || saved.name, intro:saved.signature,
+    quotes:false, sparkle:saved.studio.sparkle, particles:saved.particles,
+    socials:saved.socials.map(link=>({...link,icon:link.url.includes('github.com/')?'github':'globe',newTab:true}))};
+});
+const navPages = computed(() => site.value
+  ? site.value.studio.nav.map(key=>pages[sections.indexOf(key)]!)
+  : personal.value ? [pages[0]!,...personal.value.order,pages[6]!] : pages);
+const wallpaperUrl = computed(() => {
+  const bg = site.value?.backgrounds;
+  if (!bg) return undefined;
+  const q = route.query;
+  switch(page.value) {
+    case 0: return bg.home;
+    case 1: return (slug.value ? bg.articleDetail : q.category ? bg.categories : q.month ? bg.archives : q.q ? bg.tags : '') || bg.articles;
+    case 2: return bg.notes;
+    case 3: return (q.tab==='music'?bg.music:q.tab==='games'?bg.games:q.tab==='album'?bg.albums:'') || bg.moments;
+    case 4: return bg.projects;
+    case 5: return bg.about;
+    case 6: return q.tab==='board' ? bg.guestbook : bg.links;
+    default: return undefined;
+  }
+});
 function position(index:number) { return navPages.value.indexOf(pages[index]!); }
 
 const backgroundStyle = computed(() => {
@@ -70,7 +95,10 @@ function showProfile() {
   profile.value?.showModal();
 }
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-const preference = ref(localStorage.studioTheme || 'system');
+const preference = ref((!preview && localStorage.studioTheme) || site.value?.studio.theme || 'system');
+watch(() => site.value?.studio.theme, value => {
+  if (value && (preview || !localStorage.studioTheme)) { preference.value=value; syncTheme(); }
+});
 function night(){
   const hour=new Date().getHours();
   if(preference.value==='time')return hour>=19 || hour<7;
@@ -90,7 +118,8 @@ watchEffect(() => {
   document.documentElement.dataset.theme = theme;
 });
 function chooseTheme(value:string){
-  localStorage.studioTheme=preference.value=value;
+  preference.value=value;
+  if (!preview) localStorage.studioTheme=value;
   syncTheme();
 }
 function toggle(event:MouseEvent) {
@@ -112,8 +141,8 @@ function toggle(event:MouseEvent) {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const systemStill = ref(reduced.matches);
 const paused = ref(localStorage.studioMotion === 'off');
-const still = computed(() => systemStill.value || paused.value);
-const { imageSource, previousImage, accent } = useScenery(appearance,dark,landing,still);
+const still = computed(() => systemStill.value || paused.value || site.value?.motion === false);
+const { imageSource, previousImage, accent } = useScenery(appearance,dark,landing,still,wallpaperUrl);
 const season = computed(() => appearance.value?.season === 'auto'
   ? ['winter','spring','summer','autumn'][Math.floor(((new Date().getMonth()+1)%12)/3)]
   : appearance.value?.season);
@@ -240,8 +269,7 @@ async function load(retry = false) {
     if (request !== generation) return;
     rows.value = result;
     phase.value = rows.value.length ? 'ready' : 'empty';
-    document.title =
-      (slug.value ? current.value?.title ?? '文章' : labels.coast[page.value]) + ' · ' + author.site;
+
 
   } catch {
     if (request === generation) phase.value = 'error';
@@ -268,17 +296,34 @@ function ensureLoaded() {
         void load();
         return;
       }
-      document.title = (labels.coast[i] ?? '首页') + ' · ' + author.site;
+
       if (i > 0 && i < 4 && !life.value) ensureLoaded();
     },
     { immediate: true },
   );
 }
+watchEffect(() => {
+  const saved = site.value;
+  const title = saved?.seo.title || saved?.name || author.site;
+  const note = route.query.note && rows.value.find(p=>p.slug===route.query.note);
+  document.title = (slug.value ? current.value?.title ?? '文章' : note ? note.title : labels.coast[page.value] ?? '首页') + ' · ' + title;
+  document.querySelector<HTMLMetaElement>('meta[name=description]')!.content = saved?.seo.description || saved?.signature || author.intro;
+  document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = saved?.logo || '/mark.svg';
+  if (saved) player.applySettings(saved.player);
+});
+const siteStyle = computed(() => {
+  const config = site.value;
+  if (!config) return {'--home-tint':accent.value};
+  const tint = dark.value ? 'color-mix(in srgb,'+config.accent+' 48%,white)' : config.accent;
+  return {'--accent':tint, '--home-tint':'color-mix(in srgb,'+config.accent+' 45%,white)',
+    '--surface-opacity':config.opacity+'%', '--surface-blur':config.blur+'px',
+    fontFamily: config.font==='serif'?'Georgia, STSong, serif':config.font==='sans'?'Arial, sans-serif':undefined};
+});
 </script>
 <template>
   <div
     :class="['d', composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
-    :style="landing && accent ? {'--home-tint':accent} : undefined"
+    :style="siteStyle"
     :data-season="season"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
@@ -289,7 +334,7 @@ function ensureLoaded() {
         @animationend="previousImage=undefined"
       />
     </div>
-    <SeaBreeze v-if="appearance?.particles !== false" ref="breeze" />
+    <SeaBreeze v-if="!still && appearance?.particles !== false" ref="breeze" />
     <header
       @focusout="
         !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) && (open = false)
@@ -297,7 +342,7 @@ function ensureLoaded() {
     >
       <div class="bar">
         <RouterLink class="brand" :to="slug ? back : '/d'">
-          <img :src="author.avatar" alt="" />沿海手记
+          <img v-if="site?.logo" class="site-logo" :src="site.logo" alt="" /><span>{{ site?.name || '沿海手记' }}</span>
         </RouterLink>
         <nav v-if="!slug" ref="navigation" :class="{ open }">
           <template v-for="path in navPages" :key="path">
@@ -322,7 +367,7 @@ function ensureLoaded() {
             <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
           </button>
           <RouterLink
-            v-if="scene && !slug" class="to-music" :to="{path:'/d/life',query:{scene,mode,tab:'music'}}"
+            v-if="scene && !slug && site?.player.enabled !== false" class="to-music" :to="{path:'/d/life',query:{scene,mode,tab:'music'}}"
             aria-label="音乐空间" title="音乐空间" @click="open=false"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v11M9 10l11-3" /><ellipse cx="6" cy="18" rx="3" ry="2.5" /><ellipse cx="17" cy="15" rx="3" ry="2.5" /></svg>
@@ -340,7 +385,7 @@ function ensureLoaded() {
             </svg>
           </button>
           <button
-            v-if="!slug && !systemStill"
+            v-if="!slug && !systemStill && site?.motion !== false"
             class="motion-switch"
             :aria-label="paused ? '开启动效' : '关闭动效'"
             :title="paused ? '动效已关闭，点击开启' : '动效已开启，点击关闭'"
@@ -381,7 +426,7 @@ function ensureLoaded() {
       <WelcomePage v-else ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @scatter="breeze?.scatter" @about="showProfile" />
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-        <span>沿海手记 · 部分栏目含演示内容</span>
+        <span>{{ site?.footer || site?.name || '沿海手记' }}</span>
         <label v-if="scene">外观
           <select aria-label="外观" :value="preference" @change="chooseTheme(($event.target as HTMLSelectElement).value)">
             <option value="system">跟随系统</option>
@@ -401,10 +446,10 @@ function ensureLoaded() {
     <SearchDesk v-if="scene" ref="searchDesk" :mode="mode" :scene="scene" :disabled="wallpaper" @open="open=false; idle=false" />
     <MobileNav v-if="scene && !landing" :paths="navPages" :scene="scene" :mode="mode" :still="still" />
     <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
-      <img :src="author.avatar" alt="" />
+      <img :src="site?.avatar || author.avatar" alt="" />
       <h2>{{ appearance?.name ?? author.name }}</h2>
       <p>{{ (appearance?.intro ?? author.intro).replace(/\*\*([^*\n]+)\*\*/g, '$1') }}</p>
-      <a :href="author.github">GitHub ↗</a>&emsp;
+      <a v-for="link in appearance?.socials ?? defaults.socials" :key="link.url" :href="link.url">{{ link.label }} ↗ </a>&emsp;
       <RouterLink :to="{path:'/d/about',query:{scene,mode}}" @click="profile?.close()">关于我 →</RouterLink>
       <button autofocus @click="profile?.close()">关闭</button>
     </dialog>

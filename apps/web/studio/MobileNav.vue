@@ -19,12 +19,12 @@ const entries = [
   { path: '/d/projects', label: '项目', icon: 'M3 6h7l2 2h9v12H3zM3 10h18' },
   { path: '/d/about', label: '关于', icon: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0' },
 ];
-const sorted = computed(() => props.paths.slice(0,-1).map(path=>entries.find(entry=>entry.path===path)!));
+const sorted = computed(() => props.paths.filter(p=>p!=='/d/community').map(path=>entries.find(entry=>entry.path===path)!));
 const primary = computed(() => sorted.value.slice(0,4));
 const secondary = computed(() => [
   ...sorted.value.slice(4).map(item=>({...item,tab:undefined})),
-  { path: '/d/community', label: '友链', tab:undefined },
-  { path: '/d/community', label: '留言板', tab: 'board' },
+  ...(props.paths.includes('/d/community') ? [{ path: '/d/community', label: '友链', tab:undefined },
+  { path: '/d/community', label: '留言板', tab: 'board' }] : []),
 ]);
 const moreActive = computed(() => secondary.value.some(item => item.path === path.value));
 
@@ -84,7 +84,7 @@ onUnmounted(() => {
     aria-label="手机底部导航"
     @keydown.esc="closeAndFocus"
   >
-    <div class="destinations">
+    <div class="destinations" :style="{gridTemplateColumns: 'repeat('+(primary.length+Number(!!secondary.length))+',minmax(0,1fr))'}">
       <RouterLink
         v-for="item in primary"
         :key="item.path"
@@ -97,6 +97,7 @@ onUnmounted(() => {
         {{ item.label }}
       </RouterLink>
       <button
+        v-if="secondary.length"
         ref="toggle"
         class="destination"
         type="button"

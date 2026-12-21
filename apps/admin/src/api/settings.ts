@@ -1,3 +1,4 @@
+import { studioDefaults, validStudio, type StudioSettings } from '../../../../packages/studio-settings';
 import { apiRequest } from './http'
 
 export const NAVIGATION_OPTIONS = [
@@ -23,7 +24,7 @@ export type ModuleKey = (typeof MODULE_OPTIONS)[number]
 export const FONT_OPTIONS = ['system', 'serif', 'sans'] as const
 export type FontKey = (typeof FONT_OPTIONS)[number]
 
-export const BACKGROUND_OPTIONS = [...NAVIGATION_OPTIONS, 'articleDetail'] as const
+export const BACKGROUND_OPTIONS = [...NAVIGATION_OPTIONS, 'articleDetail', 'notes'] as const
 export type BackgroundKey = (typeof BACKGROUND_OPTIONS)[number]
 
 export const MAX_SOCIALS = 10
@@ -64,6 +65,7 @@ export interface SiteSettings {
   footer: string
   player: PlayerSettings
   seo: SeoSettings
+  studio: StudioSettings;
   announcement: string
 }
 
@@ -89,13 +91,15 @@ export function createDefaultSettings(): SiteSettings {
     footer: '',
     player: { enabled: true, volume: 50 },
     seo: { title: '', description: '' },
-    announcement: '',
+    studio: studioDefaults(),
+  announcement: '',
   }
 }
 
 export function cloneSettings(settings: SiteSettings): SiteSettings {
   return {
     ...settings,
+    studio: validStudio(settings.studio) ? { ...settings.studio, nav: [...settings.studio.nav] } : studioDefaults(),
     backgrounds: { ...settings.backgrounds },
     navigation: [...settings.navigation],
     modules: [...settings.modules],

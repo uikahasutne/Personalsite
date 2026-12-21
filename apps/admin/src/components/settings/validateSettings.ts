@@ -1,3 +1,4 @@
+import { validStudio, studioDefaults } from '../../../../../packages/studio-settings'
 import {
   BACKGROUND_OPTIONS,
   FONT_OPTIONS,
@@ -45,6 +46,7 @@ const ROOT_KEYS = [
   'player',
   'seo',
   'announcement',
+  'studio',
 ] as const
 
 const ACCENT_PATTERN = /^#[0-9a-fA-F]{6}$/
@@ -116,11 +118,13 @@ export function validateSettingsInput(input: unknown): SettingsValidationResult 
     }
   }
   for (const key of ROOT_KEYS) {
-    if (!Object.prototype.hasOwnProperty.call(input, key)) {
+    if (key !== 'studio' && !Object.prototype.hasOwnProperty.call(input, key)) {
       errors.push({ path: key, key: 'settings.validation.missingField', params: { field: key } })
     }
   }
 
+  const studio = input.studio ?? studioDefaults()
+  if (!validStudio(studio)) return { settings: null, errors: [{path:'studio',key:'settings.studio.invalid'}] }
   const revisionValue = input.revision
   if (
     typeof revisionValue !== 'number' ||
@@ -386,6 +390,7 @@ export function validateSettingsInput(input: unknown): SettingsValidationResult 
       player,
       seo,
       announcement,
+      studio,
     },
     errors: [],
   }

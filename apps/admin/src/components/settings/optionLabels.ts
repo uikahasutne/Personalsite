@@ -44,6 +44,7 @@ export const BACKGROUND_LABEL_KEYS: Record<BackgroundKey, MessageKey> = {
   about: 'settings.options.navigation.about',
   links: 'settings.options.navigation.links',
   guestbook: 'settings.options.navigation.guestbook',
+  notes: 'settings.studio.notes',
   articleDetail: 'settings.fields.backgrounds.articleDetail',
 }
 

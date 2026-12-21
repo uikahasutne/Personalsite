@@ -1,3 +1,4 @@
+import { studioDefaults, validStudio, type StudioSettings } from '../../../../packages/studio-settings';
 // Public site settings contract from docs/BACKOFFICE.md.
 // Every value coming from GET /api/v1/settings is sanitized field by field so
 // malformed or unsafe values fall back to the documented defaults instead of
@@ -31,7 +32,7 @@ export const MODULE_KEYS = [
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
 
-export const BACKGROUND_KEYS = [...NAV_KEYS, 'articleDetail'] as const;
+export const BACKGROUND_KEYS = [...NAV_KEYS, 'articleDetail', 'notes'] as const;
 
 export type BackgroundKey = (typeof BACKGROUND_KEYS)[number];
 
@@ -63,6 +64,7 @@ export interface SiteSettings {
   footer: string;
   player: { enabled: boolean; volume: number };
   seo: { title: string; description: string };
+  studio: StudioSettings;
   announcement: string;
 }
 
@@ -95,6 +97,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   footer: '',
   player: { enabled: true, volume: 50 },
   seo: { title: '', description: '' },
+  studio: studioDefaults(),
   announcement: '',
 };
 
@@ -283,6 +286,7 @@ export function sanitizeSiteSettings(raw: unknown): SiteSettings {
     footer: sanitizeBoundedString(raw['footer'], MAX_FOOTER_LENGTH, DEFAULT_SETTINGS.footer),
     player: sanitizePlayer(raw['player']),
     seo: sanitizeSeo(raw['seo']),
+    studio: validStudio(raw.studio) ? raw.studio : studioDefaults(),
     announcement: sanitizeBoundedString(
       raw['announcement'],
       MAX_ANNOUNCEMENT_LENGTH,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { sections, studioDefaults } from '../../../../packages/studio-settings'
+import { watch, computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { ElDialog, ElInputNumber, ElSlider, ElSwitch } from 'element-plus'
 import {
@@ -17,15 +18,11 @@ import { ApiError } from '@/api/http'
 import {
   BACKGROUND_OPTIONS,
   FONT_OPTIONS,
-  MODULE_OPTIONS,
-  NAVIGATION_OPTIONS,
   cloneSettings,
   createDefaultSettings,
   loadAdminSettings,
   saveAdminSettings,
   type BackgroundKey,
-  type ModuleKey,
-  type NavigationKey,
   type SiteSettings,
 } from '@/api/settings'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
@@ -34,7 +31,6 @@ import ImportDialog from '@/components/settings/ImportDialog.vue'
 import MediaPicker from '@/components/settings/MediaPicker.vue'
 import {
   FONT_LABEL_KEYS,
-  MODULE_LABEL_KEYS,
   NAVIGATION_LABEL_KEYS,
 } from '@/components/settings/optionLabels'
 import {
@@ -81,8 +77,6 @@ const leaveTarget = ref<{ fullPath: string } | null>(null)
 const resetConfirmOpen = ref(false)
 let bypassLeaveGuard = false
 
-const addNavChoice = ref<NavigationKey | ''>('')
-const addModuleChoice = ref<ModuleKey | ''>('')
 const actionStatus = ref('')
 
 function resetTouched(): void {
@@ -118,6 +112,7 @@ function canonical(value: SiteSettings): string {
     player: value.player,
     seo: value.seo,
     announcement: value.announcement,
+    studio: value.studio,
   })
 }
 
@@ -392,6 +387,7 @@ function exportObject(): Record<string, unknown> {
     player: { ...value.player },
     seo: { ...value.seo },
     announcement: value.announcement,
+    studio: value.studio,
   }
 }
 
@@ -439,65 +435,44 @@ function setBackground(key: BackgroundKey, value: string): void {
 }
 
 function backgroundLabel(key: BackgroundKey): string {
+  if (key === 'notes') return t('settings.studio.notes')
   if (key === 'articleDetail') return t('settings.fields.backgrounds.articleDetail')
   return `${t(NAVIGATION_LABEL_KEYS[key])}${t('settings.fields.backgrounds.labelSuffix')}`
 }
 
-function navLabel(key: NavigationKey): string {
-  return t(NAVIGATION_LABEL_KEYS[key])
+function moveSection(index:number, delta:number) {
+  const nav=form.value.studio.nav
+  const target=index+delta
+  if(target<0 || target>=nav.length) return
+  const [entry]=nav.splice(index,1)
+  if(entry) nav.splice(target,0,entry)
 }
-
-function moduleLabel(key: ModuleKey): string {
-  return t(MODULE_LABEL_KEYS[key])
+function jumpSetting(event:Event) {
+  const select=event.target as HTMLSelectElement
+  const item=document.getElementById('settings-'+select.value+'-title')
+  if(item) {
+    const previewBottom=frame.value ? frame.value.clientHeight + 165 : 165
+    const top=window.innerWidth<1024 ? 150 : previewBottom
+    window.scrollBy({top:item.getBoundingClientRect().top-top})
+  }
+  select.value=''
 }
-
-const availableNavigation = computed(() =>
-  NAVIGATION_OPTIONS.filter((item) => !form.value.navigation.includes(item)),
-)
-
-const availableModules = computed(() =>
-  MODULE_OPTIONS.filter((item) => !form.value.modules.includes(item)),
-)
-
-function addNavigation(): void {
-  const choice = addNavChoice.value
-  if (!choice || form.value.navigation.includes(choice)) return
-  form.value.navigation.push(choice)
-  addNavChoice.value = ''
+const previewOpen=ref(false)
+const frame=ref<HTMLIFrameElement>()
+const visitor=new URL('/d?settingsPreview=1', location.origin)
+visitor.port='5173'
+function sendPreview(){
+  const value=validation.value.settings
+  if (value && previewOpen.value) frame.value?.contentWindow?.postMessage({
+    type:'settings-preview', value:JSON.parse(JSON.stringify(value)),
+  },visitor.origin)
 }
-
-function removeNavigation(index: number): void {
-  const item = form.value.navigation[index]
-  if (!item || item === 'home') return
-  form.value.navigation.splice(index, 1)
+watch(validation,sendPreview)
+function ready(event:MessageEvent){
+  if(event.origin===visitor.origin && event.source===frame.value?.contentWindow && event.data?.type==='settings-ready')sendPreview()
 }
-
-function moveNavigation(index: number, delta: number): void {
-  const target = index + delta
-  const list = form.value.navigation
-  if (target < 0 || target >= list.length) return
-  const [item] = list.splice(index, 1)
-  if (item) list.splice(target, 0, item)
-}
-
-function addModule(): void {
-  const choice = addModuleChoice.value
-  if (!choice || form.value.modules.includes(choice)) return
-  form.value.modules.push(choice)
-  addModuleChoice.value = ''
-}
-
-function removeModule(index: number): void {
-  form.value.modules.splice(index, 1)
-}
-
-function moveModule(index: number, delta: number): void {
-  const target = index + delta
-  const list = form.value.modules
-  if (target < 0 || target >= list.length) return
-  const [item] = list.splice(index, 1)
-  if (item) list.splice(target, 0, item)
-}
+onMounted(()=>window.addEventListener('message',ready))
+onBeforeUnmount(()=>window.removeEventListener('message',ready))
 
 function addSocial(): void {
   if (form.value.socials.length >= 10) return
@@ -563,19 +538,7 @@ onBeforeRouteLeave((to) => {
             </el-icon>
             <span>{{ t('settings.actions.reset') }}</span>
           </el-button>
-          <el-button
-            type="primary"
-            class="head-button"
-            :loading="saving"
-            :disabled="!loaded || saving || !isDirty"
-            :aria-busy="saving"
-            @click="saveSettings"
-          >
-            <el-icon v-if="!saving" aria-hidden="true">
-              <CircleCheck />
-            </el-icon>
-            <span>{{ saving ? t('settings.actions.saving') : t('settings.actions.save') }}</span>
-          </el-button>
+
         </div>
       </div>
       <p class="page-subtitle">{{ t('settings.subtitle') }}</p>
@@ -609,6 +572,62 @@ onBeforeRouteLeave((to) => {
     </div>
 
     <template v-else-if="loaded">
+      <div class="studio-status">
+        <select class="jump-setting" :aria-label="t('settings.title')" @change="jumpSetting">
+          <option value="">{{ t('settings.title') }}</option>
+          <option value="home">{{ t('settings.studio.home') }}</option>
+          <option value="reading">{{ t('settings.studio.reading') }}</option>
+          <option v-for="key in ['basic','appearance','backgrounds','nav','socials','player','seo','importExport']" :key="key" :value="key==='importExport'?'import-export':key">
+            {{ key==='nav'?t('settings.studio.nav'):t(('settings.sections.'+key) as MessageKey) }}
+          </option>
+        </select>
+        <strong>{{ t(isDirty?'settings.studio.draft':'settings.studio.saved') }} · r{{ baseline?.revision }}</strong>
+        <small>{{ t('settings.studio.hint') }}</small>
+        <el-button :aria-pressed="previewOpen" @click="previewOpen=!previewOpen">{{ t('settings.studio.preview') }}</el-button>
+          <el-button
+            type="primary"
+            class="head-button"
+            :loading="saving"
+            :disabled="!loaded || saving || !isDirty"
+            :aria-busy="saving"
+            @click="saveSettings"
+          >
+            <el-icon v-if="!saving" aria-hidden="true">
+              <CircleCheck />
+            </el-icon>
+            <span>{{ saving ? t('settings.actions.saving') : t('settings.actions.save') }}</span>
+          </el-button>
+      </div>
+      <iframe v-if="previewOpen" ref="frame" class="live-preview" :src="visitor.href" :title="t('settings.studio.preview')" @load="sendPreview" />
+      <el-card class="glass-card settings-card" shadow="never">
+        <section class="settings-section">
+          <div class="section-line">
+            <h2 id="settings-home-title" class="section-title">{{ t('settings.studio.home') }}</h2>
+            <el-button @click="form.studio={...studioDefaults(),nav:form.studio.nav}">{{ t('settings.studio.reset') }}</el-button>
+          </div>
+          <p class="section-hint">{{ t('settings.studio.homeHint') }}</p>
+          <div class="studio-fields">
+            <label v-for="key in (['title','button','url'] as const)" :key="key">{{ t(('settings.studio.'+key) as MessageKey) }}
+              <el-input v-model="form.studio[key]" :maxlength="key==='title'?60:key==='url'?500:40" :placeholder="key==='title'?form.name:key==='url'?'/d/notes':''" />
+            </label>
+            <label>{{ t('settings.studio.theme') }}
+              <el-select v-model="form.studio.theme">
+                <el-option v-for="key in ['system','dark','light','time']" :key="key" :value="key" :label="t(('settings.studio.'+key) as MessageKey)" />
+              </el-select>
+            </label>
+          </div>
+          <h2 id="settings-reading-title" class="section-title">{{ t('settings.studio.reading') }}</h2>
+          <p class="section-hint">{{ t('settings.studio.readingHint') }}</p>
+          <div class="studio-fields">
+            <label v-for="item in ([['size',15,23],['width',560,900],['leading',150,240]] as const)" :key="item[0]">{{ t(('settings.studio.'+item[0]) as MessageKey) }}
+              <el-input-number v-model="form.studio[item[0]]" :min="item[1]" :max="item[2]" :precision="0" />
+            </label>
+            <label v-for="key in (['sparkle','numbers','progress'] as const)" :key="key">{{ t(('settings.studio.'+key) as MessageKey) }}
+              <el-switch v-model="form.studio[key]" />
+            </label>
+          </div>
+        </section>
+      </el-card>
       <div
         v-if="saveSuccess"
         class="status-banner status-banner--success"
@@ -977,7 +996,7 @@ onBeforeRouteLeave((to) => {
             <h2 id="settings-backgrounds-title" class="section-title">
               {{ t('settings.sections.backgrounds') }}
             </h2>
-            <p class="section-hint">{{ t('settings.fields.backgrounds.hint') }}</p>
+            <p class="section-hint">{{ t('settings.sections.backgroundsHint') }}</p>
           </div>
 
           <p v-if="fieldError('backgrounds')" class="field-error">{{ fieldError('backgrounds') }}</p>
@@ -1004,191 +1023,17 @@ onBeforeRouteLeave((to) => {
       </el-card>
 
       <el-card class="glass-card settings-card" shadow="never">
-        <section class="settings-section" aria-labelledby="settings-navigation-title">
-          <div class="section-head">
-            <h2 id="settings-navigation-title" class="section-title">
-              {{ t('settings.sections.navigation') }}
-            </h2>
-            <p class="section-hint">{{ t('settings.sections.navigationHint') }}</p>
+        <section class="settings-section">
+          <h2 id="settings-nav-title" class="section-title">{{ t('settings.studio.nav') }}</h2>
+          <p class="section-hint">{{ t('settings.studio.navHint') }}</p>
+          <div v-for="(key,i) in form.studio.nav" :key="key" class="section-line">
+            <span>{{ t(('settings.studio.'+key) as MessageKey) }}</span>
+            <el-button :icon="ArrowUp" :disabled="!i" :aria-label="t('settings.fields.navigation.moveUp')" @click="moveSection(i,-1)" />
+            <el-button :icon="ArrowDown" :disabled="i===form.studio.nav.length-1" :aria-label="t('settings.fields.navigation.moveDown')" @click="moveSection(i,1)" />
+            <el-button :disabled="key==='home'" @click="form.studio.nav.splice(i,1)">{{ t('settings.fields.navigation.remove') }}</el-button>
           </div>
-
-          <div class="nav-columns">
-            <div class="nav-block" :class="{ 'has-error': !!fieldError('navigation') }">
-              <h3 class="block-title">{{ t('settings.fields.navigation.selectedLabel') }}</h3>
-              <ul class="order-list">
-                <li v-for="(item, index) in form.navigation" :key="item" class="order-item">
-                  <span class="order-item__label">
-                    <span>{{ navLabel(item) }}</span>
-                    <code class="order-item__code">{{ item }}</code>
-                  </span>
-                  <div class="order-item__actions">
-                    <el-button
-                      class="order-button order-button--icon"
-                      :disabled="index === 0"
-                      :aria-label="t('settings.fields.navigation.moveUpAria', { label: navLabel(item) })"
-                      :title="t('settings.fields.navigation.moveUp')"
-                      @click="moveNavigation(index, -1)"
-                    >
-                      <el-icon aria-hidden="true">
-                        <ArrowUp />
-                      </el-icon>
-                    </el-button>
-                    <el-button
-                      class="order-button order-button--icon"
-                      :disabled="index === form.navigation.length - 1"
-                      :aria-label="t('settings.fields.navigation.moveDownAria', { label: navLabel(item) })"
-                      :title="t('settings.fields.navigation.moveDown')"
-                      @click="moveNavigation(index, 1)"
-                    >
-                      <el-icon aria-hidden="true">
-                        <ArrowDown />
-                      </el-icon>
-                    </el-button>
-                    <el-button
-                      class="order-button"
-                      :disabled="item === 'home'"
-                      :aria-label="t('settings.fields.navigation.removeAria', { label: navLabel(item) })"
-                      @click="removeNavigation(index)"
-                    >
-                      <el-icon aria-hidden="true">
-                        <Delete />
-                      </el-icon>
-                      <span>{{ t('settings.fields.navigation.remove') }}</span>
-                    </el-button>
-                  </div>
-                </li>
-              </ul>
-              <p class="field-hint">{{ t('settings.fields.navigation.homeLocked') }}</p>
-              <p v-if="fieldError('navigation')" class="field-error" role="alert">
-                {{ fieldError('navigation') }}
-              </p>
-
-              <div class="add-row">
-                <label class="field-label" for="settings-add-navigation">
-                  {{ t('settings.fields.navigation.addLabel') }}
-                </label>
-                <div class="add-controls">
-                  <el-select
-                    id="settings-add-navigation"
-                    v-model="addNavChoice"
-                    size="large"
-                    class="add-select"
-                    :disabled="availableNavigation.length === 0"
-                    :placeholder="t('settings.fields.navigation.addPlaceholder')"
-                    :no-data-text="t('settings.fields.navigation.emptyAdd')"
-                    :aria-label="t('settings.fields.navigation.addLabel')"
-                  >
-                    <el-option
-                      v-for="option in availableNavigation"
-                      :key="option"
-                      :label="navLabel(option)"
-                      :value="option"
-                    />
-                  </el-select>
-                  <el-button
-                    type="primary"
-                    plain
-                    class="order-button"
-                    :disabled="!addNavChoice"
-                    @click="addNavigation"
-                  >
-                    <el-icon aria-hidden="true">
-                      <Plus />
-                    </el-icon>
-                    <span>{{ t('settings.fields.navigation.addButton') }}</span>
-                  </el-button>
-                </div>
-              </div>
-            </div>
-
-            <div class="nav-block" :class="{ 'has-error': !!fieldError('modules') }">
-              <h3 class="block-title">{{ t('settings.fields.modules.selectedLabel') }}</h3>
-              <ul class="order-list">
-                <li v-for="(item, index) in form.modules" :key="item" class="order-item">
-                  <span class="order-item__label">
-                    <span>{{ moduleLabel(item) }}</span>
-                    <code class="order-item__code">{{ item }}</code>
-                  </span>
-                  <div class="order-item__actions">
-                    <el-button
-                      class="order-button order-button--icon"
-                      :disabled="index === 0"
-                      :aria-label="t('settings.fields.modules.moveUpAria', { label: moduleLabel(item) })"
-                      :title="t('settings.fields.modules.moveUp')"
-                      @click="moveModule(index, -1)"
-                    >
-                      <el-icon aria-hidden="true">
-                        <ArrowUp />
-                      </el-icon>
-                    </el-button>
-                    <el-button
-                      class="order-button order-button--icon"
-                      :disabled="index === form.modules.length - 1"
-                      :aria-label="t('settings.fields.modules.moveDownAria', { label: moduleLabel(item) })"
-                      :title="t('settings.fields.modules.moveDown')"
-                      @click="moveModule(index, 1)"
-                    >
-                      <el-icon aria-hidden="true">
-                        <ArrowDown />
-                      </el-icon>
-                    </el-button>
-                    <el-button
-                      class="order-button"
-                      :aria-label="t('settings.fields.modules.removeAria', { label: moduleLabel(item) })"
-                      @click="removeModule(index)"
-                    >
-                      <el-icon aria-hidden="true">
-                        <Delete />
-                      </el-icon>
-                      <span>{{ t('settings.fields.modules.remove') }}</span>
-                    </el-button>
-                  </div>
-                </li>
-                <li v-if="form.modules.length === 0" class="order-empty">
-                  {{ t('settings.fields.modules.emptyAdd') }}
-                </li>
-              </ul>
-              <p v-if="fieldError('modules')" class="field-error" role="alert">
-                {{ fieldError('modules') }}
-              </p>
-
-              <div class="add-row">
-                <label class="field-label" for="settings-add-module">
-                  {{ t('settings.fields.modules.addLabel') }}
-                </label>
-                <div class="add-controls">
-                  <el-select
-                    id="settings-add-module"
-                    v-model="addModuleChoice"
-                    size="large"
-                    class="add-select"
-                    :disabled="availableModules.length === 0"
-                    :placeholder="t('settings.fields.modules.addPlaceholder')"
-                    :no-data-text="t('settings.fields.modules.emptyAdd')"
-                    :aria-label="t('settings.fields.modules.addLabel')"
-                  >
-                    <el-option
-                      v-for="option in availableModules"
-                      :key="option"
-                      :label="moduleLabel(option)"
-                      :value="option"
-                    />
-                  </el-select>
-                  <el-button
-                    type="primary"
-                    plain
-                    class="order-button"
-                    :disabled="!addModuleChoice"
-                    @click="addModule"
-                  >
-                    <el-icon aria-hidden="true">
-                      <Plus />
-                    </el-icon>
-                    <span>{{ t('settings.fields.modules.addButton') }}</span>
-                  </el-button>
-                </div>
-              </div>
-            </div>
+          <div>
+            <el-button v-for="key in sections.filter(k=>!form.studio.nav.includes(k))" :key="key" :icon="Plus" @click="form.studio.nav.push(key)">{{ t(('settings.studio.'+key) as MessageKey) }}</el-button>
           </div>
         </section>
       </el-card>
@@ -1199,7 +1044,7 @@ onBeforeRouteLeave((to) => {
             <h2 id="settings-socials-title" class="section-title">
               {{ t('settings.sections.socials') }}
             </h2>
-            <p class="section-hint">{{ t('settings.fields.socials.hint') }}</p>
+            <p class="section-hint">{{ t('settings.sections.socialsHint') }}</p>
           </div>
 
           <p class="socials-count">
@@ -1609,6 +1454,16 @@ onBeforeRouteLeave((to) => {
 </template>
 
 <style scoped>
+.jump-setting {color:var(--accent);background:var(--glass);font:inherit;font-size:14px;max-width:9rem}
+.studio-status,.section-line {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.studio-status {position:sticky;top:69px;background:var(--glass);border-bottom:1px solid var(--edge);padding:12px 16px;z-index:6}
+.studio-status small {flex:1;min-width:150px;color:var(--muted)}
+.section-line>:first-child {flex:1}
+.studio-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:18px}
+.studio-fields label {display:grid;gap:6px;font-size:14px}
+.live-preview {position:sticky;top:132px;z-index:5;width:100%;height:38vh;border:1px solid var(--edge);border-radius:12px;background:var(--glass)}
+@media(max-width:1023px){.studio-status,.live-preview {position:static}}
+
 .settings-page {
   display: flex;
   flex-direction: column;

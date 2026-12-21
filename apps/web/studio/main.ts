@@ -21,6 +21,8 @@ async function start() {
   url.searchParams.delete('mode');
   if (url.searchParams.get('scene') === 'classic') url.searchParams.delete('scene');
   history.replaceState(history.state, '', url);
+  const { loadSite } = await import('./site');
+  await loadSite();
   const { default: Studio } = await import('./Studio.vue');
   await import('./studio.css');
   const router = createRouter({

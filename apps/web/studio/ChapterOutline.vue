@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from './site';
 import { computed, onMounted, ref, watch } from 'vue';
 const props = defineProps<{
   toc: { text: string; id: string; level: number }[];
@@ -93,10 +94,10 @@ watch([selected, outlineQuery, () => props.visible, matches], revealSelection, {
           :aria-current="selected === item.id ? 'location' : undefined"
           @click="$emit('jump', item.id)"
         >
-          <span v-if="!item.ancestors.length" class="number" aria-hidden="true">{{
+          <span v-if="!item.ancestors.length && site?.studio.numbers !== false" class="number" aria-hidden="true">{{
             String(item.number).padStart(2, '0')
           }}</span>
-          <span v-else class="guide" aria-hidden="true"></span>
+          <span v-else-if="item.ancestors.length" class="guide" aria-hidden="true"></span>
           <span>{{ item.text }}</span>
         </button>
         <button

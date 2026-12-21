@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { site, preview } from './site';
 import { author, welcome } from './edition';
 import { defaults, type Appearance } from './theme';
 const props = defineProps<{ scene: string; still: boolean; appearance: Appearance | null }>();
@@ -63,7 +64,9 @@ function loadLink() {
     // The optional shortcut can be absent when storage is unavailable.
   }
 }
-const link = ref(loadLink());
+const personalLink = ref(preview ? undefined : loadLink());
+const link = computed(()=>personalLink.value ?? (site.value?.studio.button
+  ? {label:site.value.studio.button,url:site.value.studio.url} : undefined));
 const draft = ref({ label: '', url: '' });
 const error = ref('');
 function edit() {
@@ -80,7 +83,7 @@ function save(next?: Link) {
   try {
     if (next) localStorage.setItem(storageKey, JSON.stringify(next));
     else localStorage.removeItem(storageKey);
-    link.value = next;
+    personalLink.value = next;
     editor.value?.close();
   } catch {
     error.value = welcome.failed;
@@ -99,7 +102,7 @@ function save(next?: Link) {
     <section :data-font="appearance?.font" :data-density="appearance?.density" :data-frame="appearance?.frame">
       <template v-if="scene">
         <button v-if="appearance?.avatar !== false" class="avatar" aria-label="关于我" @click="$emit('about')">
-          <img class="portrait" :src="author.avatar" alt="" />
+          <img class="portrait" :src="site?.avatar || author.avatar" alt="" />
         </button>
         <h1>{{ appearance?.name ?? author.name }}</h1>
         <p v-if="quotes.length" class="quote-stack">
@@ -112,7 +115,7 @@ function save(next?: Link) {
         </p>
       </template>
       <template v-else>
-        <img class="portrait" :src="author.avatar" alt="" />
+        <img class="portrait" :src="site?.avatar || author.avatar" alt="" />
         <h1>
           {{ welcome.hello }}<strong>{{ author.name }}</strong>
         </h1>
@@ -121,6 +124,7 @@ function save(next?: Link) {
           }}<span><em>{{ welcome.focus }}</em>{{ welcome.end }}</span>
         </p>
       </template>
+      <p v-if="site?.announcement" class="site-notice">{{ site.announcement }}</p>
       <div v-if="link || (appearance?.socials ?? defaults.socials).length" class="links">
         <a
           v-for="(item,index) in appearance?.socials ?? defaults.socials" :key="index"
@@ -138,7 +142,7 @@ function save(next?: Link) {
           <template v-else>{{ item.label }}</template>
         </a>
         <a v-if="link" class="shortcut" :href="link.url" :title="link.label" :aria-label="link.label">
-          <template v-if="!scene">{{ link.label }}</template>
+          <span>{{ link.label }}</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
         </a>
       </div>
