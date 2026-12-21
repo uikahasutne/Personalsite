@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { basename } from 'node:path';
+import { importImages } from './markdown-images.mjs';
+import { basename, dirname, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 
 const [file, slug, book, flag] = process.argv.slice(2);
@@ -13,11 +14,8 @@ if (!env.DB_URL?.startsWith('jdbc:mysql://127.0.0.1:13306/personalsite?') ||
 const source = (await readFile(file, 'utf8')).replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
 const first = source.match(/^#\s+([^\n]+)\n/);
 const title = first?.[1].trim() || basename(file).slice(0, -3);
-const markdown = source.slice(first?.[0].length ?? 0).replace(/^\n+/, '');
+let markdown = source.slice(first?.[0].length ?? 0).replace(/^\n+/, '');
 if (!markdown.trim()) throw Error('正文为空。');
-if (/!\[[^\]]*\]\(\s*(?!https?:\/\/)/i.test(markdown)) {
-  throw Error('正文包含本地图片，请先替换为公开图片地址。');
-}
 const base = 'http://127.0.0.1:8080/api/v1';
 async function post(path, payload, token) {
   const response = await fetch(base + '/admin/' + path, {
@@ -32,6 +30,7 @@ async function post(path, payload, token) {
 const { accessToken } = await post('auth/login', {
   username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD,
 });
+markdown = await importImages(markdown, 'Bearer ' + accessToken, dirname(resolve(file)));
 const status = flag === '--publish' ? 'PUBLISHED' : 'DRAFT';
 const saved = await post('articles', {
   title, slug, markdown, status, contentType: 'NOTE', categoryName: book.trim(), tagNames: [], excerpt: '',

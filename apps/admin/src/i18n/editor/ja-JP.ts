@@ -46,6 +46,7 @@ export const jaJP: EditorMessages = {
     'インポートしたファイルは 500000 文字の上限を超えています。現在の本文は変更されていません。',
   'transfer.importEncoding':
     '選択したファイルは有効な UTF-8 テキストではありません。現在の本文は変更されていません。',
+  'transfer.imageFailed': '画像を読み込めません。ローカルサービスと Typora または BLOG_IMAGE_ROOTS を確認してください。PNG・JPEG は 8 MB までです。',
   'transfer.importReadFailed':
     '選択したファイルを読み込めませんでした。もう一度ファイルを選択して再試行してください。',
   'transfer.importFailedTitle': 'インポート失敗',

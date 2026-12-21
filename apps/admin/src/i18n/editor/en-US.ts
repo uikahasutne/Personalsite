@@ -46,6 +46,7 @@ export const enUS: EditorMessages = {
     'The selected file exceeds the 500,000-character limit. The existing body was not changed.',
   'transfer.importEncoding':
     'The selected file is not valid UTF-8 text. The existing body was not changed.',
+  'transfer.imageFailed': 'Image import failed. Check the local service, Typora or BLOG_IMAGE_ROOTS. Use PNG or JPEG up to 8 MB.',
   'transfer.importReadFailed': 'The selected file could not be read. Choose it again and retry.',
   'transfer.importFailedTitle': 'Import failed',
   'transfer.importRetry': 'Choose file again',

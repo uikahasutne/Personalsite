@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { ElMessageBox } from 'element-plus'
 
 import { useEditorI18n, type EditorMessageKey } from '@/i18n/editor'
@@ -24,6 +25,7 @@ import {
 
 type MobilePane = 'edit' | 'preview'
 type ImportErrorKey =
+  | 'transfer.imageFailed'
   | 'transfer.importTooLarge'
   | 'transfer.importEncoding'
   | 'transfer.importReadFailed'
@@ -59,6 +61,7 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const mobilePane = ref<MobilePane>('edit')
 const uploadDialogOpen = ref(false)
 const pendingSelection = ref({ start: props.modelValue.length, end: props.modelValue.length })
+const auth = useAuthStore()
 const importBusy = ref(false)
 const importErrorKey = ref<ImportErrorKey | null>(null)
 const notice = ref<Notice | null>(null)
@@ -218,7 +221,7 @@ async function handleImportChange(event: Event): Promise<void> {
   importErrorKey.value = null
   notice.value = null
   try {
-    const text = await readMarkdownFile(file)
+    let text = await readMarkdownFile(file)
     if (props.modelValue.trim() !== '') {
       try {
         await ElMessageBox.confirm(
@@ -234,6 +237,25 @@ async function handleImportChange(event: Event): Promise<void> {
           },
         )
       } catch {
+        return
+      }
+    }
+    if (/<img\b|!\[[^\]]*\]\(\s*(?!https?:\/\/|\/)/i.test(text)) {
+      const beforeImport = props.modelValue
+      try {
+        const response = await fetch('/local-markdown-images', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + auth.token }, body: text,
+          redirect: 'error', signal: AbortSignal.timeout(180000),
+        })
+        if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) throw Error()
+        text = await response.text()
+        if (props.modelValue !== beforeImport) return
+        if (countCodePoints(text) > MAX_MARKDOWN_CHARS) {
+          importErrorKey.value = 'transfer.importTooLarge'
+          return
+        }
+      } catch {
+        importErrorKey.value = 'transfer.imageFailed'
         return
       }
     }

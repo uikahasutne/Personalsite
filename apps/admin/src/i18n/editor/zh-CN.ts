@@ -40,6 +40,7 @@ export const zhCN = {
   'transfer.importSuccess': '已导入 Markdown（{count} 个字符）。',
   'transfer.importTooLarge': '导入的文件超过 500000 个字符上限，未替换现有正文。',
   'transfer.importEncoding': '所选文件不是有效的 UTF-8 文本，未替换现有正文。',
+  'transfer.imageFailed': '图片导入失败，正文未替换。请检查本地服务、Typora 图片目录或 BLOG_IMAGE_ROOTS，支持 8 MB 以内的 PNG、JPEG。',
   'transfer.importReadFailed': '无法读取所选文件，请重新选择后重试。',
   'transfer.importFailedTitle': '导入失败',
   'transfer.importRetry': '重新选择文件',

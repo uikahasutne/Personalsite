@@ -34,9 +34,15 @@ mvn -f server/pom.xml spring-boot:run
 
 1. `mvn -f server/pom.xml -DskipTests package` 生成服务端程序，随后执行 `pwsh -File scripts/local-content.ps1 Start` 启动已初始化的 MySQL 和后端。
 2. `pnpm --filter @blog/admin dev` 启动 [管理端](http://127.0.0.1:5174/)，登录信息对应 `.env` 中的 ADMIN_USERNAME 与 ADMIN_PASSWORD。
-3. 在后台将稿件分类设为「笔记」，使用一个形如 `笔记本:Java 并发` 的标签指定书架分组。没有此标签时归入「公开笔记」。
+3. 在「文章与笔记」中新建草稿，选择发布分区「笔记」，在所属分类里选择或输入书架名称，例如「Java 并发」。标签单独填写。
 
-也可以执行 `node scripts/import-note.mjs "笔记.md" example-note "学习笔记"` 新建草稿。脚本使用首行一级标题或文件名，已有 slug 会停止导入。末尾追加 `--publish` 会直接在本地后台发布。含本地图片的笔记请先处理图片链接。已导入的《JUC篇》沿用 slug `juc`，后续在后台编辑。
+也可以执行 `node scripts/import-note.mjs "笔记.md" example-note "学习笔记"` 新建草稿。脚本使用首行一级标题或文件名，已有 slug 会停止导入。末尾追加 `--publish` 会直接在本地后台发布。已导入的《JUC篇》沿用 slug `juc`，后续在后台编辑。
+
+### Markdown 图片
+
+本地管理端「导入 Markdown」和命令行导入都会将 Markdown 行内图片、Typora 的 HTML 图片转入媒体库并替换正文链接，原始文件保持不变。相同文件按内容复用。支持单张不超过 8 MB 的 PNG、JPEG。导入前请确认稿件中的图片确实可以随稿件公开。
+
+默认可读取 `%APPDATA%\Typora\typora-user-images`。如需读取其他目录，在启动管理端的 PowerShell 中设置 `$env:BLOG_IMAGE_ROOTS='A:\八股笔记;A:\博客配图'` 后启动管理端。浏览器不提供所选 Markdown 的完整路径，相对图片地址按配置的目录依次查找。命令行优先从 Markdown 文件所在目录查找。图片缺失时修正路径并重新导入即可。
 
 运行 `pwsh -File scripts/local-content.ps1 Backup` 可将数据库导出到 `.local/backups`。备份包含账户数据，请妥善保管，并另存一份到安全的独立存储。媒体文件需单独备份。恢复时先在空白临时库中通过 MySQL 客户端执行 `source 备份文件路径`，核对文章、分类和标签后再决定是否切换。
 
@@ -48,7 +54,7 @@ mvn -f server/pom.xml spring-boot:run
 - `pnpm --dir apps/web build:published` 生成 `apps/web/.local/published-pages-site`。只使用本次命令成功生成的目录。空库、接口错误或读取期间版本变化会中止导出，旧构建可能仍在磁盘上。
 - `build:pages` 和 `preview:static` 分别与上述构建和预览命令等效，均从本地公开接口读取稿件。上述命令都不会上传文件。
 
-导出包含公开稿件的 Markdown 正文和摘要。媒体库中的图片文件不会随稿件复制，发布前请核对图片地址和其他栏目的演示内容。撤稿后需要重新构建并更新已发布的站点。
+导出包含公开稿件的 Markdown 正文和摘要。构建会把公开正文引用的媒体库图片复制到 `site-media` 并替换链接。部署整个输出目录即可同时更新正文与图片。外部图片仍使用原地址。撤稿后需要重新构建并更新已发布的站点。
 
 ## 检查
 
