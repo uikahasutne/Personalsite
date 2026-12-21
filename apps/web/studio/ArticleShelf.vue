@@ -98,7 +98,7 @@ watch(() => props.phase, async (phase) => {
               <img :src="artCover(p,mode,true)" :style="{objectPosition:crop(artFor(p,mode))}" alt="" loading="lazy" referrerpolicy="no-referrer" @error="missing.add(artCover(p,mode,true))" />
             </figure>
             <div>
-              <small><time>{{ p.date.replaceAll('-', ' . ') }}</time>{{ p.category }}</small>
+              <small><time>{{ p.date.replaceAll('-', ' . ') }}</time>{{ p.category }} <span v-for="tag in p.tags" :key="tag"> #{{ tag }}</span></small>
               <h2>{{ p.title }}</h2>
               <p>{{ p.excerpt }}</p>
             </div>

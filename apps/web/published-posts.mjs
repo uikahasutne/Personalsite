@@ -40,6 +40,7 @@ export async function publishedPosts() {
     posts.push({
       slug, title: p.title, date: publishedAt.slice(0, 10), category: p.category?.name ?? '',
       markdown: p.markdown, excerpt: p.excerpt, cover: '',
+      tags: p.tags.map(t => t.name),
       contentType: p.contentType, notebook: p.contentType === 'NOTE' ? p.category?.name : undefined,
     });
   }

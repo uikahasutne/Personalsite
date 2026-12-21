@@ -318,8 +318,8 @@ html.dark {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent) inset;
 }
 
-.el-select__placeholder {
-  color: var(--muted);
+.el-select__placeholder:not(.is-transparent) {
+  color: var(--el-text-color-primary);
 }
 
 .el-select__placeholder.is-transparent {

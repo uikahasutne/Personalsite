@@ -58,6 +58,7 @@ export const labels = {
   ja: ['ホーム', '記事', '暮らし', '自己紹介'],
 };
 export type Post = (typeof posts)[number] & {
+  tags?: string[];
   contentType?: 'ARTICLE' | 'NOTE';
   related?: {slug:string;title:string}[];
   previous?: {slug:string;title:string} | null;
@@ -69,6 +70,7 @@ const convert = (p: Summary): Post => ({
   excerpt: p.excerpt,
   date: p.publishedAt?.slice(0, 10) ?? '',
   category: p.category?.name ?? '',
+  tags: p.tags.map(t => t.name),
   contentType: p.contentType, notebook: p.contentType === 'NOTE' ? p.category?.name : undefined,
   cover: '',
   markdown: '',

@@ -55,7 +55,7 @@ function togglePanel() {
 
 function returnToTop() {
   cancelJump();
-  window.scrollTo({ top: 0, behavior: props.still ? 'instant' : 'smooth' });
+  scrollTarget().scrollTo({ top: 0, behavior: props.still ? 'instant' : 'smooth' });
 }
 
 function syncFullscreen() {
@@ -91,29 +91,43 @@ function readPosition() {
   }
 }
 
+let surface: HTMLElement | null = null;
+const scrollTarget = () => surface ?? window;
+const scrollPosition = () => surface?.scrollTop ?? window.scrollY;
+const inset = () => surface ? surface.getBoundingClientRect().top + 24 : 80;
+const viewBottom = () => surface?.getBoundingClientRect().bottom ?? window.innerHeight;
+function bindReader() {
+  const host = document.querySelector<HTMLElement>('.reading-surface');
+  const next = host && getComputedStyle(host).overflowY === 'auto' ? host : null;
+  scrollTarget().removeEventListener('scroll', measureOnScroll);
+  surface = next;
+  scrollTarget().addEventListener('scroll', measureOnScroll, { passive:true });
+}
+
 function measure(save = false) {
-  showTop.value = window.scrollY > 64;
+  showTop.value = scrollPosition() > 64;
   const prose = document.getElementById('prose');
   if (!prose) return;
 
   const rect = prose.getBoundingClientRect();
-  const viewportHeight = window.innerHeight;
-  const readableHeight = Math.max(1, rect.height - viewportHeight + 80);
-  const scrollDistance = Math.max(0, 80 - rect.top);
+  const viewportHeight = viewBottom();
+  const readableHeight = Math.max(1, rect.height - viewportHeight + inset());
+  const scrollDistance = Math.max(0, inset() - rect.top);
   progress.value = rect.bottom <= viewportHeight && rect.top < viewportHeight
     ? 100
     : Math.min(100, Math.round(scrollDistance / readableHeight * 100));
 
   // Keep the selected heading while passing intermediate sections and at a clamped page end.
   if (jumpFrame) return;
-  if (selectedY !== window.scrollY) {
+  if (selectedY !== scrollPosition()) {
     selectedY = undefined;
     let current = '';
+    const threshold = inset() + 10;
     for (const item of props.toc) {
       const heading = document.getElementById(item.id);
-      if (heading && heading.getBoundingClientRect().top <= 90) current = item.id;
+      if (heading && heading.getBoundingClientRect().top <= threshold) current = item.id;
     }
-    activeHeading.value = window.scrollY + viewportHeight >= document.documentElement.scrollHeight - 1 && rect.top < 0
+    activeHeading.value = scrollPosition() + (surface?.clientHeight ?? viewportHeight) >= (surface ?? document.documentElement).scrollHeight - 1 && rect.top < 0
       ? props.toc.at(-1)?.id ?? current : current;
   }
 
@@ -133,6 +147,8 @@ function measureOnScroll() {
 }
 
 function reset() {
+  bindReader();
+  if (surface) surface.scrollTop = 0;
   cancelJump();
   cancelAnimationFrame(frame);
   resumePosition.value = readPosition();
@@ -153,8 +169,8 @@ async function resumeReading() {
   launcher.value?.focus({ preventScroll: true });
   await nextTick();
   const rect = prose.getBoundingClientRect();
-  const offset = Math.min(savedPosition, Math.max(0, rect.height - window.innerHeight + 80));
-  window.scrollTo({ top: window.scrollY + rect.top + offset - 80, behavior: 'instant' });
+  const offset = Math.min(savedPosition, Math.max(0, rect.height - viewBottom() + inset()));
+  scrollTarget().scrollTo({ top: scrollPosition() + rect.top + offset - inset(), behavior: 'instant' });
 }
 
 let jumpFrame = 0;
@@ -174,20 +190,20 @@ function jump(id: string) {
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
   activeHeading.value = id;
-  const from = window.scrollY;
+  const from = scrollPosition();
   const start = performance.now();
   let previousY = from;
   function step(now: number) {
     // A wheel, touch or keyboard scroll takes priority over the animation.
-    if (!heading?.isConnected || window.scrollY !== previousY) {
+    if (!heading?.isConnected || scrollPosition() !== previousY) {
       cancelJump();
       measure();
       return;
     }
     const t = props.still ? 1 : Math.min(1, Math.max(0, now - start) / 420);
-    const target = window.scrollY + heading.getBoundingClientRect().top - 80;
-    window.scrollTo({ top: from + (target - from) * (1 - (1 - t) ** 3), behavior: 'instant' });
-    previousY = window.scrollY;
+    const target = scrollPosition() + heading.getBoundingClientRect().top - inset();
+    scrollTarget().scrollTo({ top: from + (target - from) * (1 - (1 - t) ** 3), behavior: 'instant' });
+    previousY = scrollPosition();
     jumpFrame = t < 1 ? requestAnimationFrame(step) : 0;
     if (!jumpFrame) {
       selectedY = previousY;
@@ -199,6 +215,7 @@ function jump(id: string) {
 defineExpose({ jump });
 
 function measureOnResize() {
+  bindReader();
   measure();
 }
 
@@ -209,14 +226,14 @@ onMounted(() => {
   resizeObserver = new ResizeObserver(() => measure());
   syncFullscreen();
   reset();
-  window.addEventListener('scroll', measureOnScroll, { passive: true });
+
   window.addEventListener('resize', measureOnResize);
   document.addEventListener('fullscreenchange', syncFullscreen);
 });
 
 onBeforeUnmount(() => {
   cancelJump();
-  window.removeEventListener('scroll', measureOnScroll);
+  scrollTarget().removeEventListener('scroll', measureOnScroll);
   window.removeEventListener('resize', measureOnResize);
   document.removeEventListener('fullscreenchange', syncFullscreen);
   if (ownsFullscreen && document.fullscreenElement) void document.exitFullscreen().catch(() => {});

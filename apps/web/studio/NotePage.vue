@@ -5,19 +5,18 @@ import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
 import { getArticle } from '../src/api/articles';
 import type { Post } from './edition';
-import { groupNotes, studyLabels, review, readingThemes, loadNoteTheme, notebookText, type NoteTheme, type Study } from './notebooks';
+import { groupNotes, readingThemes, loadNoteTheme, notebookText, type NoteTheme } from './notebooks';
 import ChapterOutline from './ChapterOutline.vue';
 import ReadingTools from './ReadingTools.vue';
 import ReadingSettings from './ReadingSettings.vue';
 import { useReadingPreferences } from './readingPreferences';
 import NoteGraph from './NoteGraph.vue';
 
-const props = defineProps<{post:Post;notes:Post[];live:boolean;still:boolean;state:Study;temporary:boolean}>();
-defineEmits<{open:[id:string];record:[state:Study]}>();
+const props = defineProps<{post:Post;notes:Post[];live:boolean;still:boolean}>();
+defineEmits<{open:[id:string]}>();
 const route = useRoute();
 const books = computed(()=>groupNotes(props.notes,props.live));
 const book = computed(()=>books.value.find(b=>b.items.some(p=>p.slug===props.post.slug)));
-const quiz = computed(()=>props.live ? undefined : review[props.post.slug]);
 const source = ref(props.post.markdown);
 const failed = ref(false);
 const toc = ref<{id:string;text:string;level:number}[]>([]);
@@ -65,26 +64,15 @@ onMounted(()=>{if (props.live && !source.value) void load();});
       <article>
         <div class="byline">
           <span>{{ book?.name }}&emsp;{{ post.date }}</span>
-          <select
-            :value="state" aria-label="学习状态" title="学习状态仅保存在当前浏览器"
-            @change="$emit('record',($event.target as HTMLSelectElement).value as Study)"
-          >
-            <option v-for="(label,id) in studyLabels" :key="id" :value="id">{{ label }}</option>
-          </select>
+          <span v-for="tag in post.tags" :key="tag">#{{ tag }}</span>
         </div>
         <small v-if="themeTemporary" role="status">{{ notebookText.temporary }}</small>
-        <small v-if="temporary" role="status">本次学习状态仅在当前页面有效。</small>
         <h1>{{ post.title }}</h1>
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
         <p v-else-if="!source" role="status">正在加载正文…</p>
         <div v-else id="prose">
           <StudioMarkdown :source="source" @toc="toc=$event" />
         </div>
-        <section v-if="quiz" class="question">
-          <h2>回想一下</h2>
-          <p>{{ quiz[0] }}</p>
-          <details><summary>查看答案</summary><p>{{ quiz[1] }}</p></details>
-        </section>
       </article>
       <aside v-show="!focused" class="related">
         <ChapterOutline :toc="toc" :active="active" :visible="!focused" label="本篇目录" @jump="tools?.jump($event)" />
@@ -113,7 +101,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
 .note-page:not([data-reading=study]) :is(article,h1,h2){overflow-wrap:anywhere}
 
 .note-page {width:min(92%,1440px);margin:16px auto 76px}
-.actions,.byline,h2 {display:flex;align-items:center;gap:12px}
+.actions,.byline,h2 {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .actions {padding-bottom:10px;border-bottom:1px solid var(--edge);margin-bottom:32px;font-size:14px}
 .shelf-back {margin-right:auto;color:var(--accent)}
 .actions .toggle {display:none}
@@ -130,22 +118,18 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
 .tree>div {margin-bottom:28px}
 .tree a {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-left:2px solid var(--edge);padding-left:16px;margin:12px 0 0 7px;font-size:14px;color:var(--muted)}
 .tree a:is([aria-current='page'],:hover) {color:var(--accent);border-color:currentColor}
-.related {display:grid;gap:26px;min-width:0;top:80px;max-height:calc(100svh - 100px);scrollbar-width:thin}
+.related {display:grid;gap:26px;min-width:0;top:24px;max-height:calc(100dvh - 164px);scrollbar-width:thin}
 #prose :deep(.md-content p) {color:var(--ink)}
 #prose :deep(.md-reader) {font-size:var(--size);line-height:var(--leading);overflow-wrap:anywhere}
-.question {border-left:3px solid var(--accent);padding:4px 0 4px 21px;margin-top:52px}
-.question p {margin:10px 0;color:var(--ink)}
-.question details {margin:0;border:none;padding:0}
-.question summary {font-size:14px}
-.window .note-page {max-width:1320px}
+.window .note-page {width:96%;max-width:1320px}
 .window .workspace {gap:3%}
 .window .tree h2 {font-family:KaiTi,serif;font-size:19px}
 .window .tree>div {padding-bottom:16px;border-bottom:1px solid var(--edge)}
 .window .byline {padding-bottom:12px;border-bottom:1px solid var(--edge)}
 .window h1 {margin:24px 0 32px}
 @media(min-width:851px){
-  .window .note-page:not(.focused) .workspace {grid-template-columns:minmax(0,1fr) minmax(242px,24%)}
-  .window .workspace .tree {grid-column:1/-1;display:flex;gap:32px;position:static;padding:0;overflow:visible}
+  .note-page:not(.focused) .workspace {grid-template-columns:19% minmax(0,1fr) 19%;gap:2.5%}
+  .window .workspace .tree {display:block;grid-column:1;position:sticky;top:30px;overflow:auto}
   .window .tree>div {min-width:0;flex:1;margin-bottom:20px}
   .window .tree a {font-size:13px;line-height:1.7;margin-top:6px;-webkit-line-clamp:1}
   .window .workspace {row-gap:12px}

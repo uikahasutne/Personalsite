@@ -68,7 +68,7 @@ function printPage() { window.print(); }
       <img v-if="cover&&!failed" :src="cover" :style="{objectPosition:crop(art)}" alt="" referrerpolicy="no-referrer" @error="failed=true" />
       <div>
         <h1>{{ post.title }}</h1>
-        <p>{{ [post.category,post.date,'约 '+time+' 分钟'].filter(Boolean).join('  ·  ') }}</p>
+        <p>{{ [post.category,...(post.tags ?? []).map(tag=>'#'+tag),post.date,'约 '+time+' 分钟'].filter(Boolean).join('  ·  ') }}</p>
       </div>
     </div>
     <div class="sheet" :class="{serial:group}">
@@ -138,7 +138,7 @@ function printPage() { window.print(); }
   margin:40px auto 90px;
 }
 @media(min-width:1130px){
-  .sheet.serial {grid-template-columns:180px minmax(0,var(--measure));gap:3.5vw}
+  .sheet.serial {grid-template-columns:minmax(0,1fr) minmax(0,min(66%,var(--measure))) minmax(0,1fr);gap:2vw}
 }
 aside {position:sticky;top:32px;min-width:0}
 .chapters h2 {font-size:17px;margin:9px 0 16px}

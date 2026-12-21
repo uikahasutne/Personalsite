@@ -347,7 +347,8 @@ const siteStyle = computed(() => {
         <nav v-if="!slug" ref="navigation" :class="{ open }">
           <template v-for="path in navPages" :key="path">
             <ArticleMenu
-              v-if="path === pages[1]"
+              v-if="path === pages[1] || path === pages[2]"
+              :notes="path === pages[2]"
               :rows="rows"
               :mode="mode"
               :phase="phase"

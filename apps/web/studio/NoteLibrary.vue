@@ -3,7 +3,7 @@ import { site } from './site';
 import { publishedPostsOnly } from './edition';
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { groupNotes, studyLabels, review, notebookText as copy, type Study } from './notebooks';
+import { groupNotes } from './notebooks';
 import { author, read, section, type Post } from './edition';
 const NotePage = defineAsyncComponent(() => import('./NotePage.vue'));
 const props = defineProps<{ rows:Post[]; mode:string; phase:string; still:boolean }>();
@@ -35,30 +35,11 @@ watch([slug,loaded,()=>props.phase,retry],async ([id,items,phase],_,cleanup)=>{
   }catch{if(active)lookup.value='error'}
 },{immediate:true});
 const query = ref('');
-const filter = ref('');
-const key = 'studio.study.' + (live.value?'api':'demo');
-function load(): Record<string,Study> {
-  try {
-    const data = JSON.parse(localStorage.getItem(key) || '{}');
-    if (data && typeof data === 'object' && !Array.isArray(data)) return data;
-  } catch { /* Keep the session usable without storage. */ }
-  return {};
-}
-const states = ref(load());
-const temporary = ref(false);
-function state(id:string):Study {
-  const value = states.value[id];
-  return value && Object.hasOwn(studyLabels,value) ? value : 'new';
-}
-function record(value:Study, id=slug.value) {
-  states.value = {...states.value,[id]:value};
-  try { localStorage.setItem(key,JSON.stringify(states.value)); }
-  catch { temporary.value = true; }
-}
+watch(() => route.query.book, book => {query.value = typeof book === 'string' ? book : ''}, { immediate:true });
 const shown = computed(() => {
   const term = query.value.trim().toLowerCase();
   return books.value.map(book => ({
-    ...book,items:book.items.filter(p => !filter.value || state(p.slug) === filter.value)
+    ...book,items:book.items
       .map(p => ({...p, match:snippet(p)}))
       .filter(p => p.match || book.name.toLowerCase().includes(term)),
   })).filter(b => b.items.length);
@@ -77,37 +58,10 @@ function snippet(post: Post) {
     };
   }
 }
-const studyCount = (items:Post[]) => items.filter(p => state(p.slug)==='done').length;
 function target(note?:string) {
   return {path:'/d/notes',query:{...route.query,note}};
 }
 function open(id:string) {void router.push(target(id));}
-const mastered = computed(()=>studyCount(notes.value));
-const queue = computed(()=>shown.value.flatMap(book=>book.items)
-  .filter(p=>filter.value || state(p.slug)!=='done')
-  .sort((a,b)=>Number(state(b.slug)==='review')-Number(state(a.slug)==='review')));
-const session = ref<HTMLDialogElement>();
-const cards = ref<Post[]>([]);
-const cursor = ref(0);
-const revealed = ref(false);
-const card = computed(()=>cards.value[cursor.value]);
-const question = computed(()=>card.value && !live.value ? review[card.value.slug] : undefined);
-const revealButton = ref<HTMLButtonElement>();
-const exitButton = ref<HTMLButtonElement>();
-function startReview() {
-  cards.value = queue.value.slice();
-  cursor.value = 0;
-  revealed.value = false;
-  session.value?.showModal();
-}
-async function assess(result:Study) {
-  if(!card.value) return;
-  record(result,card.value.slug);
-  cursor.value++;
-  revealed.value = false;
-  await nextTick();
-  (revealButton.value ?? exitButton.value)?.focus();
-}
 const library = ref<HTMLElement>();
 let lastOpened = '';
 watch(slug, async (id,previous) => {
@@ -125,7 +79,7 @@ watch(current, post => {
 <template>
   <NotePage
     v-if="current && (phase==='ready'||extra)" :key="current.slug" :post="current" :notes="notes" :live="live"
-    :still="still" :state="state(current.slug)" :temporary="temporary" @open="open" @record="record"
+    :still="still" @open="open"
   />
   <main v-else ref="library" class="notebooks">
     <div class="section-heading">
@@ -144,40 +98,8 @@ watch(current, post => {
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
             <input v-model="query" type="search" aria-label="搜索笔记" :placeholder="mode==='api'?'搜索标题和摘要':'搜索笔记本、标题或正文'" />
           </label>
-          <select v-model="filter" aria-label="筛选学习状态">
-            <option value="">全部状态</option>
-            <option v-for="(text,id) in studyLabels" :key="id" :value="id">{{ text }}</option>
-          </select>
         </div>
-        <div class="study-strip">
-          <div>
-            <span>{{ copy.done }} {{ mastered }} / {{ notes.length }}</span>
-            <progress :value="mastered" :max="notes.length" :aria-label="copy.done" />
-          </div>
-          <button v-if="queue.length" @click="startReview">{{ copy.start }} · {{ queue.length }} →</button>
-        </div>
-        <dialog ref="session" :aria-label="copy.session">
-          <header>
-            <span>{{ copy.session }} · {{ Math.min(cursor+1,cards.length) }} / {{ cards.length }}</span>
-            <button ref="exitButton" @click="session?.close()">{{ copy.goBack }}</button>
-          </header>
-          <template v-if="card">
-            <h2>{{ card.title }}</h2>
-            <p>{{ question?.[0] ?? copy.prompt }}</p>
-            <button v-if="!revealed" ref="revealButton" autofocus class="reveal" @click="revealed=true">{{ question ? copy.reveal : copy.excerpt }}</button>
-            <template v-else>
-              <p class="answer">{{ question?.[1] || card.excerpt || copy.missing }}</p>
-              <div class="rate">
-                <RouterLink :to="target(card.slug)" @click="session?.close()">{{ copy.reread }}</RouterLink>
-                <button @click="assess('review')">{{ copy.again }}</button>
-                <button @click="assess('done')">{{ copy.done }}</button>
-              </div>
-            </template>
-          </template>
-          <h2 v-else role="status">{{ copy.empty }}</h2>
-          <small role="status">{{ temporary ? copy.temporary : copy.localStudy }}</small>
-        </dialog>
-        <div v-if="!shown.length" role="status">没有匹配的笔记。<button @click="query='';filter=''">清除筛选</button></div>
+        <div v-if="!shown.length" role="status">没有匹配的笔记。<button @click="query=''">清除筛选</button></div>
         <div class="books">
           <div v-for="book in shown" :key="book.name" class="volume">
             <RouterLink aria-current-value="false" :to="target(book.items[0]!.slug)" class="book" :data-note="book.items[0]!.slug" :style="{'--cloth':book.color}">
@@ -186,13 +108,13 @@ watch(current, post => {
               </div>
               <div class="index">
                 <h2>{{ book.name }}</h2>
-                <span>{{ book.items.length }} 篇<span v-if="studyCount(book.items)">&emsp;已掌握 {{ studyCount(book.items) }} 篇</span></span>
+                <span>{{ book.items.length }} 篇</span>
                 <time>{{ book.items[0]!.date }}</time>
               </div>
             </RouterLink>
             <div class="titles">
               <RouterLink v-for="item in book.items" :key="item.slug" aria-current-value="false" :to="target(item.slug)">
-                {{ item.title }}
+                {{ item.title }} <small v-for="tag in item.tags" :key="tag"> #{{ tag }}</small>
                 <span v-if="item.match" class="snippet">{{ item.match.before }}<mark>{{ item.match.hit }}</mark>{{ item.match.after }}</span>
               </RouterLink>
             </div>
@@ -203,20 +125,6 @@ watch(current, post => {
   </main>
 </template>
 <style scoped>
-.study-strip,dialog header,.rate{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.study-strip{margin:-8px 0 28px;font-size:14px;color:var(--muted)}
-.study-strip button,dialog button,.rate a{color:var(--accent);min-height:40px}
-progress{display:block;accent-color:var(--accent);height:6px;width:125px;margin-top:5px}
-dialog{width:min(520px,92vw);padding:clamp(18px,4vw,36px);color:var(--ink);background:var(--paper);border:none;border-radius:14px;overflow-wrap:anywhere}
-dialog::backdrop{background:#102b3875}
-dialog header,dialog small{font-size:13px;color:var(--muted)}
-dialog h2{font:600 22px/1.5 var(--title);margin:18px 0}
-dialog p{margin:12px 0;line-height:1.85}
-dialog .answer{border-left:2px solid var(--accent);padding-left:14px}
-dialog small{display:block;margin-top:18px}
-.rate a{margin-right:auto;display:grid;align-items:center}
-.rate button:last-child,.reveal{background:var(--accent);color:var(--paper);padding:0 12px;border-radius:6px}
-
 .notebooks {min-height:80svh}
 h1 {font-size:clamp(34px,4vw,56px)}
 .volumes {width:min(88%,1080px);margin:32px auto 86px}

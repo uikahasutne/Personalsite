@@ -2,7 +2,7 @@
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import { useRoute } from 'vue-router';
 import { section, labels, type Post } from './edition';
-const props = defineProps<{ rows: Post[]; phase: string; mode: string; menuOpen: boolean }>();
+const props = defineProps<{ notes:boolean; rows: Post[]; phase: string; mode: string; menuOpen: boolean }>();
 const emit = defineEmits<{ request: []; retry: []; close: [] }>();
 const route = useRoute();
 
@@ -13,7 +13,7 @@ const toggle = ref<HTMLButtonElement>();
 const groups = computed(() => {
   const map = new Map<string, Post[]>();
   for (const post of props.rows) {
-    if (section(post, props.mode) !== 0) continue;
+    if (section(post, props.mode) !== (props.notes ? 1 : 0)) continue;
     const name = post.category || '未分类';
     const list = map.get(name) ?? [];
     list.push(post);
@@ -25,6 +25,7 @@ const activeGroup = computed(
   () => groups.value.find(([name]) => name === activeCategory.value) ?? groups.value[0],
 );
 function articleLocation(category?: string, post?: string) {
+  if(props.notes) return {path:'/d/notes',query:{mode:props.mode,scene:route.query.scene,note:post,book:post ? undefined : category}};
   return { path: '/d/articles', query: { mode: props.mode, scene: route.query.scene, category, post } };
 }
 let leaveTimer: number | undefined;
@@ -70,26 +71,26 @@ watch(
     @keydown.esc.stop="escape"
     @keydown.down.prevent="show"
   >
-    <RouterLink :to="variant ? articleLocation() : { path: '/d/articles', query: $route.query }" @click="close">{{
-      labels.coast[1]
+    <RouterLink :to="notes || variant ? articleLocation() : { path: '/d/articles', query: $route.query }" @click="close">{{
+      labels.coast[notes ? 2 : 1]
     }}</RouterLink>
     <button
       ref="toggle"
       type="button"
-      :aria-label="expanded ? '收起文章栏目' : '展开文章栏目'"
+      :aria-label="(expanded ? '收起' : '展开') + (notes ? '笔记' : '文章') + '栏目'"
       :aria-expanded="expanded"
-      aria-controls="article-index"
+      :aria-controls="notes ? 'note-index' : 'article-index'"
       @click="expanded ? (expanded = false) : show()"
     >
       <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg>
     </button>
-    <div v-if="expanded" id="article-index" class="bridge" @pointerenter="cancelLeave">
+    <div v-if="expanded" :id="notes ? 'note-index' : 'article-index'" class="bridge" @pointerenter="cancelLeave">
       <div class="catalog">
-        <p v-if="phase === 'loading'" role="status">正在加载文章…</p>
+        <p v-if="phase === 'loading'" role="status">正在加载{{ notes?'笔记':'文章' }}…</p>
         <button v-else-if="phase === 'error'" @click="retry">加载失败，重试</button>
-        <p v-else-if="!groups.length">暂无文章</p>
-        <div v-else-if="variant && activeGroup" class="category-index">
-          <ul aria-label="文章栏目">
+        <p v-else-if="!groups.length">暂无{{ notes?'笔记':'文章' }}</p>
+        <div v-else-if="(notes || variant) && activeGroup" class="category-index">
+          <ul :aria-label="notes ? '笔记栏目' : '文章栏目'">
             <li
               v-for="[name] in groups"
               :key="name"
@@ -100,8 +101,8 @@ watch(
               <RouterLink :to="articleLocation(name)" @click="close">{{ name }}</RouterLink>
               <button
                 type="button"
-                :aria-label="'预览' + name + '文章'"
-                aria-controls="category-articles"
+                :aria-label="'预览' + name + (notes?'笔记':'文章')"
+                :aria-controls="notes ? 'category-notes' : 'category-articles'"
                 :aria-pressed="activeGroup[0] === name"
                 @click="activeCategory = name"
               >
@@ -109,7 +110,7 @@ watch(
               </button>
             </li>
           </ul>
-          <section id="category-articles" :aria-label="activeGroup[0]">
+          <section :id="notes ? 'category-notes' : 'category-articles'" :aria-label="activeGroup[0]">
             <RouterLink
               v-for="p in activeGroup[1]"
               :key="p.slug"
@@ -135,7 +136,7 @@ watch(
   align-items: center;
 }
 .article-nav > button {
-  width: 26px;
+  width: 18px;
   display: grid;
   place-items: center;
 }

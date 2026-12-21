@@ -50,7 +50,7 @@
 .panorama .links a:is(:hover,:focus-visible) .social-caption {color:var(--accent)}
 .d.panorama .bar {max-width:1450px;width:90%;height:84px;gap:3vw}
 .d.panorama .brand {font:normal 20px KaiTi,serif;letter-spacing:.08em;gap:9px}
-.panorama nav {font-size:14px;gap:clamp(14px,2.2vw,34px)}
+.panorama nav {font-size:14px;gap:clamp(12px,1.55vw,24px)}
 .d.panorama .tools button {border:0;width:40px}
 .panorama .tools svg {width:19px}
 .d.panorama .welcome {
@@ -345,3 +345,23 @@
 .d.panorama .brand span {max-width:min(18vw,12em)}
 .panorama .welcome h1 {overflow-wrap:anywhere;text-wrap:balance}
 .d.panorama .shortcut svg {width:18px;flex:none}
+
+@media screen and (min-width:851px) {
+  .d:not(.landing):has(.reading-surface > :is(.note-page,.essay)) {
+    height:100dvh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+  }
+  .d:not(.landing) > .reading-surface:has(> :is(.note-page,.essay)) {
+    flex:1 1 0;
+    min-height:0;
+    margin-top:12px;
+    width:min(96%,1500px);
+    overflow:hidden auto;
+    scrollbar-gutter:stable both-edges;
+    scrollbar-width:thin;
+    scrollbar-color:color-mix(in srgb,var(--ink) 40%,transparent) transparent;
+    overscroll-behavior:contain;
+  }
+}
