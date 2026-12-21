@@ -31,6 +31,7 @@ const Reader = defineAsyncComponent(async () => {
 const params = new URLSearchParams(location.search);
 const layout = location.pathname.split('/')[1]!.toLowerCase();
 const home = ['a', 'b', 'c', 'd'].includes(layout);
+const publicPages = import.meta.env.VITE_PUBLIC_PAGES === 'yes';
 const staticPreview = import.meta.env.MODE === 'static-preview';
 const source = staticPreview ? 'demo' : params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
@@ -570,7 +571,7 @@ function jump(id: string) {
       </main>
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-        <span v-if="staticPreview">本地预览 · 演示内容</span>
+        <span v-if="staticPreview">{{ publicPages ? '沿海手记 · 演示内容' : '本地预览 · 演示内容' }}</span>
         <a v-else href="/">壁纸与原型</a>
         <label v-if="scene">外观
           <select aria-label="外观" :value="preference" @change="chooseTheme(($event.target as HTMLSelectElement).value)">
