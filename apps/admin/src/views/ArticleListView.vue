@@ -557,7 +557,7 @@ onMounted(() => {
               <a
                 v-if="article.status === 'PUBLISHED'"
                 class="public-link item-action"
-                :href="publicArticleUrl(article.slug)"
+                :href="publicArticleUrl(article.slug, article.category?.name)"
                 target="_blank"
                 rel="noopener noreferrer"
                 :aria-label="t('articles.list.actions.viewPublicAria', { title: article.title })"

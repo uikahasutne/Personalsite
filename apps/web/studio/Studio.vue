@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { publishedPostsOnly } from './edition';
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
-import { coverFor, pages, editions, modes, labels, author, welcome, shelf, read, type Post } from './edition';
+import { pages, labels, author, read, type Post } from './edition';
 import { useRoute, useRouter } from 'vue-router';
 import { useScenery } from './scenery';
 import SeaBreeze from './SeaBreeze.vue';
@@ -14,7 +13,6 @@ import './writing.css';
 import ArticleShelf from './ArticleShelf.vue';
 import NoteLibrary from './NoteLibrary.vue';
 import LifeHub from './LifeHub.vue';
-import CoastHome from './CoastHome.vue';
 import StudioDirectory from './StudioDirectory.vue';
 import SearchDesk from './SearchDesk.vue';
 import MobileNav from './MobileNav.vue';
@@ -25,21 +23,9 @@ const route = useRoute();
 const router = useRouter();
 const page = computed(() => pages.indexOf(route.path.replace(/\/$/, '')));
 const landing = computed(() => page.value === 0 && !slug.value);
-const Reader = defineAsyncComponent(async () => {
-  await import('@blog/markdown/style.css');
-  return (await import('@blog/markdown')).MarkdownReader;
-});
-const params = new URLSearchParams(location.search);
-const layout = location.pathname.split('/')[1]!.toLowerCase();
-const home = ['a', 'b', 'c', 'd'].includes(layout);
-const publicPages = import.meta.env.VITE_PUBLIC_PAGES === 'yes';
-const staticPreview = import.meta.env.MODE === 'static-preview';
-const source = staticPreview ? 'demo' : params.get('mode') || 'demo';
-const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
-const slug = computed(() => typeof route.query.post === 'string' ? route.query.post : '');
-const view = staticPreview ? 'bay' : params.get('scene');
-// Old scene links select only the persistent wallpaper.
-const scene = layout === 'd' && view !== 'classic' ? (view === 'window' ? 'window' : 'bay') : '';
+const mode = import.meta.env.MODE === 'static-preview' ? 'demo' : 'api';
+const scene = new URLSearchParams(location.search).get('scene') === 'window' ? 'window' : 'bay';
+const slug = computed(() => page.value === 1 && typeof route.query.post === 'string' ? route.query.post : '');
 const appearance = scene ? useAppearance(value => { dark.value=value; }) : ref(null);
 const navPages = computed(() => scene && appearance.value
   ? [pages[0]!, ...appearance.value.order, pages[pages.length-1]!]
@@ -56,7 +42,6 @@ const backgroundStyle = computed(() => {
   };
 });
 const composition = computed(() => scene && (landing.value ? 'bay' : 'window'));
-const variant = layout === 'd' ? '&scene=' + (scene || 'classic') : '';
 const writing = computed(() => !!scene && page.value === 1);
 const library = computed(() => !!scene && page.value === 2 && !slug.value);
 const life = computed(() => !!scene && page.value === 3 && !slug.value);
@@ -66,7 +51,6 @@ watchEffect(() => {
   if (life.value && route.query.tab === 'music') musicVisited.value = true;
 });
 const back = computed(() => {
-  if (!writing.value) return (pages[page.value] ?? '/' + layout) + '?mode=' + encodeURIComponent(mode) + variant;
   const query = new URLSearchParams(route.fullPath.split('?')[1] || '');
   query.delete('post');
   return '/d/articles?' + query;
@@ -104,7 +88,6 @@ onUnmounted(()=>{
 watchEffect(() => {
   const theme = dark.value ? 'dark' : 'light';
   document.documentElement.dataset.theme = theme;
-  document.documentElement.className = layout === 'b' ? 'print' : '';
 });
 function chooseTheme(value:string){
   localStorage.studioTheme=preference.value=value;
@@ -147,7 +130,7 @@ watch([page,still],()=>{entering.value=false});
 const backdrop = ref<HTMLElement>();
 const surface = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
-if (layout === 'd') {
+{
   let motion: Animation | undefined;
   let underline: Animation | undefined;
   const visiblePage = () => Array.from(surface.value?.querySelectorAll('main') ?? [])
@@ -219,7 +202,6 @@ function toggleMotion() {
   paused.value = !paused.value;
   localStorage.studioMotion = paused.value ? 'off' : 'on';
 }
-const matchMediaSmall = matchMedia('(max-width:700px)').matches;
 const open = ref(false);
 const idle = ref(false);
 watchEffect((cleanup) => {
@@ -243,42 +225,24 @@ watchEffect((cleanup) => {
 });
 const rows = ref<Post[]>([]);
 const phase = ref('loading');
-const filter = ref('');
-const list = computed(() => rows.value.filter((p) => !filter.value || p.category === filter.value));
 const current = computed(() => rows.value[0]);
-const toc = ref<{ text: string; id: string }[]>([]);
-const demo = !['api', 'empty'].includes(mode);
-const ready = computed(() => phase.value === 'ready');
 async function menu() {
   open.value = !open.value;
   await nextTick();
   if (open.value) document.querySelector<HTMLButtonElement>('nav :is(a,button)')?.focus();
 }
-function save(p: Post) {
-  sessionStorage.setItem(back.value, JSON.stringify({ y: scrollY, slug: p.slug, filter: filter.value }));
-}
 let generation = 0;
 async function load(retry = false) {
   const request = ++generation;
   phase.value = 'loading';
-  if (mode === 'loading') return;
   try {
     const result = await read(mode, slug.value, retry);
     if (request !== generation) return;
     rows.value = result;
     phase.value = rows.value.length ? 'ready' : 'empty';
     document.title =
-      (slug.value ? current.value?.title : editions[layout as keyof typeof editions]) + ' · ' + author.site;
-    if (layout === 'd' && !slug.value && !life.value) document.title = labels.coast[page.value] + ' · ' + author.site;
-    if (!slug.value && sessionStorage[back.value]) {
-      const saved = JSON.parse(sessionStorage[back.value]);
-      sessionStorage.removeItem(back.value);
-      filter.value = saved.filter;
-      await nextTick();
-      await new Promise(requestAnimationFrame);
-      document.getElementById(saved.slug)?.focus({ preventScroll: true });
-      window.scrollTo(0, saved.y);
-    }
+      (slug.value ? current.value?.title ?? '文章' : labels.coast[page.value]) + ' · ' + author.site;
+
   } catch {
     if (request === generation) phase.value = 'error';
   }
@@ -289,7 +253,7 @@ function ensureLoaded() {
   requested = true;
   void load();
 }
-if (layout === 'd') {
+{
   watch(
     [page,slug],
     ([i,post],previous) => {
@@ -309,84 +273,50 @@ if (layout === 'd') {
     },
     { immediate: true },
   );
-} else if (home) void load();
-function change(event: Event) {
-  const query = new URLSearchParams(location.search);
-  query.set('mode', (event.target as HTMLSelectElement).value);
-  if (!life.value && page.value < 4) {
-    location.assign(route.path + '?mode=' + query.get('mode') + variant);
-    return;
-  }
-  location.assign(route.path + '?' + query);
-}
-function jump(id: string) {
-  open.value = false;
-  document.getElementById(id)?.scrollIntoView({
-    behavior: still.value ? 'instant' : 'smooth',
-  });
 }
 </script>
 <template>
   <div
-    :class="[layout, composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :class="['d', composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
     :style="landing && accent ? {'--home-tint':accent} : undefined"
     :data-season="season"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
   >
-    <template v-if="layout === 'd'">
-      <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" @animationend.self="entering=false">
-        <img
-          v-if="previousImage" :key="previousImage" class="previous-wallpaper" :src="previousImage" alt=""
-          @animationend="previousImage=undefined"
-        />
-      </div>
-      <SeaBreeze v-if="appearance?.particles !== false" ref="breeze" />
-    </template>
+    <div ref="backdrop" class="backdrop" :class="{configured:appearance}" :style="backgroundStyle" aria-hidden="true" @animationend.self="entering=false">
+      <img
+        v-if="previousImage" :key="previousImage" class="previous-wallpaper" :src="previousImage" alt=""
+        @animationend="previousImage=undefined"
+      />
+    </div>
+    <SeaBreeze v-if="appearance?.particles !== false" ref="breeze" />
     <header
       @focusout="
         !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) && (open = false)
       "
     >
       <div class="bar">
-        <RouterLink v-if="layout === 'd'" class="brand" :to="slug ? back : {path:'/d',query:scene ? {scene,mode} : {mode,scene:'classic'}}">
-          <img :src="author.avatar" alt="" />{{ scene ? editions.d : author.site }}
-          <small v-if="!scene && !slug" class="badge">{{ modes[mode] }}</small>
+        <RouterLink class="brand" :to="slug ? back : '/d'">
+          <img :src="author.avatar" alt="" />沿海手记
         </RouterLink>
-        <a v-else class="brand" :href="slug ? back : home ? '#' : '/'"><img :src="author.avatar" alt="" />{{ author.site
-        }}<small v-if="home && !slug && !scene" class="badge">{{ modes[mode] }}</small></a>
-        <nav v-if="home && !slug" ref="navigation" :class="{ open }">
-          <template v-if="layout === 'd'">
-            <template v-for="path in scene ? navPages : pages.slice(0, 4)" :key="path">
-              <ArticleMenu
-                v-if="path === pages[1]"
-                :rows="rows"
-                :mode="mode"
-                :phase="phase"
-                :menu-open="open"
-                @request="ensureLoaded"
-                @retry="load(true)"
-                @close="open = false"
-              />
-              <RouterLink v-else :to="{ path, query: scene ? { mode, scene } : route.query }" @click="open = false">{{
-                labels.coast[pages.indexOf(path)]
-              }}</RouterLink>
-            </template>
-            <button v-if="!landing && !scene" class="utility-link" @click="jump('utilities')">日历与音乐</button>
-          </template>
-          <template v-else>
-            <button
-              v-for="(name, i) in labels.zh"
-              v-show="i !== 2 || (demo && ready)"
-              :key="name"
-              @click="jump(['app', 'writing', 'life', 'about'][i]!)"
-            >
-              {{ name }}
-            </button>
+        <nav v-if="!slug" ref="navigation" :class="{ open }">
+          <template v-for="path in navPages" :key="path">
+            <ArticleMenu
+              v-if="path === pages[1]"
+              :rows="rows"
+              :mode="mode"
+              :phase="phase"
+              :menu-open="open"
+              @request="ensureLoaded"
+              @retry="load(true)"
+              @close="open = false"
+            />
+            <RouterLink v-else :to="{ path, query: { mode, scene } }" @click="open = false">{{
+              labels.coast[pages.indexOf(path)]
+            }}</RouterLink>
           </template>
         </nav>
         <RouterLink v-else-if="slug && scene" :to="back">← 返回{{ page === 1 ? '文章' : '首页' }}</RouterLink>
-        <a v-else-if="slug" :href="back">← 返回{{ page === 1 ? '文章' : '首页' }}</a>
         <div class="tools">
           <button v-if="scene" aria-label="站内搜索" title="站内搜索 (Ctrl + K)" aria-keyshortcuts="Control+k Meta+k" @click="searchDesk?.show()">
             <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
@@ -410,7 +340,7 @@ function jump(id: string) {
             </svg>
           </button>
           <button
-            v-if="layout === 'd' && !slug && !systemStill"
+            v-if="!slug && !systemStill"
             class="motion-switch"
             :aria-label="paused ? '开启动效' : '关闭动效'"
             :title="paused ? '动效已关闭，点击开启' : '动效已开启，点击关闭'"
@@ -425,7 +355,7 @@ function jump(id: string) {
             </svg>
           </button>
           <button
-            v-if="home && !slug"
+            v-if="!slug"
             class="menu"
             aria-label="导航菜单"
             :aria-expanded="open"
@@ -439,17 +369,7 @@ function jump(id: string) {
       </div>
     </header>
     <div ref="surface" class="reading-surface">
-      <main v-if="!home" class="compare wrap">
-        <h1>博客预览</h1>
-        <p>首页居中署名，文章采用封面画廊，笔记按主题索引，生活按月份翻阅。选择壁纸后，所有栏目共用同一张背景。</p>
-        <a href="/d"><img src="/hill.png" alt="" />海湾壁纸</a>
-        <a href="/d?scene=window"><img src="/desk.png" alt="" />窗边壁纸</a>
-        <p>早期方案</p>
-        <a v-for="(label, key) in editions" :key="key" :href="key === 'd' ? '/d?scene=classic' : '/' + key"><img :src="'/' + { a: 'train', b: 'desk', c: 'hill', d: 'hill' }[key] + '.png'" alt="" />{{
-          key.toUpperCase()
-        }}&emsp;{{ label }} ↗</a>
-      </main>
-      <template v-else-if="life" />
+      <template v-if="life" />
       <StudioDirectory v-else-if="scene && page >= 4" :key="route.path" :mode="mode" />
       <NoteLibrary v-else-if="library" :rows="rows" :phase="phase" :mode="mode" :still="still" @retry="load(true)" />
       <ArticleShelf v-else-if="writing && !slug" :rows="rows" :phase="phase" :scene="scene" :mode="mode" @retry="load(true)" />
@@ -458,122 +378,10 @@ function jump(id: string) {
         {{ phase==='loading'?'正在加载文章…':phase==='error'?'文章加载失败':'未找到文章' }}
         <button v-if="phase==='error'" @click="load(true)">重试</button>
       </main>
-      <main v-else-if="slug && current" class="reader wrap" :class="{ reading: page === 1 }">
-        <aside v-if="page !== 1"><img :src="author.avatar" alt="" />{{ author.name }}</aside>
-        <article>
-          <small>{{ current.date }}&emsp;/&emsp;{{ current.category }}</small>
-          <h1>{{ current.title }}</h1>
-          <img
-            v-if="page === 1 ? coverFor(current, mode) : current.cover"
-            class="cover"
-            :src="page === 1 ? coverFor(current, mode) : current.cover"
-            alt=""
-          />
-          <Reader :source="current.markdown" @toc="toc = $event" />
-          <a :href="back">← 继续翻阅</a>
-        </article>
-        <aside v-if="toc.length">
-          目录<button v-for="item in toc" :key="item.id" @click="jump(item.id)">{{ item.text }}</button>
-        </aside>
-      </main>
-      <WelcomePage v-else-if="landing" ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @scatter="breeze?.scatter" @about="showProfile" />
-      <CoastHome
-        v-else-if="layout === 'd' && !slug"
-        :still="still"
-        :tab="Math.max(0, page - 1)"
-        :rows="rows"
-        :mode="mode"
-        :phase="phase"
-        @retry="load(true)"
-      />
-      <main v-else>
-        <template v-if="!slug">
-          <img v-if="layout === 'a'" class="banner" src="/train.png" alt="海边道口驶来的绿皮电车" />
-          <section v-if="layout === 'c'" class="scene">
-            <img src="/hill.png" alt="推着自行车从坡顶望向海湾" />
-            <button @click="jump('writing')">
-              <span>海 岸 来 信</span><em>{{ author.name }}&emsp;/&emsp;十二月刊</em><b>↓</b>
-            </button>
-          </section>
-        </template>
-        <div class="wrap grid">
-          <aside v-if="!slug" id="about">
-            <div class="profile">
-              <img :src="author.avatar" alt="" />
-              <div>
-                <h1>
-                  {{ layout === 'b' ? '你好，我是 ' : '' }}<strong>{{ author.name }}</strong>
-                </h1>
-                <p v-if="demo">{{ author.intro }}</p>
-                <p v-if="demo && layout === 'b' && current">
-                  最近在写<a :href="back + '&post=' + current.slug" @click="save(current)">《{{ current.title }}》</a>
-                </p>
-                <a :href="author.github">GitHub ↗</a>
-              </div>
-            </div>
-            <figure v-if="layout === 'b'">
-              <img src="/desk.png" alt="靠海的书桌" />
-              <figcaption>01&emsp;/&emsp;午后的工作台</figcaption>
-            </figure>
-            <details v-if="layout === 'a' && demo && ready" :open="!matchMediaSmall">
-              <summary>站内小记</summary>
-              <p>{{ author.notice }}</p>
-              <small>正在听</small>
-              <p>{{ shelf[2]?.[1] }}</p>
-            </details>
-          </aside>
-          <section id="writing">
-            <div class="heading">
-              <h2>{{ layout === 'b' ? '手记索引' : '最新文章' }}</h2>
-              <select v-if="ready" v-model="filter" aria-label="分类">
-                <option value="">全部分类</option>
-                <option v-for="cat in new Set(rows.map((p) => p.category).filter(Boolean))" :key="cat">
-                  {{ cat }}
-                </option>
-              </select>
-            </div>
-            <div v-if="!ready" role="status">
-              <p>
-                {{ phase === 'error' ? '文章加载失败' : phase === 'empty' ? '暂无文章' : '正在加载…' }}
-              </p>
-              <button v-if="phase === 'error'" @click="load(true)">重试 ↗</button>
-            </div>
-            <a
-              v-for="(p, i) in list"
-              :id="p.slug"
-              :key="p.slug"
-              class="row"
-              :href="back + '&post=' + p.slug"
-              @click="save(p)"
-            >
-              <em v-if="layout === 'b'">{{ String(i + 1).padStart(2, '0') }}</em>
-              <div>
-                <small>{{ p.date.replaceAll('-', ' / ') }}&emsp;{{ p.category }}</small>
-                <h3>{{ p.title }}</h3>
-                <p v-if="layout === 'a' || (layout === 'c' && !i)">{{ p.excerpt }}</p>
-              </div>
-              <img
-                v-if="p.cover && layout !== 'b' && (layout === 'a' || !i)"
-                loading="lazy"
-                :src="p.cover"
-                alt=""
-              />
-              <span v-else>↗</span></a>
-          </section>
-          <section v-if="!slug && demo && ready" id="life">
-            <h2>生活剪影</h2>
-            <a href="/train.png"><img src="/train.png" alt="相册 · 海边道口" /></a>
-            <div v-for="[name, text] in shelf" :key="name">
-              <small>{{ name }}</small>
-              <p>{{ text }}</p>
-            </div>
-          </section>
-        </div>
-      </main>
+      <WelcomePage v-else ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @scatter="breeze?.scatter" @about="showProfile" />
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-        <span v-if="staticPreview">{{ publishedPostsOnly ? '已发布稿件 · 其他栏目含演示内容' : publicPages ? '沿海手记 · 含演示内容' : '本地预览 · 含演示内容' }}</span>
-        <a v-else href="/">壁纸与原型</a>
+        <span>沿海手记 · 部分栏目含演示内容</span>
         <label v-if="scene">外观
           <select aria-label="外观" :value="preference" @change="chooseTheme(($event.target as HTMLSelectElement).value)">
             <option value="system">跟随系统</option>
@@ -582,10 +390,6 @@ function jump(id: string) {
             <option value="dark">深色</option>
           </select>
         </label>
-        <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
-        <label v-if="!staticPreview && home && !landing">预览数据&emsp;<select :value="mode" @change="change">
-          <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
-        </select></label>
       </footer>
     </div>
     <button

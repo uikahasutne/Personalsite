@@ -51,21 +51,6 @@ export const welcome = {
   cancel: '取消',
 };
 export const pages = ['/d', '/d/articles', '/d/notes', '/d/life', '/d/projects', '/d/about', '/d/community'];
-export const shelf = [
-  ['动态', '今天走了两站路。潮水退下去，才看见防波堤上的小螃蟹。'],
-  ['项目', '拾色簿 · 把沿途的照片整理成一份按月份翻阅的色谱。'],
-  ['音乐', '傍晚的站台 · 一段电车进站前的环境录音'],
-  ['游戏', '星露谷物语 · 第二年的春天，终于种满了一整片草莓。'],
-];
-export const editions = { a: '日系个人空间', b: '作者杂志', c: '海岸来信', d: '沿海手记' };
-export const modes = {
-  demo: '演示',
-  api: '真实数据',
-  empty: '空数据',
-  long: '长标题',
-  loading: '加载中',
-  error: '错误',
-};
 export const labels = {
   coast: ['首页', '文章', '笔记', '生活', '项目', '关于', '更多'],
   zh: ['首页', '文章', '生活', '关于我'],

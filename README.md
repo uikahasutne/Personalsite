@@ -36,7 +36,7 @@ mvn -f server/pom.xml spring-boot:run
 2. `pnpm --filter @blog/admin dev` 启动 [管理端](http://127.0.0.1:5174/)，登录信息对应 `.env` 中的 ADMIN_USERNAME 与 ADMIN_PASSWORD。
 3. 在后台将稿件分类设为「笔记」，使用一个形如 `笔记本:Java 并发` 的标签指定书架分组。没有此标签时归入「公开笔记」。
 
-也可以执行 `node scripts/import-note.mjs "笔记.md" example-note "学习笔记"` 新建草稿。脚本使用首行一级标题或文件名，已有 slug 会停止导入。末尾追加 `--publish` 会直接在本地后台发布。含本地图片的笔记请先处理图片链接。已导入的《JUC篇》沿用 slug `juc`，后续在后台编辑，演示版仍使用源码副本。
+也可以执行 `node scripts/import-note.mjs "笔记.md" example-note "学习笔记"` 新建草稿。脚本使用首行一级标题或文件名，已有 slug 会停止导入。末尾追加 `--publish` 会直接在本地后台发布。含本地图片的笔记请先处理图片链接。已导入的《JUC篇》沿用 slug `juc`，后续在后台编辑。
 
 运行 `pwsh -File scripts/local-content.ps1 Backup` 可将数据库导出到 `.local/backups`。备份包含账户数据，请妥善保管，并另存一份到安全的独立存储。媒体文件需单独备份。恢复时先在空白临时库中通过 MySQL 客户端执行 `source 备份文件路径`，核对文章、分类和标签后再决定是否切换。
 
@@ -46,7 +46,7 @@ mvn -f server/pom.xml spring-boot:run
 
 - `pnpm --dir apps/web preview:published` 从本地公开接口读取稿件并在 http://127.0.0.1:5198/ 预览。修改文章后需要停止并重新运行。
 - `pnpm --dir apps/web build:published` 生成 `apps/web/.local/published-pages-site`。只使用本次命令成功生成的目录。空库、接口错误或读取期间版本变化会中止导出，旧构建可能仍在磁盘上。
-- `build:pages` 和 `preview:static` 继续使用演示稿件。上述命令都不会上传文件。
+- `build:pages` 和 `preview:static` 分别与上述构建和预览命令等效，均从本地公开接口读取稿件。上述命令都不会上传文件。
 
 导出包含公开稿件的 Markdown 正文和摘要。媒体库中的图片文件不会随稿件复制，发布前请核对图片地址和其他栏目的演示内容。撤稿后需要重新构建并更新已发布的站点。
 

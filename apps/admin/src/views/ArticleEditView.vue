@@ -96,7 +96,7 @@ let disposed = false
 const currentStatus = computed<ArticleStatus>(() => article.value?.status ?? 'DRAFT')
 
 const publishedUrl = computed(() =>
-  article.value?.status === 'PUBLISHED' ? publicArticleUrl(article.value.slug) : null,
+  article.value?.status === 'PUBLISHED' ? publicArticleUrl(article.value.slug, article.value.category?.name) : null,
 )
 
 const parsedTags = computed(() => parseTagNames(form.tagsText))
