@@ -1,6 +1,7 @@
 package com.personalsite.blog.taxonomy.service;
 
 import com.personalsite.blog.common.error.ApiException;
+import com.personalsite.blog.article.domain.ContentType;
 import com.personalsite.blog.common.web.PageResponse;
 import com.personalsite.blog.common.web.RequestParams;
 import com.personalsite.blog.taxonomy.domain.Category;
@@ -52,14 +53,15 @@ public class TaxonomyService {
     // ---- Admin management (T07C): paged lists include zero-reference terms and drafts ----
 
     @Transactional(readOnly = true)
-    public PageResponse<CountedTerm> adminListCategories(String pageRaw, String sizeRaw, String qRaw) {
+    public PageResponse<CountedTerm> adminListCategories(String pageRaw, String sizeRaw, String qRaw, String section) {
+        String type = section == null ? "ARTICLE" : ContentType.validate(section);
         int page = RequestParams.page(pageRaw);
         int size = RequestParams.size(sizeRaw);
         String qLike = TermInputValidator.buildQueryLike(qRaw);
-        long total = categoryMapper.countAdminPage(qLike);
+        long total = categoryMapper.countAdminPage(type, qLike);
         List<CountedTermRow> rows = total == 0
                 ? List.of()
-                : categoryMapper.selectAdminPage(qLike, size, (long) (page - 1) * size);
+                : categoryMapper.selectAdminPage(type, qLike, size, (long) (page - 1) * size);
         return new PageResponse<>(toCountedTerms(rows), page, size, total);
     }
 
@@ -76,10 +78,11 @@ public class TaxonomyService {
     }
 
     @Transactional
-    public CountedTerm adminCreateCategory(String name) {
+    public CountedTerm adminCreateCategory(String name, String section) {
         LocalDateTime now = nowUtc();
         Category category = new Category();
         category.setName(name);
+        category.setContentType(section == null ? "ARTICLE" : ContentType.validate(section));
         category.setCreatedAt(now);
         category.setUpdatedAt(now);
         try {
@@ -226,16 +229,17 @@ public class TaxonomyService {
      *   the winning row. Deleting it again in between simply repeats the loop.
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Long resolveCategoryId(String name, LocalDateTime now) {
+    public Long resolveCategoryId(String name, String contentType, LocalDateTime now) {
         if (name == null) {
             return null;
         }
-        Category existing = categoryMapper.findByName(name);
+        Category existing = categoryMapper.findByName(name, contentType);
         if (existing != null && categoryMapper.lockExistingForShare(existing.getId()) != null) {
             return existing.getId();
         }
         for (int attempt = 0; attempt < 6; attempt++) {
             Category created = new Category();
+            created.setContentType(contentType);
             created.setName(name);
             created.setCreatedAt(now);
             created.setUpdatedAt(now);
@@ -246,7 +250,7 @@ public class TaxonomyService {
                 }
                 return created.getId();
             } catch (DuplicateKeyException ex) {
-                Category winner = categoryMapper.findByNameForUpdate(name);
+                Category winner = categoryMapper.findByNameForUpdate(name, contentType);
                 if (winner != null) {
                     return winner.getId();
                 }

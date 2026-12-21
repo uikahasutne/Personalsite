@@ -6,6 +6,16 @@ import {
 import { enUS as featureEnUS } from '../features/en-US'
 
 export const enUS: Messages = {
+  section: {
+    label: 'Section',
+    article: 'Articles',
+    note: 'Notes',
+    all: 'All content',
+    category: 'Category',
+    placeholder: 'Select or type a new name and press Enter',
+    failed: 'Could not load categories. Type a name instead.',
+    hint: 'New categories are created on save. Switching sections clears the category only.',
+  },
   desk: {
     name: 'Coastal Notes',
     recent: 'Recently edited',

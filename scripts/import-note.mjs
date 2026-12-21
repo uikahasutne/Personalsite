@@ -4,7 +4,7 @@ import { parseEnv } from 'node:util';
 
 const [file, slug, book, flag] = process.argv.slice(2);
 if (!file?.toLowerCase().endsWith('.md') || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug ?? '') ||
-    !book?.trim() || book.length > 36 || (flag && flag !== '--publish')) {
+    !book?.trim() || book.length > 40 || (flag && flag !== '--publish')) {
   throw Error('用法：node scripts/import-note.mjs 文件.md slug 笔记本名 [--publish]');
 }
 const env = parseEnv(await readFile(new URL('../.env', import.meta.url), 'utf8'));
@@ -34,7 +34,7 @@ const { accessToken } = await post('auth/login', {
 });
 const status = flag === '--publish' ? 'PUBLISHED' : 'DRAFT';
 const saved = await post('articles', {
-  title, slug, markdown, status, categoryName: '笔记', tagNames: ['笔记本:' + book.trim()], excerpt: '',
+  title, slug, markdown, status, contentType: 'NOTE', categoryName: book.trim(), tagNames: [], excerpt: '',
 }, accessToken);
 if (saved.slug !== slug || saved.status !== status || saved.markdown.trimEnd() !== markdown.trimEnd()) {
   throw Error('保存结果与源文件不一致，请到后台核对。');

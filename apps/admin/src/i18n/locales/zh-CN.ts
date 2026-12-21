@@ -5,6 +5,16 @@ import {
 import { zhCN as featureZhCN } from '../features/zh-CN'
 
 export const zhCN = {
+  section: {
+    label: '发布分区',
+    article: '文章',
+    note: '笔记',
+    all: '全部内容',
+    category: '所属分类',
+    placeholder: '选择分类，或输入新名称后按回车',
+    failed: '分类加载失败，可直接输入分类名称',
+    hint: '保存时自动创建新分类。切换分区会清空所属分类，保留正文和标签。',
+  },
   desk: {
     name: '沿海手记',
     recent: '最近编辑',
@@ -206,7 +216,7 @@ export const zhCN = {
     list: {
       eyebrow: '内容管理',
       title: '文章与笔记',
-      subtitle: '按状态或关键词查找文章，创建草稿、继续编辑、发布或撤回内容。',
+      subtitle: '按分区、状态或关键词查找文章和笔记，创建草稿、继续编辑、发布或撤回内容。',
       create: '新建草稿',
       loading: '正在加载文章列表…',
       refreshing: '正在更新列表…',
@@ -223,7 +233,7 @@ export const zhCN = {
         search: '搜索',
         reset: '重置',
       },
-      resultSummary: '共 {total} 篇文章',
+      resultSummary: '共 {total} 篇',
       empty: {
         title: '还没有文章',
         description: '创建第一篇草稿，填写标题、Markdown 正文与分类标签，准备发布内容。',

@@ -21,6 +21,7 @@ export interface Summary {
   slug: string;
   title: string;
   excerpt: string;
+  contentType: 'ARTICLE' | 'NOTE';
   category: Term | null;
   tags: Term[];
   publishedAt: string | null;
@@ -126,6 +127,7 @@ function parseSummary(value: unknown): Summary {
     slug: stringValue(record['slug']),
     title: stringValue(record['title']),
     excerpt: stringValue(record['excerpt']),
+    contentType: record['contentType'] === 'NOTE' ? 'NOTE' : 'ARTICLE',
     category: categoryValue === null ? null : parseTerm(categoryValue),
     tags: arrayValue(record['tags']).map(parseTerm),
     publishedAt: nullableStringValue(record['publishedAt']),

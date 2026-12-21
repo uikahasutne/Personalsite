@@ -58,6 +58,7 @@ export const labels = {
   ja: ['ホーム', '記事', '暮らし', '自己紹介'],
 };
 export type Post = (typeof posts)[number] & {
+  contentType?: 'ARTICLE' | 'NOTE';
   related?: {slug:string;title:string}[];
   previous?: {slug:string;title:string} | null;
   next?: {slug:string;title:string} | null;
@@ -68,7 +69,7 @@ const convert = (p: Summary): Post => ({
   excerpt: p.excerpt,
   date: p.publishedAt?.slice(0, 10) ?? '',
   category: p.category?.name ?? '',
-  notebook: p.tags.find(tag => tag.name.startsWith('笔记本:'))?.name.slice(4).trim(),
+  contentType: p.contentType, notebook: p.contentType === 'NOTE' ? p.category?.name : undefined,
   cover: '',
   markdown: '',
 });
@@ -102,6 +103,7 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
 }
 
 export function section(p: Post, mode: string) {
+  if (p.contentType) return p.contentType === 'NOTE' ? 1 : 0;
   if (p.category === '笔记') return 1;
   if (publishedPostsOnly || mode === 'api') return p.category === '生活' ? 2 : 0;
   if (

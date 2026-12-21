@@ -43,6 +43,7 @@ const loadError = ref<unknown>(null)
 const pageData = ref<AdminArticlePage | null>(null)
 const page = ref(1)
 const q = ref('')
+const section = computed(() => route.query.contentType === 'NOTE' ? 'NOTE' : route.query.contentType === 'ARTICLE' ? 'ARTICLE' : undefined)
 const status = ref<StatusFilter>('')
 const filterForm = reactive<{ q: string; status: StatusFilter }>({ q: '', status: '' })
 let requestSeq = 0
@@ -86,6 +87,7 @@ function parseQuery(raw: LocationQuery): AppliedFilters {
 
 function buildQuery(next: AppliedFilters): Record<string, string> {
   const query: Record<string, string> = {}
+  if (section.value) query.contentType = section.value
   if (next.q) query.q = next.q
   if (next.status) query.status = next.status
   if (next.page > 1) query.page = String(next.page)
@@ -94,7 +96,7 @@ function buildQuery(next: AppliedFilters): Record<string, string> {
 
 function normalizeQuery(raw: LocationQuery): string {
   const pairs: Array<[string, string]> = []
-  for (const key of ['q', 'status', 'page']) {
+  for (const key of ['q', 'status', 'page', 'contentType']) {
     const value = raw[key]
     const single = Array.isArray(value) ? value[0] : value
     if (typeof single === 'string' && single !== '') pairs.push([key, single])
@@ -123,6 +125,7 @@ async function load(): Promise<void> {
         page: page.value,
         size: PAGE_SIZE,
         q: q.value || undefined,
+        contentType: section.value,
         status: status.value || undefined,
       },
       token,
@@ -185,7 +188,7 @@ function openEditor(id: string): void {
 }
 
 function openNewArticle(): void {
-  void router.push({ name: 'article-new' })
+  void router.push({ name: 'article-new', query: { contentType: section.value } })
 }
 
 function handleRetry(): void {
@@ -332,6 +335,15 @@ onMounted(() => {
       <p class="page-subtitle">{{ t('articles.list.subtitle') }}</p>
     </header>
 
+    <el-radio-group
+      :model-value="section || 'ALL'"
+      :aria-label="t('section.label')"
+      @change="value => router.replace({name:'articles',query:{...route.query,page:undefined,contentType:value==='ALL'?undefined:String(value)}})"
+    >
+      <el-radio-button value="ALL">{{ t('section.all') }}</el-radio-button>
+      <el-radio-button value="ARTICLE">{{ t('section.article') }}</el-radio-button>
+      <el-radio-button value="NOTE">{{ t('section.note') }}</el-radio-button>
+    </el-radio-group>
     <el-card class="glass-card filter-card" shadow="never">
       <form
         class="filter-form"
@@ -496,6 +508,7 @@ onMounted(() => {
                 >
                   {{ article.title }}
                 </RouterLink>
+                <el-tag effect="plain">{{ t(article.contentType==='NOTE'?'section.note':'section.article') }}</el-tag>
                 <ArticleStatusTag :status="article.status" />
               </div>
               <p class="article-item__excerpt">{{ article.excerpt || '—' }}</p>
@@ -557,7 +570,7 @@ onMounted(() => {
               <a
                 v-if="article.status === 'PUBLISHED'"
                 class="public-link item-action"
-                :href="publicArticleUrl(article.slug, article.category?.name)"
+                :href="publicArticleUrl(article.slug, article.contentType)"
                 target="_blank"
                 rel="noopener noreferrer"
                 :aria-label="t('articles.list.actions.viewPublicAria', { title: article.title })"

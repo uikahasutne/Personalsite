@@ -16,6 +16,7 @@ export interface TermPage {
 }
 
 export interface TermListParams {
+  contentType?: 'ARTICLE' | 'NOTE'
   page: number
   size: number
   q?: string
@@ -110,6 +111,7 @@ export async function listAdminTerms(
   const search = new URLSearchParams()
   search.set('page', String(params.page))
   search.set('size', String(params.size))
+  if (kind === 'categories' && params.contentType) search.set('contentType', params.contentType)
   if (params.q) search.set('q', params.q)
 
   const data = await apiRequest<unknown>(`${collectionPath(kind)}?${search.toString()}`, {
@@ -124,8 +126,10 @@ export async function createAdminTerm(
   name: string,
   token: string,
   options: TaxonomyRequestOptions = {},
+  contentType?: 'ARTICLE' | 'NOTE',
 ): Promise<CountedTerm> {
-  const data = await apiRequest<unknown>(collectionPath(kind), {
+  const suffix = kind === 'categories' && contentType ? '?contentType=' + contentType : ''
+  const data = await apiRequest<unknown>(collectionPath(kind)+suffix, {
     method: 'POST',
     body: { name },
     token,

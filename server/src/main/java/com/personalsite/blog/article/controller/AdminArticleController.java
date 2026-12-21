@@ -43,8 +43,8 @@ public class AdminArticleController {
             @Parameter(description = "关键词，去首尾空白后最多 100 字符，覆盖标题、摘要和正文")
             @RequestParam(required = false) String q,
             @Parameter(description = "状态筛选：DRAFT 或 PUBLISHED")
-            @RequestParam(required = false) String status) {
-        return adminArticleService.list(page, size, q, status);
+            @RequestParam(required = false) String status, @RequestParam(required = false) String contentType) {
+        return adminArticleService.list(page, size, q, status, contentType);
     }
 
     @GetMapping("/{id}")

@@ -8,6 +8,7 @@ import com.personalsite.blog.article.dto.ArticleEditRequest;
 import com.personalsite.blog.article.mapper.ArticleMapper;
 import com.personalsite.blog.article.mapper.ArticleTagMapper;
 import com.personalsite.blog.common.error.ApiException;
+import com.personalsite.blog.article.domain.ContentType;
 import com.personalsite.blog.common.web.PageResponse;
 import com.personalsite.blog.common.web.RequestParams;
 import com.personalsite.blog.media.service.MediaReferenceGuard;
@@ -43,25 +44,26 @@ public class AdminArticleService {
 
     @Transactional(readOnly = true)
     public PageResponse<AdminArticleSummary> list(String pageRaw, String sizeRaw, String qRaw,
-                                                  String statusRaw) {
+                                                  String statusRaw, String contentType) {
+        ContentType.validate(contentType);
         int page = RequestParams.page(pageRaw);
         int size = RequestParams.size(sizeRaw);
         ArticleSearchQuery search = ArticleSearchQuery.of(qRaw);
         String status = normalizeStatusFilter(statusRaw);
         boolean useFulltext = search.isUseFulltext();
         long total = articleMapper.countAdminPage(
-                search.isActive(), useFulltext, search.getText(), search.getLikePattern(), status);
+                search.isActive(), useFulltext, search.getText(), search.getLikePattern(), contentType, status);
         if (search.isActive() && useFulltext && total == 0) {
             // ngram cannot cover single/stopword/symbol-only queries: fall back to literal only.
             useFulltext = false;
             total = articleMapper.countAdminPage(
-                    true, false, search.getText(), search.getLikePattern(), status);
+                    true, false, search.getText(), search.getLikePattern(), contentType, status);
         }
         List<Article> rows = total == 0
                 ? List.of()
                 : articleMapper.selectAdminPage(
                         search.isActive(), useFulltext, search.getText(), search.getLikePattern(),
-                        status, size, (long) (page - 1) * size);
+                        contentType, status, size, (long) (page - 1) * size);
         return new PageResponse<>(articleAssembler.toAdminSummaries(rows), page, size, total);
     }
 
@@ -113,7 +115,8 @@ public class AdminArticleService {
         mediaReferenceGuard.lockAndRequireExisting(
                 MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown()));
         LocalDateTime now = nowUtc();
-        Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), now);
+        String contentType = request.contentType() == null ? "ARTICLE" : ContentType.validate(request.contentType());
+        Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), contentType, now);
         List<Long> tagIds = taxonomyService.resolveTagIds(input.tagNames(), now);
 
         Article article = new Article();
@@ -122,6 +125,7 @@ public class AdminArticleService {
         article.setExcerpt(input.excerpt());
         article.setMarkdown(input.markdown());
         article.setStatus(input.status().name());
+        article.setContentType(contentType);
         article.setCategoryId(categoryId);
         article.setPublishedAt(input.status() == ArticleStatus.PUBLISHED ? now : null);
         article.setViewCount(0L);
@@ -156,7 +160,8 @@ public class AdminArticleService {
         mediaReferenceGuard.lockAndRequireExisting(
                 MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown()));
         LocalDateTime now = nowUtc();
-        Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), now);
+        String contentType = request.contentType() == null ? existing.getContentType() : ContentType.validate(request.contentType());
+        Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), contentType, now);
         List<Long> tagIds = taxonomyService.resolveTagIds(input.tagNames(), now);
 
         LocalDateTime publishedAt;
@@ -170,6 +175,7 @@ public class AdminArticleService {
         existing.setExcerpt(input.excerpt());
         existing.setMarkdown(input.markdown());
         existing.setStatus(input.status().name());
+        existing.setContentType(contentType);
         existing.setCategoryId(categoryId);
         existing.setPublishedAt(publishedAt);
         existing.setUpdatedAt(now);

@@ -14,6 +14,8 @@ import {
   type ArticleStatus,
 } from '@/api/articles'
 import { ApiError } from '@/api/http'
+import { listAdminTerms } from '@/api/taxonomy'
+import type { ContentType } from '@/api/articles'
 import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import AutosaveStatus from '@/components/editor/AutosaveStatus.vue'
@@ -29,6 +31,7 @@ type SubmitAction = 'save' | 'publish' | 'withdraw'
 type DraftIssue = 'title' | 'slug' | 'markdown' | 'excerpt' | 'category' | 'tags'
 
 interface ArticleForm {
+  contentType: ContentType
   title: string
   slug: string
   markdown: string
@@ -72,6 +75,7 @@ const article = ref<AdminArticleDetail | null>(null)
 const isCreateRoute = computed(() => route.name === 'article-new')
 
 const form = reactive<ArticleForm>({
+  contentType: 'ARTICLE',
   title: '',
   slug: '',
   markdown: '',
@@ -79,6 +83,28 @@ const form = reactive<ArticleForm>({
   categoryName: '',
   tagsText: '',
 })
+
+const categories = ref<string[]>([])
+const categoryError = ref(false)
+watch(() => [form.contentType, auth.token] as const, async ([contentType, token], _, cleanup) => {
+  categories.value = []
+  categoryError.value = false
+  if (!token) return
+  let stale = false
+  cleanup(() => { stale = true })
+  try {
+    const names: string[] = []
+    for (let page = 1; ; page++) {
+      const result = await listAdminTerms('categories', { page, size: 20, contentType }, token)
+      if (stale) return
+      names.push(...result.items.map(item => item.name))
+      if (!result.items.length || names.length >= result.total) break
+    }
+    categories.value = names
+  } catch {
+    if (!stale) categoryError.value = true
+  }
+}, { immediate: true })
 
 let requestSeq = 0
 let skipNextRouteInit = false
@@ -96,7 +122,7 @@ let disposed = false
 const currentStatus = computed<ArticleStatus>(() => article.value?.status ?? 'DRAFT')
 
 const publishedUrl = computed(() =>
-  article.value?.status === 'PUBLISHED' ? publicArticleUrl(article.value.slug, article.value.category?.name) : null,
+  article.value?.status === 'PUBLISHED' ? publicArticleUrl(article.value.slug, article.value.contentType) : null,
 )
 
 const parsedTags = computed(() => parseTagNames(form.tagsText))
@@ -126,6 +152,7 @@ function parseTagNames(raw: string): string[] {
 
 function formSignature(): string {
   return JSON.stringify({
+    contentType: form.contentType,
     title: form.title,
     slug: form.slug,
     markdown: form.markdown,
@@ -158,6 +185,7 @@ function resetBaseline(): void {
 }
 
 function resetForm(): void {
+  form.contentType = route.query.contentType === 'NOTE' ? 'NOTE' : 'ARTICLE'
   form.title = ''
   form.slug = ''
   form.markdown = ''
@@ -280,6 +308,7 @@ function applyDetail(detail: AdminArticleDetail, keepExcerptBlank = false): void
   form.slug = detail.slug
   form.markdown = detail.markdown
   form.excerpt = keepExcerptBlank ? '' : detail.excerpt
+  form.contentType = detail.contentType
   form.categoryName = detail.category?.name ?? ''
   form.tagsText = detail.tags.map((tag) => tag.name).join(', ')
 }
@@ -291,6 +320,7 @@ function applySaved(saved: AdminArticleDetail, submittedExcerptBlank: boolean): 
   form.markdown = saved.markdown
   if (submittedExcerptBlank) form.excerpt = ''
   else form.excerpt = saved.excerpt
+  form.contentType = saved.contentType
   form.categoryName = saved.category?.name ?? ''
   form.tagsText = saved.tags.map((tag) => tag.name).join(', ')
   resetBaseline()
@@ -299,6 +329,7 @@ function applySaved(saved: AdminArticleDetail, submittedExcerptBlank: boolean): 
 function buildInput(status: ArticleStatus): ArticleEditInput {
   const categoryName = form.categoryName.trim()
   return {
+    contentType: form.contentType,
     title: form.title.trim(),
     slug: form.slug,
     markdown: form.markdown,
@@ -501,7 +532,7 @@ watch(isDirty, (dirty) => {
 })
 
 watch(
-  () => [form.title, form.slug, form.markdown, form.excerpt, form.categoryName, form.tagsText],
+  () => [form.contentType, form.title, form.slug, form.markdown, form.excerpt, form.categoryName, form.tagsText],
   () => {
     if (!loaded.value || disposed) return
     if (currentStatus.value === 'PUBLISHED') {
@@ -829,6 +860,28 @@ onBeforeUnmount(() => {
           :aria-busy="submitting !== null"
           @submit.prevent
         >
+          <div class="form-grid">
+            <el-form-item :label="t('section.label')">
+              <el-radio-group v-model="form.contentType" @change="form.categoryName = ''">
+                <el-radio-button value="ARTICLE">{{ t('section.article') }}</el-radio-button>
+                <el-radio-button value="NOTE">{{ t('section.note') }}</el-radio-button>
+              </el-radio-group>
+            </el-form-item>
+            <el-form-item
+              :label="t('section.category')"
+              prop="categoryName"
+            >
+              <el-select
+                id="article-category"
+                v-model="form.categoryName"
+                filterable allow-create default-first-option clearable
+                :placeholder="t('section.placeholder')"
+              >
+                <el-option v-for="item in categories" :key="item" :value="item" :label="item" />
+              </el-select>
+              <small>{{ t(categoryError ? 'section.failed' : 'section.hint') }}</small>
+            </el-form-item>
+          </div>
           <el-form-item :label="t('articles.editor.fields.title.label')" prop="title">
             <el-input
               id="article-title"
@@ -907,40 +960,24 @@ onBeforeUnmount(() => {
             </p>
           </el-form-item>
 
-          <div class="form-grid">
-            <el-form-item
-              :label="t('articles.editor.fields.categoryName.label')"
-              prop="categoryName"
-            >
-              <el-input
-                id="article-category"
-                v-model="form.categoryName"
-                name="categoryName"
-                maxlength="40"
-                autocomplete="off"
-                :placeholder="t('articles.editor.fields.categoryName.placeholder')"
-              />
-            </el-form-item>
-
-            <el-form-item :label="t('articles.editor.fields.tags.label')" prop="tagsText">
-              <el-input
-                id="article-tags"
-                v-model="form.tagsText"
-                name="tags"
-                autocomplete="off"
-                :placeholder="t('articles.editor.fields.tags.placeholder')"
-              />
-              <p class="field-hint">{{ t('articles.editor.fields.tags.hint') }}</p>
-              <div v-if="parsedTags.length > 0" class="tag-preview">
-                <p class="field-hint">{{ t('articles.editor.tagsParsed', { count: parsedTags.length }) }}</p>
-                <ul class="tag-list">
-                  <li v-for="tag in parsedTags" :key="tag">
-                    <el-tag class="term-tag" effect="plain">{{ tag }}</el-tag>
-                  </li>
-                </ul>
-              </div>
-            </el-form-item>
-          </div>
+          <el-form-item :label="t('articles.editor.fields.tags.label')" prop="tagsText">
+            <el-input
+              id="article-tags"
+              v-model="form.tagsText"
+              name="tags"
+              autocomplete="off"
+              :placeholder="t('articles.editor.fields.tags.placeholder')"
+            />
+            <p class="field-hint">{{ t('articles.editor.fields.tags.hint') }}</p>
+            <div v-if="parsedTags.length > 0" class="tag-preview">
+              <p class="field-hint">{{ t('articles.editor.tagsParsed', { count: parsedTags.length }) }}</p>
+              <ul class="tag-list">
+                <li v-for="tag in parsedTags" :key="tag">
+                  <el-tag class="term-tag" effect="plain">{{ tag }}</el-tag>
+                </li>
+              </ul>
+            </div>
+          </el-form-item>
         </el-form>
 
         <el-alert

@@ -6,6 +6,16 @@ import {
 import { jaJP as featureJaJP } from '../features/ja-JP'
 
 export const jaJP: Messages = {
+  section: {
+    label: '公開先',
+    article: '記事',
+    note: 'ノート',
+    all: 'すべて',
+    category: 'カテゴリー',
+    placeholder: '選択または入力して Enter',
+    failed: '読み込みに失敗しました。直接入力できます。',
+    hint: '保存時に新規作成します。公開先の変更でカテゴリーだけが解除されます。',
+  },
   desk: {
     name: '海辺の手記',
     recent: '最近の編集',

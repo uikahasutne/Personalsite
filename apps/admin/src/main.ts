@@ -13,6 +13,7 @@ import {
   ElIcon,
   ElInput,
   ElOption,
+  ElRadio,
   ElSelect,
   ElTag,
 } from 'element-plus'
@@ -49,6 +50,7 @@ for (const plugin of [
   ElIcon,
   ElInput,
   ElOption,
+  ElRadio,
   ElSelect,
   ElTag,
 ]) {

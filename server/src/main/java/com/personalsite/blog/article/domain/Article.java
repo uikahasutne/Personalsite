@@ -11,6 +11,11 @@ public class Article {
 
     @TableId(type = IdType.AUTO)
     private Long id;
+    private String contentType = "ARTICLE";
+
+    public String getContentType() { return contentType; }
+    public void setContentType(String contentType) { this.contentType = contentType; }
+
     private String slug;
     private String title;
     private String excerpt;

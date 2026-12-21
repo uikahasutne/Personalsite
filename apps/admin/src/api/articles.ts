@@ -1,5 +1,6 @@
 import { ApiError, apiRequest, type ApiRequestOptions } from './http'
 
+export type ContentType = 'ARTICLE' | 'NOTE'
 export type ArticleStatus = 'DRAFT' | 'PUBLISHED'
 
 export interface Term {
@@ -10,6 +11,7 @@ export interface Term {
 export interface AdminArticleSummary {
   id: string
   slug: string
+  contentType: ContentType
   title: string
   excerpt: string
   category: Term | null
@@ -32,6 +34,7 @@ export interface AdminArticlePage {
 }
 
 export interface ArticleEditInput {
+  contentType: ContentType
   title: string
   slug: string
   markdown: string
@@ -45,6 +48,7 @@ export interface AdminArticleListParams {
   page: number
   size: number
   q?: string
+  contentType?: ContentType
   status?: ArticleStatus
 }
 
@@ -110,6 +114,7 @@ function parseSummary(value: unknown): AdminArticleSummary {
   return {
     id: value.id,
     slug: value.slug,
+    contentType: value.contentType === 'NOTE' ? 'NOTE' : 'ARTICLE',
     title: value.title,
     excerpt: value.excerpt,
     category: parseNullableTerm(value.category),
@@ -155,6 +160,7 @@ export async function listAdminArticles(
   search.set('page', String(params.page))
   search.set('size', String(params.size))
   if (params.q) search.set('q', params.q)
+  if (params.contentType) search.set('contentType', params.contentType)
   if (params.status) search.set('status', params.status)
 
   const data = await apiRequest<unknown>(`/api/v1/admin/articles?${search.toString()}`, {

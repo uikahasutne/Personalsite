@@ -55,6 +55,7 @@ const { tt } = useTaxonomyI18n()
 const auth = useAuthStore()
 
 const headingRef = ref<HTMLElement | null>(null)
+const section = ref<'ARTICLE'|'NOTE'>('ARTICLE')
 const kind = ref<TermKind>('categories')
 
 const loading = ref(false)
@@ -205,7 +206,7 @@ async function loadTerms(): Promise<void> {
   try {
     const result = await listAdminTerms(
       currentKind,
-      { page: page.value, size: PAGE_SIZE, q: appliedQ.value || undefined },
+      { page: page.value, size: PAGE_SIZE, contentType: section.value, q: appliedQ.value || undefined },
       token,
     )
     if (seq !== requestSeq || currentKind !== kind.value) return
@@ -231,8 +232,8 @@ async function reloadAfterMutation(removedFromPage = false): Promise<void> {
   await loadTerms()
 }
 
-function selectKind(next: TermKind): void {
-  if (next === kind.value) return
+function selectKind(next: TermKind, reload=false): void {
+  if (!reload && next === kind.value) return
   kind.value = next
   page.value = 1
   appliedQ.value = ''
@@ -264,7 +265,7 @@ function submitCreate(): void {
   const currentKind = kind.value
   creating.value = true
   const name = normalizeTermName(newName.value)
-  void createAdminTerm(currentKind, name, token)
+  void createAdminTerm(currentKind, name, token, {}, section.value)
     .then(async (created: CountedTerm) => {
       if (seq !== createSeq || currentKind !== kind.value) return
       successMessage.value = tt('taxonomy.create.success', { kind: kindLabel.value, name: created.name })
@@ -471,6 +472,10 @@ onMounted(() => {
       <p class="page-subtitle">{{ tt('taxonomy.subtitle') }}</p>
     </header>
 
+    <el-radio-group v-if="kind==='categories'" v-model="section" :disabled="creating || !!renaming || !!pendingDelete" :aria-label="t('section.label')" @change="selectKind('categories',true)">
+      <el-radio-button value="ARTICLE">{{ t('section.article') }}</el-radio-button>
+      <el-radio-button value="NOTE">{{ t('section.note') }}</el-radio-button>
+    </el-radio-group>
     <div class="kind-tabs" role="tablist" :aria-label="tt('taxonomy.tabs.label')">
       <button
         type="button"

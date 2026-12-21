@@ -16,19 +16,19 @@ import java.util.List;
 @Mapper
 public interface ArticleMapper {
 
-    @Insert("INSERT INTO article (slug, title, excerpt, markdown, status, category_id, published_at, "
+    @Insert("INSERT INTO article (slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
             + "view_count, created_at, updated_at) "
-            + "VALUES (#{slug}, #{title}, #{excerpt}, #{markdown}, #{status}, #{categoryId}, #{publishedAt}, "
+            + "VALUES (#{slug}, #{title}, #{excerpt}, #{markdown}, #{status}, #{contentType}, #{categoryId}, #{publishedAt}, "
             + "#{viewCount}, #{createdAt}, #{updatedAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertArticle(Article article);
 
     @Update("UPDATE article SET slug = #{slug}, title = #{title}, excerpt = #{excerpt}, "
-            + "markdown = #{markdown}, status = #{status}, category_id = #{categoryId}, "
+            + "markdown = #{markdown}, status = #{status}, content_type = #{contentType}, category_id = #{categoryId}, "
             + "published_at = #{publishedAt}, updated_at = #{updatedAt} WHERE id = #{id}")
     int updateArticle(Article article);
 
-    @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE id = #{id}")
     Article selectArticleById(@Param("id") Long id);
 
@@ -36,7 +36,7 @@ public interface ArticleMapper {
      * Locking read used by admin delete: the row lock serializes delete against concurrent
      * status updates/publishes, so a PUBLISHED article can never be deleted.
      */
-    @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE id = #{id} FOR UPDATE")
     Article selectArticleByIdForUpdate(@Param("id") Long id);
 
@@ -49,12 +49,12 @@ public interface ArticleMapper {
     @Delete("DELETE FROM article WHERE id = #{id} AND status = 'DRAFT'")
     int deleteDraftArticleById(@Param("id") Long id);
 
-    @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article "
             + "WHERE slug = #{slug} AND status = 'PUBLISHED'")
     Article selectPublishedBySlug(@Param("slug") String slug);
 
-    @Select("SELECT id, slug, title, excerpt, markdown, status, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE slug = #{slug}")
     Article selectBySlug(@Param("slug") String slug);
 
@@ -99,7 +99,7 @@ public interface ArticleMapper {
                                   @Param("useFulltext") boolean useFulltext,
                                   @Param("q") String q,
                                   @Param("qLike") String qLike,
-                                  @Param("status") String status,
+                                  @Param("contentType") String contentType, @Param("status") String status,
                                   @Param("limit") int limit,
                                   @Param("offset") long offset);
 
@@ -107,7 +107,7 @@ public interface ArticleMapper {
                         @Param("useFulltext") boolean useFulltext,
                         @Param("q") String q,
                         @Param("qLike") String qLike,
-                        @Param("status") String status);
+                        @Param("contentType") String contentType, @Param("status") String status);
 
     Article selectOlderPublished(@Param("publishedAt") LocalDateTime publishedAt, @Param("id") Long id);
 

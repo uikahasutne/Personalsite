@@ -29,6 +29,30 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
         })
 @ContextConfiguration(initializers = LocalTestEnvironment.Initializer.class)
 class ArticleAdminIntegrationTest extends ArticleIntegrationSupport {
+    @Test
+    void sectionsSeparateCategoriesAndSupportMovingPublishedContent() {
+        String name = "Java" + runToken;
+        var article = createArticleOk(slug("post"), "文章", "body", null, name, List.of(name), "PUBLISHED");
+        var data = payload(slug("note"), slug("note"), "body", null, name, List.of(name), "PUBLISHED");
+        data.put("contentType", "NOTE");
+        var note = post(ADMIN_ARTICLES, data, adminToken).getBody();
+        assertEquals("NOTE", note.path("contentType").asText());
+        org.junit.jupiter.api.Assertions.assertNotEquals(article.path("category"),note.path("category"));
+        var detail = get(ARTICLES + "/" + slug("note"), null).getBody();
+        assertEquals("NOTE", detail.path("contentType").asText());
+        assertEquals(0, detail.path("related").size());
+        for (String direction : List.of("previous", "next")) {
+            org.junit.jupiter.api.Assertions.assertNotEquals(slug("post"), detail.path(direction).path("slug").asText());
+        }
+        assertEquals(1, get(ADMIN_ARTICLES + "?contentType=NOTE&q=" + slug("note"), adminToken).getBody().path("total").asInt());
+        data.put("contentType", "ARTICLE");
+        var moved = put(ADMIN_ARTICLES + "/" + note.path("id").asText(), data, adminToken).getBody();
+        assertEquals(article.path("category"), moved.path("category"));
+        assertEquals("ARTICLE", moved.path("contentType").asText());
+        data.put("contentType", "OTHER");
+        assertEquals(400, post(ADMIN_ARTICLES,data,adminToken).getStatusCode().value());
+    }
+
 
     @Test
     void adminListFiltersByStatusQueryAndOrdersByUpdatedAtThenId() {

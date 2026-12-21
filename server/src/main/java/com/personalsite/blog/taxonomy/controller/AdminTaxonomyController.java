@@ -41,9 +41,9 @@ public class AdminTaxonomyController {
     @Operation(summary = "管理端分类列表", description = "支持 page、size、q（按名称包含筛选）；分页含零引用项，articleCount 计入草稿与已发布；按名称与 id 升序")
     public PageResponse<CountedTerm> listCategories(
             @Parameter(description = "页码，从 1 开始，默认 1") HttpServletRequest request) {
-        QueryParams.rejectUnknown(request, LIST_PARAMS);
+        QueryParams.rejectUnknown(request, java.util.Set.of("page","size","q","contentType"));
         return taxonomyService.adminListCategories(
-                request.getParameter("page"), request.getParameter("size"), request.getParameter("q"));
+                request.getParameter("page"), request.getParameter("size"), request.getParameter("q"), request.getParameter("contentType"));
     }
 
     @GetMapping("/tags")
@@ -58,8 +58,8 @@ public class AdminTaxonomyController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "创建分类", description = "接受 {\"name\"}，去首尾空白后 1–40 字符；返回 201 CountedTerm；重名 409 TERM_CONFLICT")
     public CountedTerm createCategory(@RequestBody JsonNode body, HttpServletRequest request) {
-        QueryParams.rejectUnknown(request, java.util.Set.of());
-        return taxonomyService.adminCreateCategory(TermInputValidator.validateName(body));
+        QueryParams.rejectUnknown(request, java.util.Set.of("contentType"));
+        return taxonomyService.adminCreateCategory(TermInputValidator.validateName(body), request.getParameter("contentType"));
     }
 
     @PostMapping("/tags")

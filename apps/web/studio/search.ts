@@ -22,7 +22,7 @@ export async function lookup(mode:string,term:string,retry:boolean,signal:AbortS
     if(posts.status==='fulfilled'){
       limited=posts.value.total>posts.value.items.length;
       for(const p of posts.value.items){
-        const scope=p.category?.name==='笔记'?'笔记':p.category?.name==='生活'?'生活':'文章';
+        const scope=p.contentType==='NOTE'?'笔记':'文章';
         const note=scope==='笔记';
         hits.push({scope,title:p.title,text:p.excerpt,date:p.publishedAt?.slice(0,10)??'',
           path:note?'/d/notes':'/d/articles',query:{[note?'note':'post']:p.slug}});
