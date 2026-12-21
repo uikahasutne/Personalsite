@@ -2,7 +2,10 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 async function start() {
-  if (location.pathname.replace(/\/$/, '') === '/workbench') {
+  if (import.meta.env.MODE === 'static-preview' && !/^\/d(?:\/|$)/.test(location.pathname)) {
+    history.replaceState(null, '', '/d' + location.search + location.hash);
+  }
+  if (import.meta.env.DEV && location.pathname.replace(/\/$/, '') === '/workbench') {
     const { default: Workbench } = await import('./Workbench.vue');
     createApp(Workbench).mount('#app');
     return;
@@ -18,4 +21,4 @@ async function start() {
   const app = createApp(Studio).use(createPinia()).use(router);
   void router.isReady().then(() => app.mount('#app'));
 }
-if (import.meta.env.DEV) void start();
+if (import.meta.env.DEV || import.meta.env.MODE === 'static-preview') void start();

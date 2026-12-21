@@ -31,10 +31,11 @@ const Reader = defineAsyncComponent(async () => {
 const params = new URLSearchParams(location.search);
 const layout = location.pathname.split('/')[1]!.toLowerCase();
 const home = ['a', 'b', 'c', 'd'].includes(layout);
-const source = params.get('mode') || 'demo';
+const staticPreview = import.meta.env.MODE === 'static-preview';
+const source = staticPreview ? 'demo' : params.get('mode') || 'demo';
 const mode = Object.hasOwn(modes, source) ? (source as keyof typeof modes) : 'demo';
 const slug = computed(() => typeof route.query.post === 'string' ? route.query.post : '');
-const view = params.get('scene');
+const view = staticPreview ? 'bay' : params.get('scene');
 // Old scene links select only the persistent wallpaper.
 const scene = layout === 'd' && view !== 'classic' ? (view === 'window' ? 'window' : 'bay') : '';
 const appearance = scene ? useAppearance(value => { dark.value=value; }) : ref(null);
@@ -569,7 +570,8 @@ function jump(id: string) {
       </main>
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-        <a href="/">壁纸与原型</a>
+        <span v-if="staticPreview">本地预览 · 演示内容</span>
+        <a v-else href="/">壁纸与原型</a>
         <label v-if="scene">外观
           <select aria-label="外观" :value="preference" @change="chooseTheme(($event.target as HTMLSelectElement).value)">
             <option value="system">跟随系统</option>
@@ -579,7 +581,7 @@ function jump(id: string) {
           </select>
         </label>
         <button v-if="landing" @click="welcomePage?.edit()">{{ welcome.edit }}</button>
-        <label v-if="home && !landing">预览数据&emsp;<select :value="mode" @change="change">
+        <label v-if="!staticPreview && home && !landing">预览数据&emsp;<select :value="mode" @change="change">
           <option v-for="(label, key) in modes" :key="key" :value="key">{{ label }}</option>
         </select></label>
       </footer>
