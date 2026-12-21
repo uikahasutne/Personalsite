@@ -51,6 +51,7 @@ function togglePanel() {
 }
 
 function returnToTop() {
+  cancelJump();
   window.scrollTo({ top: 0, behavior: props.still ? 'instant' : 'smooth' });
 }
 
@@ -100,13 +101,18 @@ function measure(save = false) {
     ? 100
     : Math.min(100, Math.round(scrollDistance / readableHeight * 100));
 
-  let current = '';
-  for (const item of props.toc) {
-    const heading = document.getElementById(item.id);
-    if (heading && heading.getBoundingClientRect().top <= 90) current = item.id;
+  // Keep the selected heading while passing intermediate sections and at a clamped page end.
+  if (jumpFrame) return;
+  if (selectedY !== window.scrollY) {
+    selectedY = undefined;
+    let current = '';
+    for (const item of props.toc) {
+      const heading = document.getElementById(item.id);
+      if (heading && heading.getBoundingClientRect().top <= 90) current = item.id;
+    }
+    activeHeading.value = window.scrollY + viewportHeight >= document.documentElement.scrollHeight - 1 && rect.top < 0
+      ? props.toc.at(-1)?.id ?? current : current;
   }
-  activeHeading.value = rect.bottom <= viewportHeight && rect.top < 0
-    ? props.toc.at(-1)?.id ?? current : current;
 
   const position = Math.round(Math.min(scrollDistance, rect.height));
   if (!save || position < 160 || lastStoredPosition === position) return;
@@ -124,6 +130,7 @@ function measureOnScroll() {
 }
 
 function reset() {
+  cancelJump();
   cancelAnimationFrame(frame);
   resumePosition.value = readPosition();
   lastStoredPosition = resumePosition.value;
@@ -147,17 +154,46 @@ async function resumeReading() {
   window.scrollTo({ top: window.scrollY + rect.top + offset - 80, behavior: 'instant' });
 }
 
+let jumpFrame = 0;
+let selectedY: number | undefined;
+function cancelJump() {
+  cancelAnimationFrame(jumpFrame);
+  jumpFrame = 0;
+  selectedY = undefined;
+}
+
 function jump(id: string) {
   const heading = document.getElementById(id);
   if (!heading) return;
 
   closePanel();
-  launcher.value?.focus({ preventScroll: true });
-  requestAnimationFrame(() => {
-    const top = window.scrollY + heading.getBoundingClientRect().top - 80;
-    window.scrollTo({ top, behavior: props.still ? 'instant' : 'smooth' });
-  });
+  cancelJump();
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  activeHeading.value = id;
+  const from = window.scrollY;
+  const start = performance.now();
+  let previousY = from;
+  function step(now: number) {
+    // A wheel, touch or keyboard scroll takes priority over the animation.
+    if (!heading?.isConnected || window.scrollY !== previousY) {
+      cancelJump();
+      measure();
+      return;
+    }
+    const t = props.still ? 1 : Math.min(1, Math.max(0, now - start) / 420);
+    const target = window.scrollY + heading.getBoundingClientRect().top - 80;
+    window.scrollTo({ top: from + (target - from) * (1 - (1 - t) ** 3), behavior: 'instant' });
+    previousY = window.scrollY;
+    jumpFrame = t < 1 ? requestAnimationFrame(step) : 0;
+    if (!jumpFrame) {
+      selectedY = previousY;
+      measure(true);
+    }
+  }
+  jumpFrame = requestAnimationFrame(step);
 }
+defineExpose({ jump });
 
 function measureOnResize() {
   measure();
@@ -176,6 +212,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  cancelJump();
   window.removeEventListener('scroll', measureOnScroll);
   window.removeEventListener('resize', measureOnResize);
   document.removeEventListener('fullscreenchange', syncFullscreen);

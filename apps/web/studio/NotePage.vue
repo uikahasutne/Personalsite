@@ -23,13 +23,7 @@ const toc = ref<{id:string;text:string;level:number}[]>([]);
 const firstLevel = computed(() => Math.min(...toc.value.map(item => item.level)));
 const active = ref('');
 const outline = ref<HTMLElement>();
-function jump(id: string) {
-  const heading = document.getElementById(id);
-  if (!heading) return;
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-  window.scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 80, behavior: props.still ? 'instant' : 'smooth' });
-}
+const tools = ref<InstanceType<typeof ReadingTools>>();
 watch(active, () => {
   const list = outline.value;
   if (!list) return;
@@ -37,9 +31,8 @@ watch(active, () => {
   if (!item) { list.scrollTop = 0; return; }
   const bounds = list.getBoundingClientRect();
   const row = item.getBoundingClientRect();
-  if (row.top < bounds.top || row.bottom > bounds.bottom) {
-    list.scrollTop += row.top - bounds.top - bounds.height / 3;
-  }
+  if (row.top < bounds.top - 1) list.scrollTop += row.top - bounds.top;
+  else if (row.bottom > bounds.bottom + 1) list.scrollTop += row.bottom - bounds.bottom;
 }, { flush: 'post' });
 const expanded = ref(false);
 const focused = ref(false);
@@ -112,7 +105,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
               v-for="item in toc" :key="item.id" type="button"
               :style="{ paddingInlineStart: (12 + 14 * (item.level - firstLevel)) + 'px' }"
               :aria-current="active === item.id ? 'location' : undefined"
-              @click="jump(item.id)"
+              @click="tools?.jump(item.id)"
             >
               {{ item.text }}
             </button>
@@ -121,7 +114,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         <NoteGraph :live="live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
       </aside>
     </div>
-    <ReadingTools v-if="source && !failed" :slug="post.slug" :toc="toc" :still="still" @section="active=$event">
+    <ReadingTools v-if="source && !failed" ref="tools" :slug="post.slug" :toc="toc" :still="still" @section="active=$event">
       <ReadingSettings v-model:size="size" v-model:leading="leading" v-model:measure="measure" />
     </ReadingTools>
   </main>
