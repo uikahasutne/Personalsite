@@ -10,6 +10,8 @@ const props = defineProps<{
 const progress = ref(0);
 const showTop = ref(false);
 const activeHeading = ref('');
+const emit = defineEmits<{ section: [id: string] }>();
+watch(activeHeading, id => emit('section', id));
 const resumePosition = ref(0);
 const launcher = ref<HTMLButtonElement>();
 const panelOpen = ref(false);
@@ -103,7 +105,8 @@ function measure(save = false) {
     const heading = document.getElementById(item.id);
     if (heading && heading.getBoundingClientRect().top <= 90) current = item.id;
   }
-  activeHeading.value = current;
+  activeHeading.value = rect.bottom <= viewportHeight && rect.top < 0
+    ? props.toc.at(-1)?.id ?? current : current;
 
   const position = Math.round(Math.min(scrollDistance, rect.height));
   if (!save || position < 160 || lastStoredPosition === position) return;

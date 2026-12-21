@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
@@ -19,7 +19,28 @@ const book = computed(()=>books.value.find(b=>b.items.some(p=>p.slug===props.pos
 const quiz = computed(()=>props.live ? undefined : review[props.post.slug]);
 const source = ref(props.post.markdown);
 const failed = ref(false);
-const toc = ref<{id:string;text:string}[]>([]);
+const toc = ref<{id:string;text:string;level:number}[]>([]);
+const firstLevel = computed(() => Math.min(...toc.value.map(item => item.level)));
+const active = ref('');
+const outline = ref<HTMLElement>();
+function jump(id: string) {
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  window.scrollTo({ top: scrollY + heading.getBoundingClientRect().top - 80, behavior: props.still ? 'instant' : 'smooth' });
+}
+watch(active, () => {
+  const list = outline.value;
+  if (!list) return;
+  const item = list.querySelector('[aria-current]');
+  if (!item) { list.scrollTop = 0; return; }
+  const bounds = list.getBoundingClientRect();
+  const row = item.getBoundingClientRect();
+  if (row.top < bounds.top || row.bottom > bounds.bottom) {
+    list.scrollTop += row.top - bounds.top - bounds.height / 3;
+  }
+}, { flush: 'post' });
 const expanded = ref(false);
 const focused = ref(false);
 const theme = ref(loadNoteTheme());
@@ -84,10 +105,23 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         </section>
       </article>
       <aside v-show="!focused" class="related">
+        <div v-if="toc.length" role="navigation" class="note-outline" aria-label="本篇目录">
+          <h2>本篇目录</h2>
+          <div ref="outline" class="chapters">
+            <button
+              v-for="item in toc" :key="item.id" type="button"
+              :style="{ paddingInlineStart: (12 + 14 * (item.level - firstLevel)) + 'px' }"
+              :aria-current="active === item.id ? 'location' : undefined"
+              @click="jump(item.id)"
+            >
+              {{ item.text }}
+            </button>
+          </div>
+        </div>
         <NoteGraph :live="live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
       </aside>
     </div>
-    <ReadingTools v-if="source && !failed" :slug="post.slug" :toc="toc" :still="still">
+    <ReadingTools v-if="source && !failed" :slug="post.slug" :toc="toc" :still="still" @section="active=$event">
       <ReadingSettings v-model:size="size" v-model:leading="leading" v-model:measure="measure" />
     </ReadingTools>
   </main>
@@ -126,7 +160,13 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
 .tree>div {margin-bottom:28px}
 .tree a {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-left:2px solid var(--edge);padding-left:16px;margin:12px 0 0 7px;font-size:14px;color:var(--muted)}
 .tree a:is([aria-current='page'],:hover) {color:var(--accent);border-color:currentColor}
-.related {display:grid;gap:26px}
+.related {display:grid;gap:26px;min-width:0;top:80px;max-height:calc(100svh - 100px);scrollbar-width:thin}
+.note-outline {min-width:0}
+.note-outline h2 {margin:0 0 12px;font-size:16px;letter-spacing:.06em}
+.chapters {max-height:min(54svh,520px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.chapters button {display:block;width:100%;padding:6px 8px;text-align:left;font-size:14px;line-height:1.6;color:var(--muted);border-left:2px solid var(--edge);overflow-wrap:anywhere}
+.chapters button:is(:hover,[aria-current]) {color:var(--accent);border-color:currentColor}
+.chapters button[aria-current] {font-weight:600;background:color-mix(in srgb,var(--accent) 8%,transparent)}
 #prose :deep(.md-content p) {color:var(--ink)}
 #prose :deep(.md-reader) {font-size:var(--size);line-height:var(--leading);overflow-wrap:anywhere}
 .question {border-left:3px solid var(--accent);padding:4px 0 4px 21px;margin-top:52px}
@@ -155,6 +195,7 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
   .actions .toggle {display:block}
 }
 @media(max-width:850px){
+  .note-outline {display:none}
   .workspace {display:flex;flex-direction:column;gap:24px}
   .workspace>* {width:100%;max-width:740px;margin:auto}
   .related {position:static;max-height:none;overflow:visible}
