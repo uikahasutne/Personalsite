@@ -116,7 +116,8 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
 }
 
 export function section(p: Post, mode: string) {
-  if (publishedPostsOnly || mode === 'api') return p.category === '笔记' ? 1 : p.category === '生活' ? 2 : 0;
+  if (p.category === '笔记') return 1;
+  if (publishedPostsOnly || mode === 'api') return p.category === '生活' ? 2 : 0;
   if (
     ['cache-hit-rate', 'slow-query-notes', 'cursor-pagination', 'state-machine-testing'].includes(p.slug)
   )

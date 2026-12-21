@@ -572,7 +572,7 @@ function jump(id: string) {
       </main>
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
-        <span v-if="staticPreview">{{ publishedPostsOnly ? '已发布稿件 · 其他栏目含演示内容' : publicPages ? '沿海手记 · 演示内容' : '本地预览 · 演示内容' }}</span>
+        <span v-if="staticPreview">{{ publishedPostsOnly ? '已发布稿件 · 其他栏目含演示内容' : publicPages ? '沿海手记 · 含演示内容' : '本地预览 · 含演示内容' }}</span>
         <a v-else href="/">壁纸与原型</a>
         <label v-if="scene">外观
           <select aria-label="外观" :value="preference" @change="chooseTheme(($event.target as HTMLSelectElement).value)">

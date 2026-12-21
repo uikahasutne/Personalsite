@@ -1,3 +1,5 @@
+import juc from './notes/juc.md?raw';
+
 export interface StudioPost {
   slug: string;
   title: string;
@@ -8,11 +10,21 @@ export interface StudioPost {
   cover: '' | '/desk.png' | '/train.png' | '/hill.png';
 }
 
-/**
- * 演示文章数据（明确标记为演示 fixture，三套日系杂志视觉原型的共用内容）。
- * 正式内容仍以服务端 API 与持久化数据为准；本文件仅用于视觉原型与交互演示。
- */
+const publishedNotes: StudioPost[] = [
+  {
+    slug: 'juc',
+    title: 'JUC篇',
+    excerpt: '从线程安全、锁与 AQS 到线程池和 CompletableFuture，整理 Java 并发面试中的 26 个问题。',
+    category: '笔记',
+    date: '2026-12-21',
+    cover: '',
+    markdown: juc.replace(/^# JUC篇\s*\r?\n/, ''),
+  },
+];
+
+// 以下为演示稿件。
 export const posts: StudioPost[] = [
+  ...publishedNotes,
   {
     slug: 'seaside-desk',
     title: '海风吹过的那张书桌',

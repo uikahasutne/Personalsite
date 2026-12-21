@@ -2,6 +2,7 @@ import type { Post } from './edition';
 
 // Preview-only grouping. API notes have no notebook metadata yet.
 const samples = [
+  { name: 'Java 并发', cover: '/desk.png', color: '#285269', slugs: ['juc'] },
   { name: '缓存与性能', cover: '/hill.png', color: '#235967', slugs: ['cache-hit-rate'] },
   { name: '数据库手记', cover: '/train.png', color: '#465f46', slugs: ['slow-query-notes', 'cursor-pagination'] },
   { name: '前端测试', cover: '/desk.png', color: '#835139', slugs: ['state-machine-testing'] },
