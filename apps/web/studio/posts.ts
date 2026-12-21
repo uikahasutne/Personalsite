@@ -5,6 +5,7 @@ export interface StudioPost {
   title: string;
   excerpt: string;
   category: string;
+  notebook?: string;
   date: string;
   markdown: string;
   cover: '' | '/desk.png' | '/train.png' | '/hill.png';

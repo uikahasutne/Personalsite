@@ -1,6 +1,6 @@
 import type { Post } from './edition';
 
-// Preview-only grouping. API notes have no notebook metadata yet.
+// The demo shelf keeps its illustrated covers.
 const samples = [
   { name: 'Java 并发', cover: '/desk.png', color: '#285269', slugs: ['juc'] },
   { name: '缓存与性能', cover: '/hill.png', color: '#235967', slugs: ['cache-hit-rate'] },
@@ -8,7 +8,16 @@ const samples = [
   { name: '前端测试', cover: '/desk.png', color: '#835139', slugs: ['state-machine-testing'] },
 ];
 export function groupNotes(rows: Post[], live: boolean) {
-  if (live) return rows.length ? [{name:'公开笔记', cover:'', color:'#235967', items:rows}] : [];
+  if (live) {
+    const groups = new Map<string, Post[]>();
+    for (const row of rows) {
+      const name = row.notebook || '公开笔记';
+      const items = groups.get(name) ?? [];
+      items.push(row);
+      groups.set(name, items);
+    }
+    return Array.from(groups, ([name,items]) => ({name, cover:'', color:'#235967', items}));
+  }
   return samples.map(book => ({
     ...book, items:rows.filter(p => book.slugs.includes(p.slug)),
   })).filter(book => book.items.length);

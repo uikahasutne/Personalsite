@@ -28,6 +28,18 @@ mvn -f server/pom.xml spring-boot:run
 4. 在两个新终端分别执行 `pnpm --filter @blog/web dev` 和 `pnpm --filter @blog/admin dev`。打开 [访客端](http://127.0.0.1:5173/) 与 [管理端](http://127.0.0.1:5174/)。两者代理 /api 到 [本地服务](http://127.0.0.1:8080/api/v1/health)。刷新管理端需重新登录，退出将注销该账号的全部会话。
 5. 在各终端用 Ctrl+C 停止对应应用。若使用 Compose，运行 `docker compose --env-file .env -f infra/compose.yaml stop` 保留数据。
 
+## 本机写作与备份
+
+这台 Windows 机器的内容库为 `127.0.0.1:13306/personalsite`，数据放在 `.local/author-db`，凭据在根目录 `.env`。测试库使用独立的 `13316/blog_test`。内容库实例和 Compose 使用相同端口，只启动其中一个。重启本机后，在项目根目录使用不同的 PowerShell 终端运行下列命令。
+
+1. `mvn -f server/pom.xml -DskipTests package` 生成服务端程序，随后执行 `pwsh -File scripts/local-content.ps1 Start` 启动已初始化的 MySQL 和后端。
+2. `pnpm --filter @blog/admin dev` 启动 [管理端](http://127.0.0.1:5174/)，登录信息对应 `.env` 中的 ADMIN_USERNAME 与 ADMIN_PASSWORD。
+3. 在后台将稿件分类设为「笔记」，使用一个形如 `笔记本:Java 并发` 的标签指定书架分组。没有此标签时归入「公开笔记」。
+
+也可以执行 `node scripts/import-note.mjs "笔记.md" example-note "学习笔记"` 新建草稿。脚本使用首行一级标题或文件名，已有 slug 会停止导入。末尾追加 `--publish` 会直接在本地后台发布。含本地图片的笔记请先处理图片链接。已导入的《JUC篇》沿用 slug `juc`，后续在后台编辑，演示版仍使用源码副本。
+
+运行 `pwsh -File scripts/local-content.ps1 Backup` 可将数据库导出到 `.local/backups`。备份包含账户数据，请妥善保管，并另存一份到安全的独立存储。媒体文件需单独备份。恢复时先在空白临时库中通过 MySQL 客户端执行 `source 备份文件路径`，核对文章、分类和标签后再决定是否切换。
+
 ## 已发布稿件的静态预览
 
 启动本地后端后，在管理端发布至少一篇稿件。分类为「笔记」的内容进入笔记库，「生活」进入生活时间线，其余进入文章列表。演示工作台的浏览器草稿不会参与构建。

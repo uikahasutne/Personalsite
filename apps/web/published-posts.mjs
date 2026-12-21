@@ -40,6 +40,7 @@ export async function publishedPosts() {
     posts.push({
       slug, title: p.title, date: publishedAt.slice(0, 10), category: p.category?.name ?? '',
       markdown: p.markdown, excerpt: p.excerpt, cover: '',
+      notebook: p.tags.find(tag => tag.name.startsWith('笔记本:'))?.name.slice(4).trim(),
     });
   }
   if (JSON.stringify(entries) !== JSON.stringify(await index())) {

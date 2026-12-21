@@ -83,6 +83,7 @@ const convert = (p: Summary): Post => ({
   excerpt: p.excerpt,
   date: p.publishedAt?.slice(0, 10) ?? '',
   category: p.category?.name ?? '',
+  notebook: p.tags.find(tag => tag.name.startsWith('笔记本:'))?.name.slice(4).trim(),
   cover: '',
   markdown: '',
 });
