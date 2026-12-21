@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publishedPostsOnly } from './edition';
 import { computed, ref } from 'vue';
 import type { Post } from './edition';
 import { series as demoSeries } from './series';
@@ -24,7 +25,7 @@ const months = computed(() => {
   return [...counts];
 });
 const groups = computed(() => {
-  if (props.mode === 'api') return [];
+  if (publishedPostsOnly || props.mode === 'api') return [];
   const slugs = new Set(props.rows.map(({ slug }) => slug));
   return Object.entries(demoSeries)
     .map(([name, members]) => ({ name, count: members.filter(slug => slugs.has(slug)).length }))

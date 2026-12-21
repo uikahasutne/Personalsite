@@ -1,6 +1,7 @@
 import type { posts } from './posts';
 import { getArticle, listArticles, type Summary } from '../src/api/articles';
 
+export const publishedPostsOnly = import.meta.env.VITE_PUBLISHED_POSTS === 'yes';
 export const author = {
   name: 'uikahasutne',
   site: "uikahasutne's Blog",
@@ -115,7 +116,7 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
 }
 
 export function section(p: Post, mode: string) {
-  if (mode === 'api') return p.category === '笔记' ? 1 : p.category === '生活' ? 2 : 0;
+  if (publishedPostsOnly || mode === 'api') return p.category === '笔记' ? 1 : p.category === '生活' ? 2 : 0;
   if (
     ['cache-hit-rate', 'slow-query-notes', 'cursor-pagination', 'state-machine-testing'].includes(p.slug)
   )
@@ -138,5 +139,5 @@ const covers: Record<string, string> = {
   'design-tokens': '/hill.png',
 };
 export function coverFor(p: Post, mode: string) {
-  return p.cover || (mode === 'api' ? '' : covers[p.slug]);
+  return p.cover || (publishedPostsOnly || mode === 'api' ? '' : covers[p.slug]);
 }

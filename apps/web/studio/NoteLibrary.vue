@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publishedPostsOnly } from './edition';
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { groupNotes, studyLabels, review, notebookText as copy, type Study } from './notebooks';
@@ -8,7 +9,7 @@ const props = defineProps<{ rows:Post[]; mode:string; phase:string; still:boolea
 defineEmits<{retry:[]}>();
 const route = useRoute();
 const router = useRouter();
-const live = computed(() => props.mode === 'api');
+const live = computed(() => publishedPostsOnly || props.mode === 'api');
 const loaded = computed(() => props.rows.filter(p => section(p,props.mode) === 1));
 const extra = ref<Post>();
 const notes = computed(() => extra.value ? [...loaded.value,extra.value] : loaded.value);
@@ -21,7 +22,7 @@ const retry=ref(0);
 watch([slug,loaded,()=>props.phase,retry],async ([id,items,phase],_,cleanup)=>{
   extra.value=undefined;
   lookup.value='';
-  if(!live.value||!id||items.some(p=>p.slug===id)||!['ready','empty'].includes(phase))return;
+  if(publishedPostsOnly||!live.value||!id||items.some(p=>p.slug===id)||!['ready','empty'].includes(phase))return;
   let active=true;
   cleanup(()=>{active=false});
   lookup.value='loading';

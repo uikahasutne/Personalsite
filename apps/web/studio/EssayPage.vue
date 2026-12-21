@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publishedPostsOnly } from './edition';
 import { computed, ref, watch } from 'vue';
 import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
@@ -37,7 +38,7 @@ function useEssayStyle(){
 }
 const time = computed(() => Math.max(1,Math.ceil(props.post.markdown.length/420)));
 const chapters = ref<Post[]>([]);
-const group = props.mode === 'api' ? undefined : Object.entries(series).find(([,slugs]) => slugs.includes(props.post.slug));
+const group = publishedPostsOnly || props.mode === 'api' ? undefined : Object.entries(series).find(([,slugs]) => slugs.includes(props.post.slug));
 const related=ref(props.post.related??[]);
 const previous = ref(props.post.previous);
 const next = ref(props.post.next);

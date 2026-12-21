@@ -28,6 +28,16 @@ mvn -f server/pom.xml spring-boot:run
 4. 在两个新终端分别执行 `pnpm --filter @blog/web dev` 和 `pnpm --filter @blog/admin dev`。打开 [访客端](http://127.0.0.1:5173/) 与 [管理端](http://127.0.0.1:5174/)。两者代理 /api 到 [本地服务](http://127.0.0.1:8080/api/v1/health)。刷新管理端需重新登录，退出将注销该账号的全部会话。
 5. 在各终端用 Ctrl+C 停止对应应用。若使用 Compose，运行 `docker compose --env-file .env -f infra/compose.yaml stop` 保留数据。
 
+## 已发布稿件的静态预览
+
+启动本地后端后，在管理端发布至少一篇稿件。分类为「笔记」的内容进入笔记库，「生活」进入生活时间线，其余进入文章列表。演示工作台的浏览器草稿不会参与构建。
+
+- `pnpm --dir apps/web preview:published` 从本地公开接口读取稿件并在 http://127.0.0.1:5198/ 预览。修改文章后需要停止并重新运行。
+- `pnpm --dir apps/web build:published` 生成 `apps/web/.local/published-pages-site`。只使用本次命令成功生成的目录。空库、接口错误或读取期间版本变化会中止导出，旧构建可能仍在磁盘上。
+- `build:pages` 和 `preview:static` 继续使用演示稿件。上述命令都不会上传文件。
+
+导出包含公开稿件的 Markdown 正文和摘要。媒体库中的图片文件不会随稿件复制，发布前请核对图片地址和其他栏目的演示内容。撤稿后需要重新构建并更新已发布的站点。
+
 ## 检查
 
 前端依次运行 `pnpm lint`、`pnpm typecheck`、`pnpm build`。后端测试要求单独的 127.0.0.1:13316/blog_test 实例和 .local/test.env，包含上面六项变量。测试会写入管理员数据并撤销测试令牌，使用专用空库。运行 `mvn -f server/pom.xml verify`，进程级验证另见 [后端说明](server/README.md)。请勿将凭据、令牌、日志或数据库文件提交到仓库。

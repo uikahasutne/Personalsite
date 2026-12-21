@@ -11,6 +11,8 @@
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
     "preview:static": "node static-preview.mjs",
+    "preview:published": "node static-preview.mjs --published",
+    "build:published": "node static-preview.mjs --published --pages",
     "build:pages": "node static-preview.mjs --pages",
     "typecheck": "vue-tsc --noEmit",
     "lint": "eslint . --max-warnings=0"

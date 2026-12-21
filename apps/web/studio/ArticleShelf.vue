@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publishedPostsOnly } from './edition';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { artCover, artFor, crop, useArt } from './art';
@@ -23,7 +24,7 @@ const entries = computed(() => props.rows.filter(p => section(p, props.mode) ===
 const categories = computed(() => [...new Set(entries.value.map(p => p.category || '未分类'))]);
 const results = computed(() => {
   const q = search.value.trim().toLowerCase();
-  const group = Object.hasOwn(series, collection.value) && props.mode !== 'api' ? series[collection.value] : undefined;
+  const group = !publishedPostsOnly && Object.hasOwn(series, collection.value) && props.mode !== 'api' ? series[collection.value] : undefined;
   return entries.value.filter(p => (!category.value || (p.category || '未分类') === category.value)
     && (!month.value || p.date.startsWith(month.value))
     && (!collection.value || group?.includes(p.slug))
