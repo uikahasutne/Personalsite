@@ -74,12 +74,15 @@ class SettingsIntegrationTest extends SettingsIntegrationSupport {
         String migration = resource.getContentAsString(StandardCharsets.UTF_8);
         String ddl = migration.substring(migration.indexOf("CREATE TABLE site_setting"),
                 migration.indexOf(';', migration.indexOf("CREATE TABLE site_setting")));
+        String studioMigration = new ClassPathResource("db/migration/V6__studio_settings.sql")
+                .getContentAsString(StandardCharsets.UTF_8);
         int start = migration.indexOf("INSERT INTO site_setting");
         String seed = migration.substring(start, migration.indexOf(';', start));
         JsonNode body = new TransactionTemplate(tx).execute(status -> {
             jdbcTemplate.execute(ddl.replaceFirst("CREATE TABLE", "CREATE TEMPORARY TABLE"));
             try {
                 jdbcTemplate.execute(seed);
+                jdbcTemplate.execute(studioMigration);
                 return objectMapper.valueToTree(service.get());
             } finally {
                 jdbcTemplate.execute("DROP TEMPORARY TABLE site_setting");
@@ -119,6 +122,10 @@ class SettingsIntegrationTest extends SettingsIntegrationSupport {
         JsonNode before = currentSettings();
         long revision = before.path("revision").asLong();
         ObjectNode payload = editablePayload(before);
+        payload.set("studio", objectMapper.readTree("""
+                {"title":"我的主页","button":"笔记","url":"/d/notes","theme":"time","sparkle":false,
+                 "size":20,"width":720,"leading":200,"progress":true,"numbers":false,"nav":["home","notes"]}
+                """));
         payload.put("name", "  新站点  ");
         payload.put("signature", "新的签名");
         payload.put("accent", "#123456");
@@ -150,6 +157,7 @@ class SettingsIntegrationTest extends SettingsIntegrationSupport {
         assertEquals(8, saved.path("blur").asInt());
         assertFalse(saved.path("motion").asBoolean());
         assertFalse(saved.path("particles").asBoolean());
+        assertEquals(payload.get("studio"), currentSettings().get("studio"));
         assertEquals(List.of("home", "guestbook", "articles"), textList(saved.path("navigation")));
         assertEquals(List.of("collections", "latest"), textList(saved.path("modules")));
         assertEquals(1, saved.path("socials").size());

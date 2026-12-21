@@ -40,7 +40,7 @@ abstract class SettingsIntegrationSupport extends MediaIntegrationSupport {
     protected static final Set<String> SETTINGS_FIELDS = Set.of(
             "revision", "name", "logo", "avatar", "signature", "backgrounds", "accent", "font",
             "opacity", "blur", "motion", "particles", "navigation", "modules", "socials",
-            "footer", "player", "seo", "announcement");
+            "footer", "player", "seo", "announcement", "studio");
 
     @Autowired
     protected ObjectMapper objectMapper;
@@ -81,7 +81,7 @@ abstract class SettingsIntegrationSupport extends MediaIntegrationSupport {
                             String backgrounds, String accent, String font, int opacity, int blur,
                             boolean motion, boolean particles, String navigation, String modules,
                             String socials, String footer, String player, String seo,
-                            String announcement, LocalDateTime updatedAt) {
+                            String announcement, String studio, LocalDateTime updatedAt) {
     }
 
     @BeforeEach
@@ -89,7 +89,7 @@ abstract class SettingsIntegrationSupport extends MediaIntegrationSupport {
         originalSettings = jdbcTemplate.queryForObject(
                 "SELECT revision, name, logo, avatar, signature, backgrounds, accent, font, "
                         + "opacity, blur, motion, particles, navigation, modules, socials, footer, "
-                        + "player, seo, announcement, updated_at FROM site_setting WHERE id = 1",
+                        + "player, seo, announcement, studio, updated_at FROM site_setting WHERE id = 1",
                 (rs, rowNum) -> new SettingsSnapshot(
                         rs.getLong("revision"),
                         rs.getString("name"),
@@ -109,7 +109,7 @@ abstract class SettingsIntegrationSupport extends MediaIntegrationSupport {
                         rs.getString("footer"),
                         rs.getString("player"),
                         rs.getString("seo"),
-                        rs.getString("announcement"),
+                        rs.getString("announcement"), rs.getString("studio"),
                         rs.getObject("updated_at", LocalDateTime.class)));
         assertNotNull(originalSettings, "seeded site_setting row exists");
     }
@@ -123,14 +123,14 @@ abstract class SettingsIntegrationSupport extends MediaIntegrationSupport {
                 "UPDATE site_setting SET revision = ?, name = ?, logo = ?, avatar = ?, "
                         + "signature = ?, backgrounds = ?, accent = ?, font = ?, opacity = ?, blur = ?, "
                         + "motion = ?, particles = ?, navigation = ?, modules = ?, socials = ?, "
-                        + "footer = ?, player = ?, seo = ?, announcement = ?, updated_at = ? WHERE id = 1",
+                        + "footer = ?, player = ?, seo = ?, announcement = ?, studio = ?, updated_at = ? WHERE id = 1",
                 originalSettings.revision(), originalSettings.name(), originalSettings.logo(),
                 originalSettings.avatar(), originalSettings.signature(), originalSettings.backgrounds(),
                 originalSettings.accent(), originalSettings.font(), originalSettings.opacity(),
                 originalSettings.blur(), originalSettings.motion(), originalSettings.particles(),
                 originalSettings.navigation(), originalSettings.modules(), originalSettings.socials(),
                 originalSettings.footer(), originalSettings.player(), originalSettings.seo(),
-                originalSettings.announcement(), originalSettings.updatedAt());
+                originalSettings.announcement(), originalSettings.studio(), originalSettings.updatedAt());
     }
 
     protected JsonNode currentSettings() {

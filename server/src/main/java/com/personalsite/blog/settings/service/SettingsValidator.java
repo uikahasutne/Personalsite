@@ -42,6 +42,7 @@ public final class SettingsValidator {
     static {
         Set<String> keys = new LinkedHashSet<>(NAVIGATION_VALUES);
         keys.add("articleDetail");
+        keys.add("notes");
         BACKGROUND_KEYS = Set.copyOf(keys);
     }
 
@@ -89,17 +90,23 @@ public final class SettingsValidator {
             PlayerSettings player,
             SeoSettings seo,
             String announcement,
+            JsonNode studio,
             Set<String> referencedMediaKeys
     ) {
         public SiteSettings toView() {
             return new SiteSettings(revision, name, logo, avatar, signature, backgrounds, accent, font,
                     opacity, blur, motion, particles, navigation, modules, socials, footer, player, seo,
-                    announcement);
+                    announcement, studio);
         }
     }
 
     public static ValidatedSettings validate(JsonNode root) {
-        requireExactFields(root, TOP_LEVEL_FIELDS);
+        Set<String> fields = new LinkedHashSet<>(TOP_LEVEL_FIELDS);
+        JsonNode studio = root == null ? null : root.get("studio");
+        if (studio != null) fields.add("studio");
+        requireExactFields(root, fields);
+        if (studio != null && studio.isNull()) studio = null;
+        if (studio != null) validateStudio(studio);
 
         long revision = requireRevision(root);
         String name = requireText(root, "name").strip();
@@ -134,7 +141,33 @@ public final class SettingsValidator {
 
         return new ValidatedSettings(revision, name, logo, avatar, signature, backgrounds, accent, font,
                 opacity, blur, motion, particles, navigation, modules, socials, footer, player, seo,
-                announcement, Set.copyOf(mediaKeys));
+                announcement, studio, Set.copyOf(mediaKeys));
+    }
+
+    private static void validateStudio(JsonNode node) {
+        requireExactFields(node, Set.of("title", "button", "url", "sparkle", "size", "width",
+                "leading", "numbers", "progress", "nav", "theme"));
+        requireMaxText(node, "title", 60);
+        String button = requireMaxText(node, "button", 40).strip();
+        String url = requireMaxText(node, "url", 500);
+        if (button.isEmpty() != url.isEmpty() || (!url.isEmpty() && !isValidSocialUrl(url)
+                && !url.matches("/d(/[a-z]+)?"))) throw ApiException.validation();
+        requireBoolean(node, "sparkle");
+        requireBoolean(node, "numbers");
+        requireBoolean(node, "progress");
+        requireInt(node, "size", 15, 23);
+        requireInt(node, "width", 560, 900);
+        requireInt(node, "leading", 150, 240);
+        if (!Set.of("system", "light", "dark", "time").contains(requireText(node,"theme")))
+            throw ApiException.validation();
+        JsonNode nav = node.get("nav");
+        Set<String> seen = new LinkedHashSet<>();
+        if (nav == null || !nav.isArray()) throw ApiException.validation();
+        for (JsonNode item : nav) {
+            if (!item.isTextual() || !Set.of("home","articles","notes","life","projects","about","community")
+                    .contains(item.textValue()) || !seen.add(item.textValue())) throw ApiException.validation();
+        }
+        if (!seen.contains("home")) throw ApiException.validation();
     }
 
     private static long requireRevision(JsonNode root) {

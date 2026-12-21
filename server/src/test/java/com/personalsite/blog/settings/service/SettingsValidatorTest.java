@@ -208,6 +208,33 @@ class SettingsValidatorTest {
         }
     }
 
+    @Test
+    void validatesStudioLayoutAndNoteWallpaper() throws Exception {
+        ObjectNode root = valid();
+        ObjectNode studio = (ObjectNode) JSON.readTree("""
+                {"nav":["home","notes"],"title":"日记","theme":"system","button":"读笔记",
+                 "url":"/d/notes","sparkle":true,"size":18,"width":730,"leading":195,
+                 "numbers":true,"progress":false}
+                """);
+        root.set("studio", studio);
+        ((ObjectNode) root.get("backgrounds")).put("notes", "/api/v1/media/" + MEDIA_KEY_A);
+        var saved = SettingsValidator.validate(root);
+        assertEquals(studio, saved.toView().studio());
+        assertEquals(java.util.Set.of(MEDIA_KEY_A), saved.referencedMediaKeys());
+        for (String bad : List.of("javascript:alert(1)", "//example.org", "https://a@host.com", "")) {
+            studio.put("url", bad);
+            assertInvalid(root);
+        }
+        studio.put("url", "/d");
+        studio.put("width", 901);
+        assertInvalid(root);
+        studio.put("width", 730);
+        studio.putArray("nav").add("notes");
+        assertInvalid(root);
+        studio.putArray("nav").add("home").add("home");
+        assertInvalid(root);
+    }
+
     private static ObjectNode valid() throws Exception {
         return (ObjectNode) JSON.readTree(VALID);
     }

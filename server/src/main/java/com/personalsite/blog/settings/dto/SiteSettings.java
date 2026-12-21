@@ -31,6 +31,7 @@ public record SiteSettings(
         @Schema(description = "页脚文本，最多 200 字符") String footer,
         @Schema(description = "播放器配置") PlayerSettings player,
         @Schema(description = "SEO 配置") SeoSettings seo,
-        @Schema(description = "公告文本，最多 500 字符") String announcement
+        @Schema(description = "公告文本，最多 500 字符") String announcement,
+        com.fasterxml.jackson.databind.JsonNode studio
 ) {
 }

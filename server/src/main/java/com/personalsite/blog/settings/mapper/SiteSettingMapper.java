@@ -11,7 +11,7 @@ public interface SiteSettingMapper {
 
     String COLUMNS = "id, revision, name, logo, avatar, signature, backgrounds, accent, font, "
             + "opacity, blur, motion, particles, navigation, modules, socials, footer, player, "
-            + "seo, announcement, updated_at";
+            + "seo, announcement, studio, updated_at";
 
     @Select("SELECT " + COLUMNS + " FROM site_setting WHERE id = 1")
     SiteSettingEntity selectSettings();
@@ -30,7 +30,7 @@ public interface SiteSettingMapper {
             + "particles = #{setting.particles}, navigation = #{setting.navigation}, "
             + "modules = #{setting.modules}, socials = #{setting.socials}, footer = #{setting.footer}, "
             + "player = #{setting.player}, seo = #{setting.seo}, announcement = #{setting.announcement}, "
-            + "updated_at = #{setting.updatedAt} "
+            + "studio = #{setting.studio}, updated_at = #{setting.updatedAt} "
             + "WHERE id = 1 AND revision = #{expectedRevision}")
     int updateSettings(@Param("setting") SiteSettingEntity setting,
                        @Param("expectedRevision") long expectedRevision);

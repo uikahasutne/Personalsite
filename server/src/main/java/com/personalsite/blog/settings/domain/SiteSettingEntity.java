@@ -28,6 +28,10 @@ public class SiteSettingEntity {
     private String player;
     private String seo;
     private String announcement;
+    private String studio;
+
+    public String getStudio() { return studio; }
+    public void setStudio(String studio) { this.studio = studio; }
     private LocalDateTime updatedAt;
 
     public Long getId() {

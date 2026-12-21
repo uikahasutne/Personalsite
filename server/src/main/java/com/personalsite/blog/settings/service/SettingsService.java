@@ -71,6 +71,7 @@ public class SettingsService {
         mediaReferenceGuard.lockAndRequireExisting(validated.referencedMediaKeys());
 
         SiteSettingEntity next = toEntity(validated);
+        next.setStudio(validated.studio() == null ? current.getStudio() : writeJson(validated.studio()));
         next.setId(1L);
         next.setRevision(current.getRevision() + 1);
         next.setUpdatedAt(nowUtc());
@@ -125,7 +126,8 @@ public class SettingsService {
                 entity.getFooter(),
                 readJson(entity.getPlayer(), PlayerSettings.class),
                 readJson(entity.getSeo(), SeoSettings.class),
-                entity.getAnnouncement());
+                entity.getAnnouncement(),
+                entity.getStudio() == null ? null : readJson(entity.getStudio(), JsonNode.class));
     }
 
     private String writeJson(Object value) {
