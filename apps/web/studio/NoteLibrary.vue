@@ -57,10 +57,25 @@ function record(value:Study, id=slug.value) {
 const shown = computed(() => {
   const term = query.value.trim().toLowerCase();
   return books.value.map(book => ({
-    ...book,items:book.items.filter(p => (!filter.value || state(p.slug) === filter.value)
-      && [book.name,p.title,p.excerpt,p.markdown].some(t => t.toLowerCase().includes(term))),
+    ...book,items:book.items.filter(p => !filter.value || state(p.slug) === filter.value)
+      .map(p => ({...p, match:snippet(p)}))
+      .filter(p => p.match || book.name.toLowerCase().includes(term)),
   })).filter(b => b.items.length);
 });
+function snippet(post: Post) {
+  const term = query.value.trim();
+  if (!term) return;
+  for (const text of [post.title, post.markdown, post.excerpt]) {
+    const index = text.toLowerCase().indexOf(term.toLowerCase());
+    if (index < 0) continue;
+    const end = index + term.length;
+    return {
+      before: (index > 24 ? '…' : '') + text.slice(Math.max(0,index-24),index),
+      hit: text.slice(index,end),
+      after: text.slice(end,end+52) + (end+52 < text.length ? '…' : ''),
+    };
+  }
+}
 const studyCount = (items:Post[]) => items.filter(p => state(p.slug)==='done').length;
 function target(note?:string) {
   return {path:'/d/notes',query:{...route.query,note}};
@@ -126,7 +141,7 @@ watch(current, post => {
         <div class="find">
           <label>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" /></svg>
-            <input v-model="query" type="search" aria-label="搜索笔记" :placeholder="live?'搜索标题和摘要':'搜索笔记本、标题或正文'" />
+            <input v-model="query" type="search" aria-label="搜索笔记" :placeholder="mode==='api'?'搜索标题和摘要':'搜索笔记本、标题或正文'" />
           </label>
           <select v-model="filter" aria-label="筛选学习状态">
             <option value="">全部状态</option>
@@ -175,7 +190,10 @@ watch(current, post => {
               </div>
             </RouterLink>
             <div class="titles">
-              <RouterLink v-for="item in book.items" :key="item.slug" aria-current-value="false" :to="target(item.slug)">{{ item.title }}</RouterLink>
+              <RouterLink v-for="item in book.items" :key="item.slug" aria-current-value="false" :to="target(item.slug)">
+                {{ item.title }}
+                <span v-if="item.match" class="snippet">{{ item.match.before }}<mark>{{ item.match.hit }}</mark>{{ item.match.after }}</span>
+              </RouterLink>
             </div>
           </div>
         </div>
@@ -224,6 +242,8 @@ h1 {font-size:clamp(34px,4vw,56px)}
 .index {justify-content:space-between;font-size:13px;color:var(--muted)}
 time {font:14px Georgia}
 .titles {margin-top:10px}
+.snippet {display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.7;color:var(--muted);margin-top:4px}
+.snippet mark {background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--ink);font-weight:600}
 .titles a {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;padding:5px 0}
 .window .books {display:block}
 .window .volume {position:relative;min-height:146px;padding:0 0 25px 140px;border-bottom:1px solid var(--edge);margin-bottom:26px}

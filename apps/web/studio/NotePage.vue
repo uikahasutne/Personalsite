@@ -22,9 +22,33 @@ const failed = ref(false);
 const toc = ref<{id:string;text:string;level:number}[]>([]);
 const firstLevel = computed(() => Math.min(...toc.value.map(item => item.level)));
 const active = ref('');
+const folded = ref(new Set<string>());
+const outlineQuery = ref('');
+const chapters = computed(() => {
+  const parents: typeof toc.value = [];
+  return toc.value.map((item, index) => {
+    while (parents.length && parents.at(-1)!.level >= item.level) parents.pop();
+    const ancestors = parents.map(parent => parent.id);
+    parents.push(item);
+    return { ...item, ancestors, branch: (toc.value[index + 1]?.level ?? 0) > item.level };
+  });
+});
+const matches = computed(() => {
+  const q = outlineQuery.value.trim().toLowerCase();
+  return chapters.value.filter(item => q ? item.text.toLowerCase().includes(q)
+    : !item.ancestors.some(id => folded.value.has(id)));
+});
+const selected = computed(() => {
+  const item = chapters.value.find(row => row.id === active.value);
+  if (!item || outlineQuery.value.trim()) return active.value;
+  return item.ancestors.find(id => folded.value.has(id)) ?? item.id;
+});
+function toggleChapter(id: string) {
+  if (!folded.value.delete(id)) folded.value.add(id);
+}
 const outline = ref<HTMLElement>();
 const tools = ref<InstanceType<typeof ReadingTools>>();
-watch(active, () => {
+watch([selected,outlineQuery], () => {
   const list = outline.value;
   if (!list) return;
   const item = list.querySelector('[aria-current]');
@@ -99,16 +123,32 @@ onMounted(()=>{if (props.live && !source.value) void load();});
       </article>
       <aside v-show="!focused" class="related">
         <div v-if="toc.length" role="navigation" class="note-outline" aria-label="本篇目录">
-          <h2>本篇目录</h2>
-          <div ref="outline" class="chapters">
+          <div class="outline-header">
+            <h2>本篇目录</h2>
             <button
-              v-for="item in toc" :key="item.id" type="button"
-              :style="{ paddingInlineStart: (12 + 14 * (item.level - firstLevel)) + 'px' }"
-              :aria-current="active === item.id ? 'location' : undefined"
-              @click="tools?.jump(item.id)"
+              v-if="!outlineQuery.trim() && chapters.some(item=>item.branch)"
+              @click="folded=folded.size ? new Set() : new Set(chapters.filter(item=>item.branch).map(item=>item.id))"
             >
-              {{ item.text }}
+              {{ folded.size ? '全部展开' : '全部折叠' }}
             </button>
+          </div>
+          <input v-model="outlineQuery" type="search" aria-label="搜索章节" placeholder="搜索章节" @keydown.esc="outlineQuery=''" />
+          <div ref="outline" class="chapters">
+            <p v-if="!matches.length" role="status">没有匹配的章节</p>
+            <div v-for="item in matches" :key="item.id" class="chapter" :style="{ paddingInlineStart: outlineQuery.trim() ? 0 : (item.level-firstLevel)*12+'px' }">
+              <button
+                type="button" :aria-current="selected === item.id ? 'location' : undefined"
+                @click="tools?.jump(item.id)"
+              >
+                {{ item.text }}
+              </button>
+              <button
+                v-if="item.branch && !outlineQuery.trim()" class="fold" :aria-expanded="!folded.has(item.id)"
+                :aria-label="(folded.has(item.id)?'展开':'折叠')+item.text" @click="toggleChapter(item.id)"
+              >
+                ›
+              </button>
+            </div>
           </div>
         </div>
         <NoteGraph :live="live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
@@ -155,7 +195,12 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
 .tree a:is([aria-current='page'],:hover) {color:var(--accent);border-color:currentColor}
 .related {display:grid;gap:26px;min-width:0;top:80px;max-height:calc(100svh - 100px);scrollbar-width:thin}
 .note-outline {min-width:0}
-.note-outline h2 {margin:0 0 12px;font-size:16px;letter-spacing:.06em}
+.outline-header,.chapter {display:flex;align-items:center;justify-content:space-between}
+.outline-header button,.chapters p {font-size:13px;color:var(--muted)}
+.note-outline h2 {margin:0;font-size:16px;letter-spacing:.06em}
+.note-outline input {width:100%;color:inherit;background:transparent;border-bottom:1px solid var(--edge);padding:6px 2px;margin:8px 0 12px;font-size:14px}
+.chapters .fold {flex:none;width:26px;border:none;font-size:20px;padding:0;text-align:center;color:var(--accent)}
+.chapters .fold[aria-expanded=true] {transform:rotate(90deg)}
 .chapters {max-height:min(54svh,520px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
 .chapters button {display:block;width:100%;padding:6px 8px;text-align:left;font-size:14px;line-height:1.6;color:var(--muted);border-left:2px solid var(--edge);overflow-wrap:anywhere}
 .chapters button:is(:hover,[aria-current]) {color:var(--accent);border-color:currentColor}
