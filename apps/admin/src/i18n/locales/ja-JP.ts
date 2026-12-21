@@ -6,6 +6,15 @@ import {
 import { jaJP as featureJaJP } from '../features/ja-JP'
 
 export const jaJP: Messages = {
+  desk: {
+    name: '海辺の手記',
+    recent: '最近の編集',
+    quick: 'ショートカット',
+    visit: 'ブログを見る',
+    empty: '最初の下書きを作成しましょう。',
+    error: '記事の読み込みに失敗しました',
+    life: '暮らし',
+  },
   app: {
     name: '個人ブログ管理画面',
     shortName: '管理画面',

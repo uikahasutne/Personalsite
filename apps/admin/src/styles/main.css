@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
   --font-sans: var(--body);
@@ -19,7 +19,7 @@
   --danger: #a4263f;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   --danger: #ff9db0;
 }
 
@@ -83,14 +83,12 @@
   }
 }
 
-/* 公共玻璃表面与卡片 */
+/* 公共面板 */
 .glass-surface {
   background-color: var(--glass);
   border: 1px solid color-mix(in srgb, var(--edge) 80%, transparent);
   border-radius: calc(var(--radius) * 1.25);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(var(--blur));
-  -webkit-backdrop-filter: blur(var(--blur));
 }
 
 .glass-card {
@@ -101,8 +99,6 @@
   border-radius: calc(var(--radius) * 1.25);
   background-color: var(--glass);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(var(--blur));
-  -webkit-backdrop-filter: blur(var(--blur));
   transition:
     border-color var(--duration) ease,
     box-shadow var(--duration) ease,
@@ -445,4 +441,44 @@ html.dark {
 .el-alert__title {
   font-size: 0.9375rem;
   line-height: 1.5;
+}
+
+:root,
+:root[data-theme] {
+  --paper: #f5f7f7;
+  --glass: #fff;
+  --ink: #1d343b;
+  --muted: #576e75;
+  --accent: #146963;
+  --on-accent: #fff;
+  --edge: #dce5e5;
+  --shadow: none;
+  --radius: 10px;
+  --blur: 0px;
+  --body: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --title: var(--body);
+  --el-fill-color-blank: var(--glass);
+  --el-border-radius-base: 8px;
+}
+:root[data-theme='dark'] {
+  --paper: #121e23;
+  --glass: #1c2c32;
+  --ink: #ebf4f5;
+  --muted: #aac0c6;
+  --accent: #82dace;
+  --on-accent: #112927;
+  --edge: #34474e;
+}
+#app .el-button:not(.is-circle) {
+  border-radius: 8px;
+}
+#app .admin-main .page-eyebrow {
+  display: none;
+}
+#app .admin-main .page-title {
+  font-size: clamp(1.45rem, 2vw, 1.9rem);
+  letter-spacing: 0.02em;
+}
+#app .admin-main .page-subtitle {
+  font-size: 0.9rem;
 }

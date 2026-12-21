@@ -874,6 +874,10 @@ onMounted(() => {
 }
 
 .article-item__excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   color: var(--muted);
   font-size: 0.9375rem;
   line-height: 1.65;

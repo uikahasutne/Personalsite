@@ -5,6 +5,15 @@ import {
 import { zhCN as featureZhCN } from '../features/zh-CN'
 
 export const zhCN = {
+  desk: {
+    name: '沿海手记',
+    recent: '最近编辑',
+    quick: '快捷入口',
+    visit: '查看博客',
+    empty: '还没有稿件，从第一篇开始吧。',
+    error: '稿件加载失败',
+    life: '生活',
+  },
   app: {
     name: '个人博客管理后台',
     shortName: '管理后台',
@@ -15,7 +24,7 @@ export const zhCN = {
     nav: {
       label: '后台主导航',
       dashboard: '工作台',
-      articles: '文章管理',
+      articles: '文章与笔记',
       taxonomy: '分类标签',
       media: '媒体库',
       settings: '站点设置',
@@ -37,7 +46,7 @@ export const zhCN = {
   meta: {
     login: '管理员登录',
     dashboard: '工作台',
-    articles: '文章管理',
+    articles: '文章与笔记',
     articleNew: '新建文章',
     articleEdit: '编辑文章',
     taxonomy: '分类标签',
@@ -74,7 +83,7 @@ export const zhCN = {
   login: {
     eyebrow: '管理员入口',
     title: '管理员登录',
-    subtitle: '使用管理员账号登录，管理个人博客内容。',
+    subtitle: '登录后继续写作和整理笔记。',
     username: {
       label: '用户名',
       placeholder: '请输入管理员用户名',
@@ -93,7 +102,7 @@ export const zhCN = {
     retry: '重试登录',
     errorTitle: '登录失败',
     verifyFailed: '登录成功但身份校验未通过，请重新登录。',
-    memoryHint: '为保障安全，登录凭证仅保存在当前页面内存中，刷新或关闭页面后需要重新登录。',
+    memoryHint: '刷新或关闭页面后，需要重新登录。',
     footer: '仅限授权管理员访问。',
     notices: {
       required: '请先登录管理员账号后再访问工作台。',
@@ -106,10 +115,10 @@ export const zhCN = {
     subtitle: '查看当前管理员身份与登录会话状态。',
     account: {
       title: '当前管理员',
-      description: '以下信息来自服务端身份校验接口的真实响应。',
+      description: '当前登录账号与会话信息。',
       username: '用户名',
       role: '角色',
-      roleAdmin: '管理员（ADMIN）',
+      roleAdmin: '管理员',
       roleUnknown: '未知角色',
       verified: '已校验',
       expiresAt: '凭证过期时间',
@@ -140,10 +149,10 @@ export const zhCN = {
       pointRevoke: '退出登录会立即撤销该账号的全部会话。',
     },
     articles: {
-      title: '文章管理',
+      title: '文章与笔记',
       description:
         '创建草稿、编辑 Markdown 正文、发布文章或撤回已发布内容，并在列表中按状态与关键词检索。',
-      manage: '进入文章管理',
+      manage: '进入文章与笔记',
       create: '新建草稿',
     },
     media: {
@@ -196,7 +205,7 @@ export const zhCN = {
     },
     list: {
       eyebrow: '内容管理',
-      title: '文章管理',
+      title: '文章与笔记',
       subtitle: '按状态或关键词查找文章，创建草稿、继续编辑、发布或撤回内容。',
       create: '新建草稿',
       loading: '正在加载文章列表…',

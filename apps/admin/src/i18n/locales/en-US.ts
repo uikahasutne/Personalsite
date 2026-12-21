@@ -6,6 +6,15 @@ import {
 import { enUS as featureEnUS } from '../features/en-US'
 
 export const enUS: Messages = {
+  desk: {
+    name: 'Coastal Notes',
+    recent: 'Recently edited',
+    quick: 'Shortcuts',
+    visit: 'View blog',
+    empty: 'Start your first draft.',
+    error: 'Could not load posts',
+    life: 'Life',
+  },
   app: {
     name: 'Personal Blog Admin',
     shortName: 'Admin',

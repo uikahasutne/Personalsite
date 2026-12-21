@@ -56,7 +56,7 @@ const rules = computed<FormRules<LoginForm>>(() => ({
 
 const loginNotice = computed(() => {
   const reason = route.query.reason
-  if (!isLoginReason(reason)) return null
+  if (!isLoginReason(reason) || reason === 'required') return null
   const meta = NOTICE_META[reason]
   return { reason, key: meta.key, type: meta.type }
 })
@@ -110,7 +110,7 @@ onMounted(() => {
       <div class="brand" role="group" :aria-label="t('app.name')">
         <BrandMark :size="34" />
         <span class="brand__text">
-          <span class="brand__site">{{ t('app.siteName') }}</span>
+          <span class="brand__site">{{ t('desk.name') }}</span>
           <span class="brand__badge">{{ t('app.shortName') }}</span>
         </span>
       </div>
@@ -118,9 +118,8 @@ onMounted(() => {
     </header>
 
     <main id="main-content" class="login-main" tabindex="-1">
-      <section class="login-card glass-surface" aria-labelledby="login-title">
+      <section class="login-card" aria-labelledby="login-title">
         <div class="login-intro">
-          <p class="login-eyebrow">{{ t('login.eyebrow') }}</p>
           <h1 id="login-title" class="login-title">{{ t('login.title') }}</h1>
           <p class="login-subtitle">{{ t('login.subtitle') }}</p>
         </div>
@@ -220,8 +219,6 @@ onMounted(() => {
           <span>{{ t('login.memoryHint') }}</span>
         </p>
       </section>
-
-      <p class="login-footer">{{ t('login.footer') }}</p>
     </main>
   </div>
 </template>
@@ -230,21 +227,31 @@ onMounted(() => {
 .login-page {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
   min-height: 100dvh;
-  padding: 0 clamp(1rem, 4vw, 2.5rem);
-  background:
-    radial-gradient(
-      circle at 12% 6%,
-      color-mix(in srgb, var(--accent) 18%, transparent),
-      transparent 34rem
-    ),
-    radial-gradient(
-      circle at 92% 96%,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent 32rem
-    ),
-    var(--paper);
+  padding: 0 clamp(24px, 6vw, 96px);
+  background: var(--glass);
+}
+.login-page::before {
+  content: '';
+  position: fixed;
+  inset: 0 46% 0 0;
+  background: url('../../../web/studio/desk.png') 54% center / cover;
+}
+@media (min-width: 850px) {
+  .login-page {
+    margin-left: 54%;
+  }
+  .login-card {
+    max-width: 360px;
+  }
+}
+@media (max-width: 849px) {
+  .login-page::before {
+    position: static;
+    height: 24vh;
+    margin-inline: calc(-1 * clamp(24px, 6vw, 96px));
+    background-position: center 54%;
+  }
 }
 
 .login-header {
@@ -303,7 +310,7 @@ onMounted(() => {
   flex-direction: column;
   gap: 1.5rem;
   width: min(100%, 27rem);
-  padding: clamp(1.5rem, 4vw, 2.5rem);
+
   box-sizing: border-box;
 }
 
@@ -311,13 +318,6 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-}
-
-.login-eyebrow {
-  color: var(--accent);
-  font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
 }
 
 .login-title {
@@ -398,11 +398,5 @@ onMounted(() => {
   flex: none;
   margin-top: 0.2rem;
   color: var(--accent);
-}
-
-.login-footer {
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-align: center;
 }
 </style>

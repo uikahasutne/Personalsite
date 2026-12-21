@@ -95,7 +95,7 @@ function handleVisibleChange(visible: boolean): void {
   min-height: 2.75rem;
   padding: 0 0.875rem;
   border: 1px solid color-mix(in srgb, var(--edge) 85%, transparent);
-  border-radius: 999px;
+  border-radius: 8px;
   background-color: color-mix(in srgb, var(--glass) 70%, transparent);
   color: var(--ink);
   font-family: var(--body);

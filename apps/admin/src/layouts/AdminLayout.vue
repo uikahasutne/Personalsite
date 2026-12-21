@@ -11,8 +11,15 @@ import type { FeatureCollection } from '@/api/features'
 import { loginLocation } from '@/router/session'
 import { useAuthStore } from '@/stores/auth'
 
-type NavSection = 'dashboard' | 'articles' | 'taxonomy' | 'media' | 'settings' | FeatureCollection | 'profile'
-type NavGroupKey = 'overview' | 'content' | 'system'
+type NavSection =
+  | 'dashboard'
+  | 'articles'
+  | 'taxonomy'
+  | 'media'
+  | 'settings'
+  | FeatureCollection
+  | 'profile'
+type NavGroupKey = 'life' | 'overview' | 'content' | 'system'
 
 interface NavItem {
   section: NavSection
@@ -29,6 +36,9 @@ interface NavGroup {
 
 const { t } = useI18n()
 const auth = useAuthStore()
+const blog = new URL('/', location.origin)
+if (blog.port === '5174') blog.port = '5173'
+if (blog.port === '4174') blog.port = '4173'
 const route = useRoute()
 const router = useRouter()
 
@@ -38,14 +48,34 @@ const ICON_PATHS: Record<NavSection, readonly string[]> = {
   articles: ['M6 4h9l3 3v13H6z', 'M9 11h6', 'M9 15h6'],
   taxonomy: ['M4 7h10', 'M4 12h16', 'M4 17h7', 'M18 5v4', 'M14 15v4'],
   moments: ['M5 5h14v11H9l-4 3z', 'M9 10h6'],
-  music: ['M9 18V6l10-2v12', 'M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0', 'M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0'],
-  games: ['M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-2a4 4 0 0 1 4-4z', 'M8 11v3', 'M6.5 12.5h3', 'M16 11.5h.01', 'M18 13.5h.01'],
+  music: [
+    'M9 18V6l10-2v12',
+    'M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0',
+    'M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0',
+  ],
+  games: [
+    'M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5 2l-1-1H9l-1 1a3 3 0 0 1-5-2v-2a4 4 0 0 1 4-4z',
+    'M8 11v3',
+    'M6.5 12.5h3',
+    'M16 11.5h.01',
+    'M18 13.5h.01',
+  ],
   albums: ['M4 6h16v12H4z', 'M4 16l4.5-4 3.5 3 3-2 5 4', 'M15.5 9.5h.01'],
   photos: ['M4 8h4l1.5-2h5L16 8h4v11H4z', 'M12 16.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7z'],
   projects: ['M4 8h16v11H4z', 'M9 8V5h6v3', 'M4 13h16'],
   profile: ['M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8z', 'M5 20a7 7 0 0 1 14 0'],
   media: ['M4 5h16v14H4z', 'M4 15l4-4 3 3 2-2 7 6', 'M15.5 9.5h.01'],
-  settings: ['M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z', 'M12 3v2.5', 'M12 18.5V21', 'M3 12h2.5', 'M18.5 12H21', 'M5.6 5.6l1.8 1.8', 'M16.6 16.6l1.8 1.8', 'M18.4 5.6l-1.8 1.8', 'M7.4 16.6l-1.8 1.8'],
+  settings: [
+    'M12 15a3 3 0 1 0 0-6a3 3 0 0 0 0 6z',
+    'M12 3v2.5',
+    'M12 18.5V21',
+    'M3 12h2.5',
+    'M18.5 12H21',
+    'M5.6 5.6l1.8 1.8',
+    'M16.6 16.6l1.8 1.8',
+    'M18.4 5.6l-1.8 1.8',
+    'M7.4 16.6l-1.8 1.8',
+  ],
 }
 
 function navItem(section: NavSection, labelKey: MessageKey, name: string): NavItem {
@@ -64,19 +94,28 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       navItem('articles', 'layout.nav.articles', 'articles'),
       navItem('taxonomy', 'layout.nav.taxonomy', 'taxonomy'),
+      navItem('projects', 'layout.nav.projects', 'projects'),
+      navItem('media', 'layout.nav.media', 'media'),
+    ],
+  },
+  {
+    key: 'life',
+    labelKey: 'desk.life',
+    items: [
       navItem('moments', 'layout.nav.moments', 'moments'),
       navItem('music', 'layout.nav.music', 'music'),
       navItem('games', 'layout.nav.games', 'games'),
       navItem('albums', 'layout.nav.albums', 'albums'),
       navItem('photos', 'layout.nav.photos', 'photos'),
-      navItem('projects', 'layout.nav.projects', 'projects'),
-      navItem('profile', 'layout.nav.profile', 'profile'),
     ],
   },
   {
     key: 'system',
     labelKey: 'layout.nav.groups.system',
-    items: [navItem('media', 'layout.nav.media', 'media'), navItem('settings', 'layout.nav.settings', 'settings')],
+    items: [
+      navItem('profile', 'layout.nav.profile', 'profile'),
+      navItem('settings', 'layout.nav.settings', 'settings'),
+    ],
   },
 ]
 
@@ -191,7 +230,7 @@ onMounted(() => {
         <RouterLink :to="{ name: 'dashboard' }" class="brand" :aria-label="t('app.name')">
           <BrandMark :size="34" />
           <span class="brand__text">
-            <span class="brand__site">{{ t('app.siteName') }}</span>
+            <span class="brand__site">{{ t('desk.name') }}</span>
             <span class="brand__badge">{{ t('app.shortName') }}</span>
           </span>
         </RouterLink>
@@ -228,7 +267,12 @@ onMounted(() => {
                   :class="{ 'is-active': activeSection === item.section }"
                   :aria-current="activeSection === item.section ? 'page' : undefined"
                 >
-                  <svg class="admin-nav__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <svg
+                    class="admin-nav__icon"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
                     <path v-for="(d, index) in item.icon" :key="index" :d="d" />
                   </svg>
                   <span>{{ t(item.labelKey) }}</span>
@@ -238,6 +282,9 @@ onMounted(() => {
           </div>
         </nav>
         <div class="admin-header__actions">
+          <a class="visit-blog" :href="blog.href" target="_blank" rel="noopener"
+            >{{ t('desk.visit') }} ↗</a
+          >
           <ThemeMenu />
           <div
             class="user-chip"
@@ -292,28 +339,15 @@ onMounted(() => {
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  background:
-    radial-gradient(
-      circle at 8% 0%,
-      color-mix(in srgb, var(--accent) 12%, transparent),
-      transparent 32rem
-    ),
-    radial-gradient(
-      circle at 100% 100%,
-      color-mix(in srgb, var(--accent) 9%, transparent),
-      transparent 30rem
-    ),
-    var(--paper);
+  background: var(--paper);
 }
 
 .admin-header {
   position: sticky;
   top: 0;
   z-index: 100;
-  border-bottom: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
-  background-color: color-mix(in srgb, var(--paper) 82%, transparent);
-  backdrop-filter: blur(var(--blur));
-  -webkit-backdrop-filter: blur(var(--blur));
+  background: var(--glass);
+  border-bottom: 1px solid var(--edge);
 }
 
 .admin-header__inner {
@@ -451,129 +485,6 @@ onMounted(() => {
   outline-offset: -2px;
 }
 
-@media (min-width: 64rem) {
-  .admin-header__inner {
-    display: grid;
-    grid-template-areas:
-      'brand actions'
-      'nav nav';
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.375rem 1rem;
-    padding-top: 0.625rem;
-    padding-bottom: 0.5rem;
-  }
-
-  .admin-header.is-nav-open .admin-header__inner {
-    height: auto;
-  }
-
-  .brand {
-    grid-area: brand;
-    justify-self: start;
-  }
-
-  .admin-header__actions {
-    grid-area: actions;
-    justify-self: end;
-  }
-
-  .admin-menu-toggle {
-    display: none;
-  }
-
-  .admin-nav,
-  .admin-nav.is-open {
-    display: flex;
-    grid-area: nav;
-    flex: initial;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.5rem;
-    order: 0;
-    max-height: none;
-    min-height: 0;
-    padding: 0;
-    overflow: visible;
-  }
-
-  .admin-nav__group {
-    flex: 0 1 auto;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.125rem;
-    max-width: 100%;
-  }
-
-  .admin-nav__group + .admin-nav__group {
-    padding-left: 0.5rem;
-    border-left: 1px solid color-mix(in srgb, var(--edge) 70%, transparent);
-  }
-
-  .admin-nav__group-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .admin-nav__list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-
-  .admin-nav__link {
-    gap: 0.3rem;
-    padding: 0 0.5rem;
-    border-radius: 999px;
-    font-size: 0.875rem;
-    white-space: nowrap;
-  }
-
-  .admin-nav__link:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 2px;
-  }
-
-  .admin-nav__icon {
-    width: 1rem;
-    height: 1rem;
-  }
-}
-
-@media (min-width: 64rem) and (max-width: 79.99rem) {
-  .admin-header__inner {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  .admin-nav,
-  .admin-nav.is-open {
-    gap: 0.25rem 0.375rem;
-  }
-
-  .admin-nav__group + .admin-nav__group {
-    padding-left: 0.375rem;
-  }
-
-  .admin-nav__link {
-    gap: 0.25rem;
-    padding: 0 0.4rem;
-    font-size: 0.8125rem;
-  }
-
-  .admin-nav__icon {
-    width: 0.9375rem;
-    height: 0.9375rem;
-  }
-}
-
 .brand {
   display: inline-flex;
   flex: none;
@@ -695,6 +606,78 @@ onMounted(() => {
 
   .user-chip__name {
     display: none;
+  }
+}
+
+.visit-blog {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-right: auto;
+}
+.admin-menu-toggle {
+  border-radius: 8px;
+}
+.admin-header__actions {
+  width: 100%;
+}
+@media (min-width: 64rem) {
+  .admin-shell {
+    --rail: 14rem;
+    padding-left: var(--rail);
+  }
+  .admin-menu-toggle {
+    display: none;
+  }
+  .brand,
+  .admin-nav {
+    position: fixed;
+    left: 0;
+    width: var(--rail);
+    background: var(--glass);
+    border-right: 1px solid var(--edge);
+  }
+  .brand {
+    top: 0;
+    height: 5rem;
+    padding-left: 1.5rem;
+    border-radius: 0;
+  }
+  .brand__site {
+    font-size: 1.125rem;
+    letter-spacing: 0.1em;
+  }
+  .brand__badge {
+    font-size: 0.75rem;
+    margin-top: 0.2rem;
+  }
+  .admin-nav {
+    display: flex;
+    top: 5rem;
+    bottom: 0;
+    max-height: none;
+    padding: 0.5rem 1rem 2rem;
+    gap: 1.15rem;
+  }
+  .admin-nav__group-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    padding-left: 0.875rem;
+  }
+  .admin-nav__link {
+    min-height: 2.45rem;
+    gap: 0.8rem;
+    border-radius: 7px;
+    color: var(--ink);
+    font-size: 0.9rem;
+  }
+}
+@media (max-width: 63.99rem) {
+  .user-chip {
+    display: none;
+  }
+  .admin-nav.is-open {
+    flex-basis: 100%;
   }
 }
 </style>

@@ -1195,7 +1195,7 @@ onBeforeUnmount(() => {
   align-items: start;
 }
 
-@media (min-width: 64rem) {
+@media (min-width: 82rem) {
   .editor-layout {
     grid-template-columns: minmax(0, 1fr) 19rem;
   }
