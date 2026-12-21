@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
+import ChapterOutline from './ChapterOutline.vue';
+
 const props = defineProps<{
   slug: string;
-  toc: { text: string; id: string }[];
+  toc: { text: string; id: string; level: number }[];
   still: boolean;
 }>();
 
@@ -266,17 +268,10 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="fullscreenFailed" role="status">当前浏览器未能切换全屏。</p>
       <div v-show="settingsOpen" id="reading-settings"><slot /></div>
-      <div v-if="toc.length" v-show="directoryOpen" id="reading-directory" role="navigation" aria-label="正文目录">
-        <ol>
-          <li v-for="item in toc" :key="item.id">
-            <a
-              :href="'#' + encodeURIComponent(item.id)"
-              :aria-current="activeHeading === item.id ? 'location' : undefined"
-              @click.prevent="jump(item.id)"
-            >{{ item.text }}</a>
-          </li>
-        </ol>
-      </div>
+      <ChapterOutline
+        v-if="toc.length && directoryOpen" id="reading-directory"
+        :toc="toc" :active="activeHeading" :visible="panelOpen" label="正文目录" @jump="jump"
+      />
     </div>
   </div>
 </template>
@@ -312,7 +307,7 @@ onBeforeUnmount(() => {
 
 .tool-panel {
   grid-row:1;
-  width:min(280px, calc(100vw - 32px));
+  width:min(330px, calc(100vw - 32px));
   max-height: min(60dvh, 460px);
   overflow:auto;
   overscroll-behavior:contain;
@@ -324,11 +319,9 @@ onBeforeUnmount(() => {
 progress {grid-column:1/-1;width:100%;height:6px;accent-color:var(--accent)}
 .commands {display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .commands button {min-height:36px;padding:0 8px;border:1px solid var(--edge);border-radius:5px;font-size:13px}
-button[aria-expanded=true],a[aria-current] {color:var(--accent)}
-ol {margin:8px 0 0;padding:0;list-style:none}
-a {display:block;padding:8px;color:var(--muted);overflow-wrap:anywhere;font-size:14px}
-a:is(:hover,:focus-visible) {color:var(--accent)}
-
+button[aria-expanded=true] {color:var(--accent)}
+.tool-panel :deep(.note-outline) {margin-top:14px}
+.tool-panel :deep(.chapters) {max-height:min(32dvh,240px)}
 @media (max-width:700px) {
   .reading-tools,.back-top {bottom:calc(74px + env(safe-area-inset-bottom) + 8px)}
 }

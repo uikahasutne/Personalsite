@@ -11,7 +11,7 @@ import { useReadingPreferences } from './readingPreferences';
 import { series } from './series';
 
 const props = defineProps<{ post: Post; mode: string; still: boolean; back: string }>();
-const toc = ref<{id:string;text:string}[]>([]);
+const toc = ref<{id:string;text:string;level:number}[]>([]);
 const focus = ref(false);
 const { size, leading, measure } = useReadingPreferences();
 useArt();
