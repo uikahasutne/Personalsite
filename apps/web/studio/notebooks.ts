@@ -16,7 +16,7 @@ export function groupNotes(rows: Post[], live: boolean) {
       items.push(row);
       groups.set(name, items);
     }
-    return Array.from(groups, ([name,items]) => ({name, cover:'', color:'#235967', items}));
+    return Array.from(groups, ([name,items]) => ({name, cover:items[0]?.categoryCover || '', color:'#235967', items}));
   }
   return samples.map(book => ({
     ...book, items:rows.filter(p => book.slugs.includes(p.slug)),

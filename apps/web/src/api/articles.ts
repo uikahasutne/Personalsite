@@ -8,6 +8,7 @@ import {
 } from './http';
 
 export interface Term {
+  coverUrl?: string;
   id: string;
   name: string;
 }
@@ -21,6 +22,7 @@ export interface Summary {
   slug: string;
   title: string;
   excerpt: string;
+  coverUrl: string;
   contentType: 'ARTICLE' | 'NOTE';
   category: Term | null;
   tags: Term[];
@@ -98,6 +100,7 @@ function parseTerm(value: unknown): Term {
   return {
     id: stringValue(record['id']),
     name: stringValue(record['name']),
+    coverUrl: typeof record['coverUrl'] === 'string' ? record['coverUrl'] : '',
   };
 }
 
@@ -106,6 +109,7 @@ function parseCountedTerm(value: unknown): CountedTerm {
   return {
     id: stringValue(record['id']),
     name: stringValue(record['name']),
+    coverUrl: typeof record['coverUrl'] === 'string' ? record['coverUrl'] : '',
     articleCount: numberValue(record['articleCount']),
   };
 }
@@ -127,6 +131,7 @@ function parseSummary(value: unknown): Summary {
     slug: stringValue(record['slug']),
     title: stringValue(record['title']),
     excerpt: stringValue(record['excerpt']),
+    coverUrl: typeof record['coverUrl'] === 'string' ? record['coverUrl'] : '',
     contentType: record['contentType'] === 'NOTE' ? 'NOTE' : 'ARTICLE',
     category: categoryValue === null ? null : parseTerm(categoryValue),
     tags: arrayValue(record['tags']).map(parseTerm),

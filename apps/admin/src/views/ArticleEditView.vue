@@ -19,6 +19,7 @@ import type { ContentType } from '@/api/articles'
 import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import AutosaveStatus from '@/components/editor/AutosaveStatus.vue'
+import CoverField from '@/components/editor/CoverField.vue'
 import MarkdownWorkbench from '@/components/editor/MarkdownWorkbench.vue'
 import { MAX_MARKDOWN_CHARS, type AutosaveState } from '@/components/editor/constants'
 import { useI18n } from '@/i18n'
@@ -32,6 +33,7 @@ type DraftIssue = 'title' | 'slug' | 'markdown' | 'excerpt' | 'category' | 'tags
 
 interface ArticleForm {
   contentType: ContentType
+  coverUrl: string
   title: string
   slug: string
   markdown: string
@@ -76,6 +78,7 @@ const isCreateRoute = computed(() => route.name === 'article-new')
 
 const form = reactive<ArticleForm>({
   contentType: 'ARTICLE',
+  coverUrl: '',
   title: '',
   slug: '',
   markdown: '',
@@ -153,6 +156,7 @@ function parseTagNames(raw: string): string[] {
 function formSignature(): string {
   return JSON.stringify({
     contentType: form.contentType,
+    coverUrl: form.coverUrl,
     title: form.title,
     slug: form.slug,
     markdown: form.markdown,
@@ -185,6 +189,7 @@ function resetBaseline(): void {
 }
 
 function resetForm(): void {
+  form.coverUrl = ''
   form.contentType = route.query.contentType === 'NOTE' ? 'NOTE' : 'ARTICLE'
   form.title = ''
   form.slug = ''
@@ -308,6 +313,7 @@ function applyDetail(detail: AdminArticleDetail, keepExcerptBlank = false): void
   form.slug = detail.slug
   form.markdown = detail.markdown
   form.excerpt = keepExcerptBlank ? '' : detail.excerpt
+  form.coverUrl = detail.coverUrl
   form.contentType = detail.contentType
   form.categoryName = detail.category?.name ?? ''
   form.tagsText = detail.tags.map((tag) => tag.name).join(', ')
@@ -320,6 +326,7 @@ function applySaved(saved: AdminArticleDetail, submittedExcerptBlank: boolean): 
   form.markdown = saved.markdown
   if (submittedExcerptBlank) form.excerpt = ''
   else form.excerpt = saved.excerpt
+  form.coverUrl = saved.coverUrl
   form.contentType = saved.contentType
   form.categoryName = saved.category?.name ?? ''
   form.tagsText = saved.tags.map((tag) => tag.name).join(', ')
@@ -330,6 +337,7 @@ function buildInput(status: ArticleStatus): ArticleEditInput {
   const categoryName = form.categoryName.trim()
   return {
     contentType: form.contentType,
+    coverUrl: form.coverUrl,
     title: form.title.trim(),
     slug: form.slug,
     markdown: form.markdown,
@@ -532,7 +540,7 @@ watch(isDirty, (dirty) => {
 })
 
 watch(
-  () => [form.contentType, form.title, form.slug, form.markdown, form.excerpt, form.categoryName, form.tagsText],
+  () => [form.contentType, form.coverUrl, form.title, form.slug, form.markdown, form.excerpt, form.categoryName, form.tagsText],
   () => {
     if (!loaded.value || disposed) return
     if (currentStatus.value === 'PUBLISHED') {
@@ -912,6 +920,10 @@ onBeforeUnmount(() => {
               @input="handleSlugInput"
             />
             <p class="field-hint">{{ t('articles.editor.fields.slug.hint') }}</p>
+          </el-form-item>
+
+          <el-form-item :label="t('section.cover')">
+            <CoverField v-model="form.coverUrl" />
           </el-form-item>
 
           <el-form-item

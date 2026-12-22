@@ -7,6 +7,16 @@ import { jaJP as featureJaJP } from '../features/ja-JP'
 
 export const jaJP: Messages = {
   section: {
+    categoryCover: 'カテゴリーカバー',
+    cover: 'カバー',
+    uploadCover: 'アップロード',
+    chooseCover: 'メディアから選択',
+    removeCover: '取り外す',
+    coverError: '画像の処理に失敗しました',
+    emptyMedia: '画像なし',
+    prevMedia: '前へ',
+    nextMedia: '次へ',
+    closeMedia: '閉じる',
     label: '公開先',
     article: '記事',
     note: 'ノート',

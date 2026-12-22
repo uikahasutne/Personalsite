@@ -35,10 +35,12 @@ watch([slug,loaded,()=>props.phase,retry],async ([id,items,phase],_,cleanup)=>{
   }catch{if(active)lookup.value='error'}
 },{immediate:true});
 const query = ref('');
-watch(() => route.query.book, book => {query.value = typeof book === 'string' ? book : ''}, { immediate:true });
+const selected = computed(() => typeof route.query.book === 'string' ? route.query.book : '');
+const activeBook = computed(() => books.value.find(b => b.name === selected.value));
+watch(selected, () => { query.value = ''; });
 const shown = computed(() => {
   const term = query.value.trim().toLowerCase();
-  return books.value.map(book => ({
+  return books.value.filter(book => !selected.value || book.name === selected.value).map(book => ({
     ...book,items:book.items
       .map(p => ({...p, match:snippet(p)}))
       .filter(p => p.match || book.name.toLowerCase().includes(term)),
@@ -59,7 +61,7 @@ function snippet(post: Post) {
   }
 }
 function target(note?:string) {
-  return {path:'/d/notes',query:{...route.query,note}};
+  return {path:'/d/notes',query:{...route.query,note,book:note ? selected.value || undefined : undefined}};
 }
 function open(id:string) {void router.push(target(id));}
 const library = ref<HTMLElement>();
@@ -68,12 +70,12 @@ watch(slug, async (id,previous) => {
   if (!previous) lastOpened = id;
   await nextTick();
   if (!id && lastOpened) {
-    const links = library.value?.querySelectorAll<HTMLElement>('.book');
+    const links = library.value?.querySelectorAll<HTMLElement>('[data-note]');
     Array.from(links ?? []).find(link=>link.dataset.note===lastOpened)?.focus();
   }
 });
-watch(current, post => {
-  if (route.path === '/d/notes') document.title = (post?.title ?? '笔记')+' · '+(site.value?.seo.title || site.value?.name || author.site);
+watch([current,selected], ([post,category]) => {
+  if (route.path === '/d/notes') document.title = (post?.title || category || '笔记')+' · '+(site.value?.seo.title || site.value?.name || author.site);
 }, {immediate:true});
 </script>
 <template>
@@ -83,8 +85,10 @@ watch(current, post => {
   />
   <main v-else ref="library" class="notebooks">
     <div class="section-heading">
-      <h1>笔记本</h1>
-      <p v-if="notes.length">{{ books.length }} 本&emsp;{{ notes.length }} 篇笔记</p>
+      <RouterLink v-if="selected" :to="target()" class="shelf-back">← 返回书架</RouterLink>
+      <h1>{{ selected || '笔记本' }}</h1>
+      <p v-if="selected">{{ activeBook?.items.length || 0 }} 篇笔记</p>
+      <p v-else-if="notes.length">{{ books.length }} 本&emsp;{{ notes.length }} 篇笔记</p>
     </div>
     <section class="volumes">
       <div v-if="phase==='loading'||lookup==='loading'" role="status">正在打开书架…</div>
@@ -100,9 +104,22 @@ watch(current, post => {
           </label>
         </div>
         <div v-if="!shown.length" role="status">没有匹配的笔记。<button @click="query=''">清除筛选</button></div>
-        <div class="books">
+        <div v-if="selected" class="note-list">
+          <RouterLink v-for="item in shown[0]?.items" :key="item.slug" :to="target(item.slug)" class="note-card" :data-note="item.slug">
+            <div class="thumbnail" aria-hidden="true">
+              <img v-if="item.cover || activeBook?.cover" :src="item.cover || activeBook?.cover" loading="lazy" alt="" />
+              <span v-else>{{ item.title.match(/^[A-Za-z]{2,8}/)?.[0] || item.title.slice(0, 2) }}</span>
+            </div>
+            <div>
+              <time>{{ item.date }}</time>
+              <h2>{{ item.title }}</h2>
+              <p>{{ item.excerpt }}</p>
+            </div>
+          </RouterLink>
+        </div>
+        <div v-else class="books">
           <div v-for="book in shown" :key="book.name" class="volume">
-            <RouterLink aria-current-value="false" :to="target(book.items[0]!.slug)" class="book" :data-note="book.items[0]!.slug" :style="{'--cloth':book.color}">
+            <RouterLink aria-current-value="false" :to="{path:'/d/notes', query:{...route.query,book:book.name,note:undefined}}" class="book" :style="{'--cloth':book.color}">
               <div class="binding">
                 <img v-if="book.cover" :src="book.cover" alt="" />
               </div>
@@ -113,7 +130,7 @@ watch(current, post => {
               </div>
             </RouterLink>
             <div class="titles">
-              <RouterLink v-for="item in book.items" :key="item.slug" aria-current-value="false" :to="target(item.slug)">
+              <RouterLink v-for="item in book.items" :key="item.slug" aria-current-value="false" :to="target(item.slug)" :data-note="item.slug">
                 {{ item.title }}
                 <span v-if="item.match" class="snippet">{{ item.match.before }}<mark>{{ item.match.hit }}</mark>{{ item.match.after }}</span>
               </RouterLink>
@@ -145,7 +162,7 @@ h1 {font-size:clamp(34px,4vw,56px)}
 .book {display:block}
 .binding {position:relative;aspect-ratio:.84;margin:0 auto 24px;background:var(--cloth);color:#fffaf0;border-radius:3px 9px 9px 3px;box-shadow:inset 1px 0 #fff6,0 3px #ece3cf,0 4px var(--cloth),0 10px 18px #112e4024;overflow:hidden;transition:transform .28s}
 .binding::before {content:'';position:absolute;inset:0 auto 0 0;width:8%;background:linear-gradient(90deg,#001c3540,#ffffff17 40%,#0002 86%,#0004);border-right:1px solid #fff3}
-.binding img {width:100%;height:65%}
+.binding img {width:100%;height:100%;object-fit:cover}
 .binding h2 {position:absolute;bottom:11%;left:14%;font:normal clamp(21px,2vw,30px)/1.2 var(--title);letter-spacing:.1em}
 .book:is(:hover,:focus-visible) .binding {transform:translateY(-5px)}
 .index {justify-content:space-between;font-size:13px;color:var(--muted)}
@@ -157,7 +174,21 @@ time {font:14px Georgia}
 .window .books {display:block}
 .window .volume {position:relative;min-height:146px;padding:0 0 25px 140px;border-bottom:1px solid var(--edge);margin-bottom:26px}
 .window .binding {position:absolute;left:0;top:0;width:100px;aspect-ratio:.82}
-.window .binding img {height:88%}
+.note-card {display:flex;gap:clamp(20px,3vw,36px);padding:26px 0;border-bottom:1px solid var(--edge);align-items:center}
+.thumbnail {position:relative;flex:0 0 32%;aspect-ratio:16/10;overflow:hidden;border-radius:7px;display:grid;place-items:center;background:#294e59;color:#fff9eb;container-type:inline-size}
+.thumbnail img {width:100%;height:100%;position:absolute;object-fit:cover}
+.note-card:nth-child(even) .thumbnail {background:#78604b}
+.thumbnail span {display:grid;place-items:center;position:absolute;inset:9%;border-block:1px solid #fff5;font:500 14cqw/1 Georgia,var(--title);letter-spacing:.06em}
+.thumbnail span::after {content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,transparent 0 5px,#fff2 5px 6px);clip-path:polygon(74% 100%,100% 52%,100% 100%)}
+.note-card div {min-width:0;overflow-wrap:anywhere}
+.note-card h2 {font:600 clamp(20px,2vw,26px)/1.45 var(--title);margin:9px 0}
+.note-card:hover h2,.shelf-back {color:var(--accent)}
+.note-card p,.note-card time {color:var(--muted);line-height:1.75}
+.note-card p {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media(max-width:600px) {
+  .note-card {display:block;padding:18px 0}
+  .thumbnail {width:100%;margin-bottom:12px}
+}
 .window .index {display:grid;grid-template-columns:auto 1fr;gap:4px 20px}
 .window .index h2 {grid-column:1/-1;color:var(--ink);font-size:23px}
 @media(max-width:960px) {

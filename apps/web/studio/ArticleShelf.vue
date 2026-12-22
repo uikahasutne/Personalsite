@@ -21,6 +21,7 @@ const gallery = computed(() => field('view') === 'grid');
 const search = ref(field('q'));
 watch(() => field('q'), (q) => { search.value = q; });
 const entries = computed(() => props.rows.filter(p => section(p, props.mode) === 0));
+const categoryCover = computed(() => category.value && entries.value.find(p => p.category === category.value)?.categoryCover);
 const categories = computed(() => [...new Set(entries.value.map(p => p.category || '未分类'))]);
 const results = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -82,6 +83,7 @@ watch(() => props.phase, async (phase) => {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="gallery?'M3 5h18M3 12h18M3 19h18':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'" /></svg>
           </button>
         </div>
+        <img v-if="categoryCover" class="category-cover" :src="categoryCover" :alt="category" />
         <div v-if="search || month || collection || category" class="applied">
           <span role="status">{{ [collection, month, results.length + ' 篇'].filter(Boolean).join(' · ') }}</span>
           <button @click="reset">清除筛选 ×</button>
@@ -119,6 +121,7 @@ watch(() => props.phase, async (phase) => {
   </main>
 </template>
 <style scoped>
+.category-cover {width:100%;height:clamp(120px,19vw,240px);object-fit:cover;border-radius:10px;margin:20px 0 0}
 .shelf {
   display:grid;
   grid-template-columns:minmax(0,1fr) 248px;

@@ -19,7 +19,7 @@ const settings = await (await publicFile('/api/v1/settings')).json();
 const media = {};
 const images = new Map();
 const embedded = posts.flatMap(p => p.markdown.match(/\/api\/v1\/media\/[0-9a-f]{32}/g) ?? []);
-for (const path of new Set([...embedded,settings.logo,settings.avatar,...Object.values(settings.backgrounds)])) {
+for (const path of new Set([...embedded,...posts.flatMap(p=>[p.cover,p.categoryCover]),settings.logo,settings.avatar,...Object.values(settings.backgrounds)])) {
   if (!path) continue;
   if (!/^\/api\/v1\/media\/[0-9a-f]{32}$/.test(path)) throw Error('站点图片路径无效');
   const response = await publicFile(path);
@@ -30,6 +30,8 @@ for (const path of new Set([...embedded,settings.logo,settings.avatar,...Object.
   images.set(file,new Uint8Array(await response.arrayBuffer()));
 }
 for (const post of posts) {
+  if (post.categoryCover) post.categoryCover = media[post.categoryCover];
+  if (post.cover) post.cover = media[post.cover];
   post.markdown = post.markdown.replace(/\/api\/v1\/media\/[0-9a-f]{32}/g, path => media[path]);
 }
 const escapeHtml = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');

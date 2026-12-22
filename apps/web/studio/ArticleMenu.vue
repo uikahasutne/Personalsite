@@ -14,7 +14,7 @@ const groups = computed(() => {
   const map = new Map<string, Post[]>();
   for (const post of props.rows) {
     if (section(post, props.mode) !== (props.notes ? 1 : 0)) continue;
-    const name = post.category || '未分类';
+    const name = props.notes ? post.notebook || '公开笔记' : post.category || '未分类';
     const list = map.get(name) ?? [];
     list.push(post);
     map.set(name, list);

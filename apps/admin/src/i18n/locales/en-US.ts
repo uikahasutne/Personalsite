@@ -7,6 +7,16 @@ import { enUS as featureEnUS } from '../features/en-US'
 
 export const enUS: Messages = {
   section: {
+    categoryCover: 'Category cover',
+    cover: 'Cover',
+    uploadCover: 'Upload cover',
+    chooseCover: 'Choose from library',
+    removeCover: 'Remove cover',
+    coverError: 'Image processing failed. Retry.',
+    emptyMedia: 'No images',
+    prevMedia: 'Previous',
+    nextMedia: 'Next',
+    closeMedia: 'Close library',
     label: 'Section',
     article: 'Articles',
     note: 'Notes',

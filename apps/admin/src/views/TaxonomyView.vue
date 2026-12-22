@@ -31,6 +31,7 @@ import ActionConfirmDialog from '@/components/taxonomy/ActionConfirmDialog.vue'
 import { classifyTaxonomyError, type TaxonomyErrorKind } from '@/components/taxonomy/errors'
 import { useI18n } from '@/i18n'
 import { useTaxonomyI18n } from '@/i18n/taxonomy'
+import CoverField from '@/components/editor/CoverField.vue'
 import { useAuthStore } from '@/stores/auth'
 
 interface FailureInfo {
@@ -786,6 +787,7 @@ onMounted(() => {
                     }}
                   </dd>
                 </dl>
+                <CoverField v-if="kind === 'categories'" v-model="term.coverUrl" :category-id="term.id" />
               </div>
               <div class="term-item__actions">
                 <el-button

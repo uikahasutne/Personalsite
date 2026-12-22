@@ -6,6 +6,16 @@ import { zhCN as featureZhCN } from '../features/zh-CN'
 
 export const zhCN = {
   section: {
+    categoryCover: '分类封面',
+    cover: '内容封面',
+    uploadCover: '上传封面',
+    chooseCover: '从媒体库选择',
+    removeCover: '移除封面',
+    coverError: '图片读取失败，请重试',
+    emptyMedia: '暂无图片',
+    prevMedia: '上一页',
+    nextMedia: '下一页',
+    closeMedia: '收起媒体库',
     label: '发布分区',
     article: '文章',
     note: '笔记',

@@ -12,6 +12,7 @@ export interface AdminArticleSummary {
   id: string
   slug: string
   contentType: ContentType
+  coverUrl: string
   title: string
   excerpt: string
   category: Term | null
@@ -35,6 +36,7 @@ export interface AdminArticlePage {
 
 export interface ArticleEditInput {
   contentType: ContentType
+  coverUrl: string
   title: string
   slug: string
   markdown: string
@@ -114,6 +116,7 @@ function parseSummary(value: unknown): AdminArticleSummary {
   return {
     id: value.id,
     slug: value.slug,
+    coverUrl: typeof value.coverUrl === 'string' ? value.coverUrl : '',
     contentType: value.contentType === 'NOTE' ? 'NOTE' : 'ARTICLE',
     title: value.title,
     excerpt: value.excerpt,

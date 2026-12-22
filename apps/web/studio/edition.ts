@@ -57,7 +57,9 @@ export const labels = {
   en: ['Home', 'Writing', 'Life', 'About'],
   ja: ['ホーム', '記事', '暮らし', '自己紹介'],
 };
-export type Post = (typeof posts)[number] & {
+export type Post = Omit<(typeof posts)[number], 'cover'> & {
+  cover: string;
+  categoryCover?: string;
   tags?: string[];
   contentType?: 'ARTICLE' | 'NOTE';
   related?: {slug:string;title:string}[];
@@ -72,7 +74,8 @@ const convert = (p: Summary): Post => ({
   category: p.category?.name ?? '',
   tags: p.tags.map(t => t.name),
   contentType: p.contentType, notebook: p.contentType === 'NOTE' ? p.category?.name : undefined,
-  cover: '',
+  categoryCover: p.category?.coverUrl,
+  cover: p.coverUrl,
   markdown: '',
 });
 export async function read(mode: string, slug: string, retry: boolean): Promise<Post[]> {

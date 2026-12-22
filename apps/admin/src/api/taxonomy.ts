@@ -5,6 +5,7 @@ export type TermKind = 'categories' | 'tags'
 export interface CountedTerm {
   id: string
   name: string
+  coverUrl: string
   articleCount: number
 }
 
@@ -72,7 +73,7 @@ function parseCountedTerm(value: unknown): CountedTerm {
   ) {
     throw invalidResponse()
   }
-  return { id: value.id, name: value.name, articleCount: value.articleCount }
+  return { id: value.id, name: value.name, coverUrl: typeof value.coverUrl === 'string' ? value.coverUrl : '', articleCount: value.articleCount }
 }
 
 function parseTermPage(value: unknown): TermPage {

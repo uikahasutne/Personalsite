@@ -45,7 +45,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
 <template>
   <main class="note-page" :data-reading="theme" :class="{focused}" :style="{'--measure':measure+'px','--size':size+'px','--leading':leading}">
     <div class="actions">
-      <RouterLink aria-current-value="false" class="shelf-back" :to="{path:'/d/notes',query:{...route.query,note:undefined}}">← 返回书架</RouterLink>
+      <RouterLink aria-current-value="false" class="shelf-back" :to="{path:'/d/notes',query:{...route.query,note:undefined,book:book?.name}}">← 返回{{ book?.name || '书架' }}</RouterLink>
       <select :value="theme" :aria-label="notebookText.theme" @change="applyTheme">
         <option v-for="(label,id) in readingThemes" :key="id" :value="id">{{ label }}</option>
       </select>
@@ -55,7 +55,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
     <div class="workspace">
       <aside v-if="!focused" class="tree" :class="{expanded}">
         <div v-for="b in books" :key="b.name">
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h15v18H4zM8 3v18M11 8h5" /></svg>{{ b.name }}</h2>
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h15v18H4zM8 3v18M11 8h5" /></svg><RouterLink :to="{path:'/d/notes',query:{...route.query,note:undefined,book:b.name}}">{{ b.name }}</RouterLink></h2>
           <RouterLink
             v-for="item in b.items" :key="item.slug" :to="{path:'/d/notes',query:{...route.query,note:item.slug}}"
             :aria-current-value="post.slug===item.slug?'page':'false'"
@@ -68,6 +68,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         </div>
         <small v-if="themeTemporary" role="status">{{ notebookText.temporary }}</small>
         <h1>{{ post.title }}</h1>
+        <img v-if="post.cover" class="note-cover" :src="post.cover" alt="" />
         <PostTags :tags="post.tags" />
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
         <p v-else-if="!source" role="status">正在加载正文…</p>
@@ -158,4 +159,7 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
   .actions button {font-size:13px}
   .byline {font-size:13px}
 }
+.tree h2 a {border:0;margin:0;padding:0;font:inherit;color:inherit}
+.tree h2 a:hover {color:var(--accent)}
+.note-cover {width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-bottom:16px}
 </style>
