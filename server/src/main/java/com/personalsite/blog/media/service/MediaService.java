@@ -61,7 +61,23 @@ public class MediaService {
     public record StoredMedia(String mimeType, byte[] bytes) {
     }
 
+    private static void validateFolder(String folder) {
+        if (folder == null || !java.util.Set.of("OTHER","COVER","ARTICLE","NOTE","MOMENT").contains(folder))
+            throw ApiException.validation();
+    }
+
+    @Transactional
+    public void move(String id, String folder) {
+        validateFolder(folder);
+        if (mediaMapper.move(RequestParams.requiredId(id), folder) == 0) throw ApiException.mediaNotFound();
+    }
+
     public Media upload(String rawOriginalName, byte[] originalBytes) {
+        return upload(rawOriginalName, originalBytes, "OTHER");
+    }
+
+    public Media upload(String rawOriginalName, byte[] originalBytes, String folder) {
+        validateFolder(folder);
         String originalName = sanitizeOriginalName(rawOriginalName);
         if (originalBytes == null || originalBytes.length == 0) {
             throw ApiException.invalidImage();
@@ -76,6 +92,7 @@ public class MediaService {
         asset.setOriginalName(originalName);
         asset.setMimeType(normalized.mimeType());
         asset.setSizeBytes((long) normalized.bytes().length);
+        asset.setFolder(folder);
         asset.setWidth(normalized.width());
         asset.setHeight(normalized.height());
         asset.setCreatedAt(now);
@@ -117,13 +134,19 @@ public class MediaService {
 
     @Transactional(readOnly = true)
     public PageResponse<Media> list(String pageRaw, String sizeRaw, String qRaw) {
+        return list(pageRaw, sizeRaw, qRaw, null);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<Media> list(String pageRaw, String sizeRaw, String qRaw, String folder) {
+        if (folder != null) validateFolder(folder);
         int page = RequestParams.page(pageRaw);
         int size = RequestParams.size(sizeRaw);
         String qLike = buildQueryLike(qRaw);
-        long total = mediaMapper.countMediaPage(qLike);
+        long total = mediaMapper.countMediaPage(folder, qLike);
         List<MediaAsset> rows = total == 0
                 ? List.of()
-                : mediaMapper.selectMediaPage(qLike, size, (long) (page - 1) * size);
+                : mediaMapper.selectMediaPage(folder, qLike, size, (long) (page - 1) * size);
         List<Media> items = rows.stream().map(MediaService::toMedia).toList();
         return new PageResponse<>(items, page, size, total);
     }
@@ -203,7 +226,7 @@ public class MediaService {
                 asset.getWidth() == null ? 0 : asset.getWidth(),
                 asset.getHeight() == null ? 0 : asset.getHeight(),
                 mediaUrl(asset.getStorageKey()),
-                toInstant(asset.getCreatedAt()));
+                toInstant(asset.getCreatedAt()), asset.getFolder());
     }
 
     private static Instant toInstant(LocalDateTime value) {

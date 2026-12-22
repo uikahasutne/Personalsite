@@ -81,6 +81,7 @@ public class ProfileService {
         mediaReferenceGuard.lockAndRequireExisting(input.mediaKeys());
         current.setIntro(input.intro());
         current.setAvatar(input.avatar());
+        if (input.photo() != null) current.setPhoto(input.photo());
         current.setSocials(writeJson(input.socials()));
         current.setTechStack(writeJson(input.techStack()));
         current.setUpdatedAt(MomentTimes.nowUtc());
@@ -90,12 +91,12 @@ public class ProfileService {
         return toView(current);
     }
 
-    record ValidatedProfile(String intro, String avatar, List<SocialLink> socials, List<String> techStack,
+    record ValidatedProfile(String intro, String avatar, String photo, List<SocialLink> socials, List<String> techStack,
                             Set<String> mediaKeys) {
     }
 
     static ValidatedProfile validate(JsonNode body) {
-        JsonFields.requireExactFields(body, TOP_FIELDS);
+        JsonFields.requireExactFields(body, body.has("photo") ? JsonFields.fields("intro", "avatar", "photo", "socials", "techStack") : TOP_FIELDS);
         String intro = JsonFields.requireMaxText(body, "intro", MAX_INTRO);
         Set<String> mediaKeys = new LinkedHashSet<>();
         String avatar = JsonFields.optionalMedia(body, "avatar", mediaKeys);
@@ -103,7 +104,7 @@ public class ProfileService {
         mediaKeys.addAll(MediaUrls.extractKeys(intro));
         List<SocialLink> socials = validateSocials(body.get("socials"));
         List<String> techStack = JsonFields.shortTextList(body, "techStack", MAX_TECH, MAX_TECH_ITEM);
-        return new ValidatedProfile(intro, avatar, socials, techStack, Set.copyOf(mediaKeys));
+        return new ValidatedProfile(intro, avatar, body.has("photo") ? JsonFields.optionalMedia(body, "photo", mediaKeys) : null, socials, techStack, Set.copyOf(mediaKeys));
     }
 
     private static List<SocialLink> validateSocials(JsonNode node) {
@@ -131,6 +132,7 @@ public class ProfileService {
         return new ProfileView(
                 entity.getIntro() == null ? "" : entity.getIntro(),
                 entity.getAvatar() == null ? "" : entity.getAvatar(),
+                entity.getPhoto(),
                 readJson(entity.getSocials(), SOCIAL_LIST),
                 readJson(entity.getTechStack(), STRING_LIST));
     }

@@ -12,13 +12,16 @@ import java.util.List;
 
 @Mapper
 public interface MediaMapper {
+    @org.apache.ibatis.annotations.Update("UPDATE media SET folder = #{folder} WHERE id = #{id}")
+    int move(@Param("id") Long id, @Param("folder") String folder);
 
-    @Insert("INSERT INTO media (storage_key, original_name, mime_type, size_bytes, width, height, created_at) "
-            + "VALUES (#{storageKey}, #{originalName}, #{mimeType}, #{sizeBytes}, #{width}, #{height}, #{createdAt})")
+
+    @Insert("INSERT INTO media (storage_key, original_name, folder, mime_type, size_bytes, width, height, created_at) "
+            + "VALUES (#{storageKey}, #{originalName}, #{folder}, #{mimeType}, #{sizeBytes}, #{width}, #{height}, #{createdAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertMedia(MediaAsset media);
 
-    @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+    @Select("SELECT id, storage_key, original_name, folder, mime_type, size_bytes, width, height, created_at "
             + "FROM media WHERE id = #{id}")
     MediaAsset selectMediaById(@Param("id") Long id);
 
@@ -26,7 +29,7 @@ public interface MediaMapper {
      * Locks the media row for the duration of the current transaction. Used by delete before
      * checking references so writers that add references (settings/articles) are serialized.
      */
-    @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+    @Select("SELECT id, storage_key, original_name, folder, mime_type, size_bytes, width, height, created_at "
             + "FROM media WHERE id = #{id} FOR UPDATE")
     MediaAsset selectMediaByIdForUpdate(@Param("id") Long id);
 
@@ -53,7 +56,7 @@ public interface MediaMapper {
             + "</script>")
     List<Long> selectIdsByIdsForUpdate(@Param("ids") List<Long> ids);
 
-    @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+    @Select("SELECT id, storage_key, original_name, folder, mime_type, size_bytes, width, height, created_at "
             + "FROM media WHERE storage_key = #{storageKey}")
     MediaAsset selectMediaByStorageKey(@Param("storageKey") String storageKey);
 
@@ -62,7 +65,7 @@ public interface MediaMapper {
      * media dimensions after acquiring the shared media row lock in ascending id order. Returns
      * null when the row is missing or was concurrently deleted.
      */
-    @Select("SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+    @Select("SELECT id, storage_key, original_name, folder, mime_type, size_bytes, width, height, created_at "
             + "FROM media WHERE storage_key = #{storageKey} FOR UPDATE")
     MediaAsset selectMediaByStorageKeyForUpdate(@Param("storageKey") String storageKey);
 
@@ -70,15 +73,16 @@ public interface MediaMapper {
     int deleteMediaById(@Param("id") Long id);
 
     @Select("<script>"
-            + "SELECT id, storage_key, original_name, mime_type, size_bytes, width, height, created_at "
+            + "SELECT id, storage_key, original_name, folder, mime_type, size_bytes, width, height, created_at "
             + "FROM media "
             + "<where>"
             + "<if test='qLike != null'>original_name LIKE CONCAT('%', #{qLike}, '%') ESCAPE '!'</if>"
+            + "<if test='folder != null'> AND folder = #{folder}</if>"
             + "</where> "
             + "ORDER BY created_at DESC, id DESC "
             + "LIMIT #{limit} OFFSET #{offset}"
             + "</script>")
-    List<MediaAsset> selectMediaPage(@Param("qLike") String qLike,
+    List<MediaAsset> selectMediaPage(@Param("folder") String folder, @Param("qLike") String qLike,
                                      @Param("limit") int limit,
                                      @Param("offset") long offset);
 
@@ -86,7 +90,8 @@ public interface MediaMapper {
             + "SELECT COUNT(*) FROM media "
             + "<where>"
             + "<if test='qLike != null'>original_name LIKE CONCAT('%', #{qLike}, '%') ESCAPE '!'</if>"
+            + "<if test='folder != null'> AND folder = #{folder}</if>"
             + "</where>"
             + "</script>")
-    long countMediaPage(@Param("qLike") String qLike);
+    long countMediaPage(@Param("folder") String folder, @Param("qLike") String qLike);
 }

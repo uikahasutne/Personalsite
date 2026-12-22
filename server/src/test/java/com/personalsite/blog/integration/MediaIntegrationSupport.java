@@ -252,7 +252,7 @@ abstract class MediaIntegrationSupport {
 
     protected static void assertMediaShape(JsonNode media) {
         assertEquals(new LinkedHashSet<>(List.of(
-                        "id", "originalName", "mimeType", "sizeBytes", "width", "height", "url", "createdAt")),
+                        "id", "originalName", "mimeType", "sizeBytes", "width", "height", "url", "createdAt", "folder")),
                 fieldNames(media), "Media field names");
         assertTrue(media.path("id").isTextual() && media.path("id").asText().matches("\\d+"),
                 "id is a decimal string");

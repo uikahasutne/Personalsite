@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface ProfileMapper {
 
-    String COLUMNS = "id, intro, avatar, socials, tech_stack, updated_at";
+    String COLUMNS = "id, intro, avatar, photo, socials, tech_stack, updated_at";
 
     @Select("SELECT " + COLUMNS + " FROM profile WHERE id = 1")
     ProfileEntity selectProfile();
@@ -17,7 +17,7 @@ public interface ProfileMapper {
     @Select("SELECT " + COLUMNS + " FROM profile WHERE id = 1 FOR UPDATE")
     ProfileEntity selectProfileForUpdate();
 
-    @Update("UPDATE profile SET intro = #{profile.intro}, avatar = #{profile.avatar}, "
+    @Update("UPDATE profile SET intro = #{profile.intro}, avatar = #{profile.avatar}, photo = #{profile.photo}, "
             + "socials = #{profile.socials}, tech_stack = #{profile.techStack}, updated_at = #{profile.updatedAt} "
             + "WHERE id = 1")
     int updateProfile(@Param("profile") ProfileEntity profile);

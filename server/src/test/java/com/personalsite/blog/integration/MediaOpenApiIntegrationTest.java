@@ -67,7 +67,7 @@ class MediaOpenApiIntegrationTest {
         JsonNode schemas = docs.path("components").path("schemas");
         assertTrue(schemas.has("Media"), "Media schema documented");
         JsonNode mediaProps = schemas.path("Media").path("properties");
-        for (String field : List.of("id", "originalName", "mimeType", "sizeBytes", "width", "height", "url", "createdAt")) {
+        for (String field : List.of("id", "originalName", "mimeType", "sizeBytes", "width", "height", "url", "createdAt", "folder")) {
             assertTrue(mediaProps.has(field), "Media schema includes " + field);
         }
         assertFalse(mediaProps.has("storageKey"), "Media schema never exposes storageKey");

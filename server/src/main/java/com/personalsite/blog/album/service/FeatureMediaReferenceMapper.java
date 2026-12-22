@@ -20,8 +20,8 @@ public interface FeatureMediaReferenceMapper {
             + "(SELECT COUNT(*) FROM album_photo WHERE image = #{url}) + "
             + "(SELECT COUNT(*) FROM project WHERE cover = #{url}) + "
             + "(SELECT COUNT(*) FROM project WHERE JSON_CONTAINS(tech_stack, JSON_QUOTE(#{url}))) + "
-            + "(SELECT COUNT(*) FROM moment WHERE JSON_CONTAINS(images, JSON_QUOTE(#{url}))) + "
-            + "(SELECT COUNT(*) FROM profile WHERE id = 1 AND avatar = #{url})")
+            + "(SELECT COUNT(*) FROM moment WHERE JSON_CONTAINS(images, JSON_QUOTE(#{url})) OR INSTR(text, #{url}) > 0) + "
+            + "(SELECT COUNT(*) FROM profile WHERE id = 1 AND (avatar = #{url} OR photo = #{url}))")
     long countReferences(@Param("url") String url);
 
     /**

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -34,7 +35,7 @@ import java.util.Set;
 @SecurityRequirement(name = "bearerAuth")
 public class AdminMediaController {
 
-    private static final Set<String> LIST_PARAMS = Set.of("page", "size", "q");
+    private static final Set<String> LIST_PARAMS = Set.of("page", "size", "q", "folder");
 
     private final MediaService mediaService;
 
@@ -49,7 +50,13 @@ public class AdminMediaController {
         return mediaService.list(
                 request.getParameter("page"),
                 request.getParameter("size"),
-                request.getParameter("q"));
+                request.getParameter("q"), request.getParameter("folder"));
+    }
+
+    @PutMapping("/{id}/folder")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void move(@PathVariable String id, @RequestParam String folder) {
+        mediaService.move(id, folder);
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -62,8 +69,8 @@ public class AdminMediaController {
         if (!(request instanceof MultipartHttpServletRequest multipart)) {
             throw ApiException.unsupportedMediaType();
         }
-        // Only the single "file" part is allowed: no extra form fields, query params or files.
-        rejectUnknownParams(multipart, Set.of());
+        // Only the single file part and optional folder are allowed.
+        rejectUnknownParams(multipart, Set.of("folder"));
         Map<String, List<MultipartFile>> fileMap = multipart.getMultiFileMap();
         int totalFiles = fileMap.values().stream().mapToInt(List::size).sum();
         if (totalFiles != 1 || !fileMap.containsKey("file")) {
@@ -85,7 +92,8 @@ public class AdminMediaController {
         } catch (IOException ex) {
             throw ApiException.invalidImage();
         }
-        return mediaService.upload(uploaded.getOriginalFilename(), bytes);
+        String folder = request.getParameter("folder");
+        return mediaService.upload(uploaded.getOriginalFilename(), bytes, folder == null ? "OTHER" : folder);
     }
 
     @DeleteMapping("/{id}")

@@ -207,8 +207,8 @@ class MediaServiceTest {
 
     @Test
     void listEscapesWildcardCharactersInQueryAndMapsMediaShape() {
-        when(mapper.countMediaPage("!%!_!!")).thenReturn(1L);
-        when(mapper.selectMediaPage("!%!_!!", 20, 0L)).thenReturn(List.of(asset(3L, KEY)));
+        when(mapper.countMediaPage(null, "!%!_!!")).thenReturn(1L);
+        when(mapper.selectMediaPage(null, "!%!_!!", 20, 0L)).thenReturn(List.of(asset(3L, KEY)));
         MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
         PageResponse<Media> page = service.list("1", "20", " %_! ");
@@ -221,8 +221,8 @@ class MediaServiceTest {
         assertEquals("3", media.id());
         assertEquals("/api/v1/media/" + KEY, media.url());
         assertEquals("image/png", media.mimeType());
-        verify(mapper).countMediaPage("!%!_!!");
-        verify(mapper).selectMediaPage("!%!_!!", 20, 0L);
+        verify(mapper).countMediaPage(null, "!%!_!!");
+        verify(mapper).selectMediaPage(null, "!%!_!!", 20, 0L);
 
         ApiException tooLong = assertThrows(ApiException.class,
                 () -> service.list("1", "20", "x".repeat(101)));

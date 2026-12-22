@@ -7,6 +7,9 @@ public class ProfileEntity {
     private Long id;
     private String intro;
     private String avatar;
+    private String photo;
+    public String getPhoto() { return photo; }
+    public void setPhoto(String photo) { this.photo = photo; }
     private String socials;
     private String techStack;
     private LocalDateTime updatedAt;

@@ -151,6 +151,7 @@ public class MomentService {
         }
         String text = body.has("text") ? JsonFields.requireMaxText(body, "text", MAX_TEXT) : "";
         Set<String> mediaKeys = new java.util.LinkedHashSet<>();
+        mediaKeys.addAll(com.personalsite.blog.media.service.MediaUrls.extractKeys(text));
         List<String> images = body.has("images")
                 ? JsonFields.mediaArray(body, "images", MAX_IMAGES, mediaKeys) : List.of();
         if (text.isBlank() && images.isEmpty()) {

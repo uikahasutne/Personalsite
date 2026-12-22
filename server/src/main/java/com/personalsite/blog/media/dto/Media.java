@@ -17,6 +17,7 @@ public record Media(
         @Schema(description = "图片宽度（像素）") int width,
         @Schema(description = "图片高度（像素）") int height,
         @Schema(description = "固定访问地址 /api/v1/media/{key}") String url,
-        @Schema(description = "创建时间（UTC ISO-8601）") Instant createdAt
+        @Schema(description = "创建时间（UTC ISO-8601）") Instant createdAt,
+        String folder
 ) {
 }

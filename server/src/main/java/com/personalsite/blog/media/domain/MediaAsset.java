@@ -17,6 +17,9 @@ public class MediaAsset {
     private Long id;
     private String storageKey;
     private String originalName;
+    private String folder = "OTHER";
+    public String getFolder() { return folder; }
+    public void setFolder(String folder) { this.folder = folder; }
     private String mimeType;
     private Long sizeBytes;
     private Integer width;

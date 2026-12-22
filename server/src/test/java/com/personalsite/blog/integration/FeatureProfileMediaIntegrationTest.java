@@ -75,6 +75,27 @@ class FeatureProfileMediaIntegrationTest extends FeatureIntegrationSupport {
         return new String[]{body.path("id").asText(), body.path("url").asText()};
     }
 
+    @Test
+    void foldersPreserveLinksAndInlineImagesAndProfilePhotosBlockDeletion() {
+        String[] image = upload("inline.png", 4, 4);
+        String path = ADMIN_MEDIA + "/" + image[0];
+        assertEquals(204, putJson(path + "/folder?folder=MOMENT", Map.of(), adminToken).getStatusCode().value());
+        assertEquals(400, putJson(path + "/folder?folder=BAD", Map.of(), adminToken).getStatusCode().value());
+        var rows = getJson(ADMIN_MEDIA + "?folder=MOMENT", adminToken).getBody().path("items");
+        assertEquals(image[1], rows.get(0).path("url").asText());
+        assertEquals("MOMENT", rows.get(0).path("folder").asText());
+        var moment = createOk(ADMIN_MOMENTS, momentPayload(title("inline") + " ![](" + image[1] + ") end", List.of(), 0, false));
+        assertError(deleteJson(path, adminToken), 409, "MEDIA_IN_USE");
+        deleteOk(ADMIN_MOMENTS, moment.path("id").asText());
+        var profile = profilePayload("", "");
+        profile.put("photo", image[1]);
+        assertEquals(image[1], putJson(ADMIN_PROFILE, profile, adminToken).getBody().path("photo").asText());
+        assertError(deleteJson(path, adminToken), 409, "MEDIA_IN_USE");
+        profile.put("photo", "");
+        assertEquals(200, putJson(ADMIN_PROFILE, profile, adminToken).getStatusCode().value());
+        deleteOk(ADMIN_MEDIA, image[0]);
+    }
+
     private int mediaRowCount(String mediaId) {
         Integer count = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM media WHERE id = ?", Integer.class, Long.valueOf(mediaId));
