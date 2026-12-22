@@ -93,7 +93,13 @@ async function photo(event:Event){
 <template>
   <section class="journal" :aria-label="copy.local">
     <div v-if="!editing" class="bar">
-      <button @click="edit()">＋ {{ copy.add }}</button>
+      <button class="write-local" @click="edit()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M13 5H6a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6" />
+          <path d="m9 15 1-4 8-8a2.12 2.12 0 0 1 3 3l-8 8-4 1ZM16 5l3 3" />
+        </svg>
+        {{ copy.add }}
+      </button>
       <template v-if="subset.length">
         <select v-model="year" aria-label="记录年份">
           <option value="">{{ copy.year }}</option>
@@ -158,6 +164,13 @@ label {display:grid;gap:4px;min-width:0;margin-bottom:12px;color:var(--muted)}
 input,textarea,select {min-width:0;max-width:100%;border:1px solid var(--edge);padding:8px;color:var(--ink);background:var(--paper);border-radius:5px;font:inherit}
 textarea {resize:vertical}
 button {color:var(--accent);min-height:40px}
+.write-local {
+  display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 17px;
+  border-radius:13px;color:var(--paper);background:var(--accent);font-weight:500;
+  transition:background .18s;
+}
+.write-local:hover {background:color-mix(in srgb,var(--accent) 84%,var(--ink));color:var(--paper)}
+.write-local:focus-visible {outline:2px solid var(--accent);outline-offset:3px}
 small {color:var(--muted)}
 article {border-left:2px solid var(--edge);padding:8px 0 0 22px;margin:18px 0}
 h3 {font:500 23px/1.6 var(--title)}
