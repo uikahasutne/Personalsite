@@ -98,7 +98,7 @@ watch(
               @pointerenter="$event.pointerType === 'mouse' && (activeCategory = name)"
               @focusin="activeCategory = name"
             >
-              <RouterLink :to="articleLocation(name)" @click="close">{{ name }}</RouterLink>
+              <RouterLink :to="articleLocation(name)" aria-current-value="false" @click="close">{{ name }}</RouterLink>
               <button
                 type="button"
                 :aria-label="'预览' + name + (notes?'笔记':'文章')"
@@ -106,7 +106,7 @@ watch(
                 :aria-pressed="activeGroup[0] === name"
                 @click="activeCategory = name"
               >
-                ›
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
             </li>
           </ul>
@@ -157,10 +157,12 @@ svg {
   background: var(--paper);
   border: 1px solid var(--edge);
   box-shadow: 0 14px 32px #13283212;
-  padding: 26px 30px;
+  padding: 14px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 32px;
+  gap: 16px 22px;
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
   max-height: 68svh;
   overflow: auto;
 }
@@ -178,31 +180,55 @@ svg {
   display: block;
   text-align: left;
   line-height: 1.65;
-  padding: 7px 0;
+  padding: 9px 12px;
+  border-radius: 9px;
   text-wrap: pretty;
 }
 .category-index {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: clamp(12px, 3vw, 30px);
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  gap: 10px;
 }
 .category-index ul {
-  padding: 0 clamp(8px, 2vw, 24px) 0 0;
+  padding: 0 10px 0 0;
   margin: 0;
   list-style: none;
   border-right: 1px solid var(--edge);
 }
 .category-index li {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  border-radius: 10px;
 }
 .category-index li a {
   flex: 1;
+  min-width: 0;
+  padding-right: 0;
 }
 .category-index li.active {
+  background: #06192659;
+  font-weight: 600;
+}
+.category-index li.active button {
   color: var(--accent);
-  font-weight: bold;
+}
+.category-index li + li {
+  margin-top: 4px;
+}
+.catalog section a:is(:hover, :focus-visible) {
+  background: #06192659;
+}
+.article-nav .category-index :is(a, button):hover {
+  color: inherit;
+}
+.catalog :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.category-index li button svg {
+  width: 14px;
+  transform: rotate(-90deg);
 }
 .category-index li button {
   min-width: 32px;
@@ -221,10 +247,20 @@ svg {
     width: 100%;
     padding: 0;
   }
+  .category-index {
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    gap: 4px;
+  }
+  .category-index ul {
+    padding-right: 4px;
+  }
+  .article-nav .category-index a {
+    padding-inline: 6px;
+  }
   .catalog {
     grid-template-columns: 1fr;
     box-shadow: none;
-    padding: 16px;
+    padding: 10px;
     border: 0;
     border-block: 1px solid var(--edge);
     gap: 16px;
