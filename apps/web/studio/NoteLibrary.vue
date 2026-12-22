@@ -2,14 +2,13 @@
 import { site } from './site';
 import { publishedPostsOnly } from './edition';
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { groupNotes } from './notebooks';
 import { author, read, section, type Post } from './edition';
 const NotePage = defineAsyncComponent(() => import('./NotePage.vue'));
 const props = defineProps<{ rows:Post[]; mode:string; phase:string; still:boolean }>();
 defineEmits<{retry:[]}>();
 const route = useRoute();
-const router = useRouter();
 const live = computed(() => publishedPostsOnly || props.mode === 'api');
 const loaded = computed(() => props.rows.filter(p => section(p,props.mode) === 1));
 const extra = ref<Post>();
@@ -63,7 +62,6 @@ function snippet(post: Post) {
 function target(note?:string) {
   return {path:'/d/notes',query:{...route.query,note,book:note ? selected.value || undefined : undefined}};
 }
-function open(id:string) {void router.push(target(id));}
 const library = ref<HTMLElement>();
 let lastOpened = '';
 watch(slug, async (id,previous) => {
@@ -81,7 +79,7 @@ watch([current,selected], ([post,category]) => {
 <template>
   <NotePage
     v-if="current && (phase==='ready'||extra)" :key="current.slug" :post="current" :notes="notes" :live="live"
-    :still="still" @open="open"
+    :still="still"
   />
   <main v-else ref="library" class="notebooks">
     <div class="section-heading">

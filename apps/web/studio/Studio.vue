@@ -95,12 +95,6 @@ function showProfile() {
   profile.value?.showModal();
 }
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-const themeOptions = [
-  {id:'system',name:'跟随系统',icon:'M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM12 17v3m-4 0h8'},
-  {id:'time',name:'定时',hint:'定时 · 19:00–07:00 深色',icon:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2'},
-  {id:'light',name:'浅色',icon:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5'},
-  {id:'dark',name:'深色',icon:'M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z'},
-];
 const preference = ref((!preview && localStorage.studioTheme) || site.value?.studio.theme || 'system');
 watch(() => site.value?.studio.theme, value => {
   if (value && (preview || !localStorage.studioTheme)) { preference.value=value; syncTheme(); }
@@ -434,21 +428,6 @@ const siteStyle = computed(() => {
       <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="publishedPostsOnly ? 'api' : mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
         <span>{{ site?.footer || site?.name || '沿海手记' }}</span>
-        <div v-if="scene" class="theme-switch" role="group" aria-label="外观">
-          <button
-            v-for="option in themeOptions" :key="option.id" type="button"
-            :title="option.hint || option.name" :aria-label="option.hint || option.name"
-            :aria-pressed="preference===option.id" @click="chooseTheme(option.id)"
-          >
-            <svg
-              width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-            >
-              <path :d="option.icon" />
-            </svg>
-            <span v-if="preference===option.id">{{ option.name }}</span>
-          </button>
-        </div>
       </footer>
     </div>
     <button
@@ -470,19 +449,3 @@ const siteStyle = computed(() => {
     <button v-if="scene && landing && wallpaper" ref="restore" class="restore" aria-label="返回首页" @click="wallpaper = false" />
   </div>
 </template>
-
-<style scoped>
-.theme-switch {
-  display:inline-flex;align-items:center;padding:2px;border-radius:16px;
-  background:var(--paper);border:1px solid var(--edge);color:var(--muted);
-}
-.theme-switch button {
-  display:flex;align-items:center;justify-content:center;gap:7px;min-width:44px;
-  border-radius:13px;font-size:13px;white-space:nowrap;transition:background .18s,color .18s;
-}
-.theme-switch button:hover {color:var(--accent)}
-.theme-switch button[aria-pressed=true] {
-  background:color-mix(in srgb,var(--accent) 12%,var(--paper));color:var(--accent);padding:0 12px;
-}
-.theme-switch button:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
-</style>

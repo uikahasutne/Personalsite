@@ -11,10 +11,8 @@ import ChapterOutline from './ChapterOutline.vue';
 import ReadingTools from './ReadingTools.vue';
 import ReadingSettings from './ReadingSettings.vue';
 import { useReadingPreferences } from './readingPreferences';
-import NoteGraph from './NoteGraph.vue';
 
 const props = defineProps<{post:Post;notes:Post[];live:boolean;still:boolean}>();
-defineEmits<{open:[id:string]}>();
 const route = useRoute();
 const books = computed(()=>groupNotes(props.notes,props.live));
 const book = computed(()=>books.value.find(b=>b.items.some(p=>p.slug===props.post.slug)));
@@ -78,7 +76,6 @@ onMounted(()=>{if (props.live && !source.value) void load();});
       </article>
       <aside v-show="!focused" class="related">
         <ChapterOutline :toc="toc" :active="active" :visible="!focused" label="本篇目录" @jump="tools?.jump($event)" />
-        <NoteGraph :live="live" :notes="notes" :slug="post.slug" @open="$emit('open',$event)" />
       </aside>
     </div>
     <ReadingTools v-if="source && !failed" ref="tools" :slug="post.slug" :toc="toc" :still="still" @section="active=$event">
@@ -120,7 +117,7 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
 .tree>div {margin-bottom:28px}
 .tree a {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;border-left:2px solid var(--edge);padding-left:16px;margin:12px 0 0 7px;font-size:14px;color:var(--muted)}
 .tree a:is([aria-current='page'],:hover) {color:var(--accent);border-color:currentColor}
-.related {display:grid;gap:26px;min-width:0;top:24px;max-height:calc(100dvh - 164px);scrollbar-width:thin}
+.related {min-width:0;top:24px;max-height:calc(100dvh - 164px);scrollbar-width:thin}
 #prose :deep(.md-content p) {color:var(--ink)}
 #prose :deep(.md-reader) {font-size:var(--size);line-height:var(--leading);overflow-wrap:anywhere}
 .window .note-page {width:96%;max-width:1320px}
@@ -145,16 +142,12 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
   .actions .toggle {display:block}
 }
 @media(max-width:850px){
-  .related :deep(.note-outline) {display:none}
+  .related {display:none}
   .workspace {display:flex;flex-direction:column;gap:24px}
   .workspace>* {width:100%;max-width:740px;margin:auto}
-  .related {position:static;max-height:none;overflow:visible}
-  .related {display:contents}
   .tree.expanded {order:-2}
-  .related :deep(.note-graph) {width:100%}
   .note-page {width:90%;margin-top:0}
   .note-page .workspace {gap:12px}
-  .workspace .related :deep(.graph) {max-width:340px;margin-inline:auto}
   .actions {margin-bottom:18px}
   .actions button {font-size:13px}
   .byline {font-size:13px}

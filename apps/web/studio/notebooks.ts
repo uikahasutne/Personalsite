@@ -34,6 +34,4 @@ export function loadNoteTheme(): NoteTheme {
 
 export const notebookText = {
   theme:'笔记主题', temporary:'浏览器未能保存，设置只在本页有效。',
-  links:'知识关联', link:'关联另一篇笔记', add:'添加', remove:'解除关联', local:'手动关联仅存于本机',
-  saveError:'此浏览器无法保存关联，请检查存储权限。',
 };
