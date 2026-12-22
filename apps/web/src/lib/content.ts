@@ -1,10 +1,11 @@
+import { isValidMediaUrl } from './settings';
 export const COLLECTIONS_PAGE_SIZE = 24;
 export const MOMENTS_PAGE_SIZE = 10;
 
 // Validates a local media URL; anything else is dropped so broken or unsafe
 // values never reach an <img src>.
 export function safeMediaUrl(value: string | null | undefined): string {
-  return typeof value === 'string' && /^\/api\/v1\/media\/[0-9a-f]{32}$/.test(value)
+  return isValidMediaUrl(value)
     ? value
     : '';
 }

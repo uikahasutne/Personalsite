@@ -38,6 +38,7 @@ const PROJECT_STATUS_SET = new Set<string>(PROJECT_STATUSES);
 // ---------- Moments ----------
 
 export interface Moment extends ResourceBase {
+  channel: 'timeline' | 'screen' | 'trips';
   text: string;
   images: string[];
   publishedAt: string | null;
@@ -49,6 +50,7 @@ function parseMoment(value: unknown): Moment {
   const record = recordValue(value);
   return {
     ...parseBase(record),
+    channel: record['channel']==='trips'||record['channel']==='screen' ? record['channel'] : 'timeline',
     text: optionalText(record['text']),
     images: stringArrayValue(record['images']),
     publishedAt: typeof record['publishedAt'] === 'string' ? record['publishedAt'] : null,
@@ -56,10 +58,10 @@ function parseMoment(value: unknown): Moment {
 }
 
 export function listMoments(
-  params: PageParams = {},
+  params: PageParams & {channel?: Moment['channel']} = {},
   options: RequestOptions = {},
 ): Promise<Page<Moment>> {
-  const query = buildQueryString({ page: params.page ?? 1, size: params.size ?? 10 });
+  const query = buildQueryString({ page: params.page ?? 1, size: params.size ?? 10, channel: params.channel });
   return apiGet(`/moments${query}`, (value) => parsePage(value, parseMoment), options);
 }
 

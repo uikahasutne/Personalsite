@@ -6,6 +6,7 @@ import {
 import { jaJP as featureJaJP } from '../features/ja-JP'
 
 export const jaJP: Messages = {
+  lifeChannel: { label: '投稿先', timeline: '日常', screen: '映像作品', trips: '旅の記録' },
   folders: {
     all: 'すべて',
     COVER: 'カバー',

@@ -5,6 +5,7 @@ import {
 import { zhCN as featureZhCN } from '../features/zh-CN'
 
 export const zhCN = {
+  lifeChannel: { label: '发布到', timeline: '日常', screen: '追番影视', trips: '足迹' },
   folders: {
     all: '全部图片',
     COVER: '封面',

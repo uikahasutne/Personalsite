@@ -37,8 +37,8 @@ watch([tab,()=>props.active], () => {
       </div>
     </div>
     <template v-if="active">
-      <LifeJournal v-if="tab==='timeline'||tab==='trips'" :category="tabs[tab]" />
-      <LifeTimeline v-if="tab==='timeline'" :mode="mode" />
+      <LifeJournal v-if="tab==='timeline'||tab==='trips'||(mode==='api'&&tab==='screen')" :key="'journal-'+tab" :category="tabs[tab]" />
+      <LifeTimeline v-if="tab==='timeline'||(mode==='api'&&(tab==='screen'||tab==='trips'))" :key="'timeline-'+tab" :mode="mode" :channel="tab" />
       <LifeAlbum v-else-if="tab==='album'" :mode="mode" :still="still" />
       <LifeCollection v-else-if="tab==='screen'||tab==='games'" :key="tab" :mode="mode" :kind="tab" />
       <LifeTrips v-else-if="tab==='trips'" :mode="mode" />

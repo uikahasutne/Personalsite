@@ -156,6 +156,7 @@ export interface CollectionFormState {
   kind: FeatureCollection
   published: boolean
   sortOrder: string
+  channel: FeatureItemMap['moments']['channel']
   text: string
   images: string[]
   title: string
@@ -186,6 +187,7 @@ export function emptyCollectionForm(kind: FeatureCollection): CollectionFormStat
     kind,
     published: false,
     sortOrder: '0',
+    channel: 'timeline',
     text: '',
     images: [],
     title: '',
@@ -218,6 +220,7 @@ export function collectionFormFromItem(item: FeatureItemMap[FeatureCollection]):
   base.sortOrder = String(item.sortOrder)
   if ('text' in item) {
     base.kind = 'moments'
+    base.channel = item.channel
     base.text = item.text
     base.images = [...item.images]
   } else if ('artist' in item) {
@@ -301,6 +304,7 @@ export function validateCollectionForm(
         errors.images = { key: 'validation.imageUrl' }
       }
       input = {
+        channel: form.channel,
         text: form.text,
         images: [...form.images],
         sortOrder: base.sortOrder,
@@ -550,14 +554,14 @@ export function publicPathForKind(kind: FeatureCollection | 'profile'): string {
     case 'moments':
       return '/d/life'
     case 'music':
-      return '/music'
+      return '/d/life?tab=music'
     case 'games':
-      return '/games'
+      return '/d/life?tab=games'
     case 'albums':
     case 'photos':
-      return '/albums'
+      return '/d/life?tab=album'
     case 'projects':
-      return '/projects'
+      return '/d/projects'
     case 'profile':
       return '/d/about'
   }

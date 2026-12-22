@@ -153,6 +153,9 @@ export function apiGet<T>(
   parse: ResponseParser<T>,
   options: RequestOptions = {},
 ): Promise<T> {
+  if (import.meta.env.MODE === 'static-preview' && /^\/(projects|games|albums|photos|music|moments)\?/.test(path)) {
+    return readSnapshot(path, parse, options);
+  }
   return request('GET', path, parse, options);
 }
 
@@ -162,4 +165,27 @@ export function apiPost<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   return request('POST', path, parse, options);
+}
+
+const snapshots = new Map<string, unknown[]>();
+
+// Static builds store public collections once, independent of each view's page size.
+async function readSnapshot<T>(path: string, parse: ResponseParser<T>, options: RequestOptions): Promise<T> {
+  const url = new URL(path, window.location.origin);
+  const page = Number(url.searchParams.get('page') || 1);
+  const size = Number(url.searchParams.get('size') || 20);
+  let rows = snapshots.get(url.pathname);
+  if (!rows) {
+    const response = await fetch(url.pathname + '.json', { signal: options.signal });
+    if (!response.ok) throw invalidResponse();
+    const data: unknown = await response.json();
+    if (!Array.isArray(data)) throw invalidResponse();
+    rows = data;
+    snapshots.set(url.pathname, rows);
+  }
+  const album = url.searchParams.get('albumId');
+  const channel = url.searchParams.get('channel');
+  const items = album ? rows.filter(row => isRecord(row) && row['albumId'] === album)
+    : channel ? rows.filter(row => isRecord(row) && (row['channel'] ?? 'timeline') === channel) : rows;
+  return parse({ page, size, total: items.length, items: items.slice((page - 1) * size, page * size) });
 }

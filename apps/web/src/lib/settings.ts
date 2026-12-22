@@ -130,7 +130,8 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function isValidMediaUrl(value: unknown): value is string {
-  return typeof value === 'string' && MEDIA_URL_PATTERN.test(value);
+  return typeof value === 'string' && (MEDIA_URL_PATTERN.test(value) ||
+    (import.meta.env.MODE === 'static-preview' && /^\/site-media\/[0-9a-f]{32}\.(jpg|png)$/.test(value)));
 }
 
 function sanitizeMediaUrl(value: unknown): string {

@@ -593,6 +593,14 @@ onMounted(() => {
         <!-- ============================ MOMENTS ============================ -->
         <el-card v-if="kind === 'moments'" class="glass-card form-card" shadow="never">
           <h2 class="section-title">{{ tf('edit.section.content') }}</h2>
+          <div class="moment-channel">
+            <span>{{ t('lifeChannel.label') }}</span>
+            <el-radio-group v-model="form.channel" :aria-label="t('lifeChannel.label')" :disabled="busy">
+              <el-radio-button value="timeline">{{ t('lifeChannel.timeline') }}</el-radio-button>
+              <el-radio-button value="screen">{{ t('lifeChannel.screen') }}</el-radio-button>
+              <el-radio-button value="trips">{{ t('lifeChannel.trips') }}</el-radio-button>
+            </el-radio-group>
+          </div>
           <div data-field="text">
             <MarkdownWorkbench v-model="form.text" folder="MOMENT" :limit="MAX_LONG_TEXT_CHARS" :disabled="busy" />
             <p v-if="field('text')" class="feature-error" role="alert">{{ field('text') }}</p>
@@ -1138,6 +1146,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.moment-channel {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 20px}
 .feature-edit-page {
   display: flex;
   flex-direction: column;

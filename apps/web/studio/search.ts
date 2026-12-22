@@ -1,6 +1,6 @@
 import { listArticles } from '../src/api/articles';
 import { listMoments, listProjects } from '../src/api/content';
-import { read, section } from './edition';
+import { publishedPostsOnly, read, section } from './edition';
 import { projectSamples } from './projectSamples';
 
 export const scopes=['全部','文章','笔记','生活','项目'] as const;
@@ -15,6 +15,10 @@ export async function lookup(mode:string,term:string,retry:boolean,signal:AbortS
   let hits:Hit[]=[];
   const missing:string[]=[];
   let limited=false;
+  function addMoment(m:{id:string;channel:string;text:string;publishedAt:string|null;createdAt:string}) {
+    const text=m.text.replace(/!\[[^\]]*\]\([^)]+\)/g,' ').trim();
+    hits.push({scope:'生活',title:text.slice(0,36)||'生活照片',text,date:(m.publishedAt||m.createdAt).slice(0,10),path:'/d/life',query:{entry:m.id,tab:m.channel}});
+  }
   if(mode==='api'){
     const [posts,moments,works]=await Promise.allSettled([
       listArticles({q:term,size:20},{signal}),listMoments({size:12},{signal}),listProjects({size:8},{signal})
@@ -30,7 +34,7 @@ export async function lookup(mode:string,term:string,retry:boolean,signal:AbortS
     }else missing.push('文章与笔记');
     if(moments.status==='fulfilled'){
       limited ||= moments.value.total>moments.value.items.length;
-      for(const m of moments.value.items)hits.push({scope:'生活',title:m.text.slice(0,36)||'生活照片',text:m.text,date:(m.publishedAt||m.createdAt).slice(0,10),path:'/d/life',query:{entry:m.id}});
+      moments.value.items.forEach(addMoment);
     }else missing.push('动态');
     if(works.status==='fulfilled'){
       limited ||= works.value.total>works.value.items.length;
@@ -46,7 +50,20 @@ export async function lookup(mode:string,term:string,retry:boolean,signal:AbortS
         path:i===0?'/d/articles':i===1?'/d/notes':'/d/life',
         query:{[i===0?'post':i===1?'note':'entry']:p.slug}});
     }
-    hits.push(...projectSamples.map(project));
+    if (publishedPostsOnly) {
+      const [moments, works] = await Promise.allSettled([
+        listMoments({size:Number.MAX_SAFE_INTEGER},{signal}),
+        listProjects({size:Number.MAX_SAFE_INTEGER},{signal}),
+      ]);
+      if (moments.status === 'fulfilled') moments.value.items.forEach(addMoment);
+      else missing.push('动态');
+      if (works.status === 'fulfilled') works.value.items.forEach((work,index)=>{
+        const hit = project(work);
+        hit.query.page = String(Math.floor(index / 8) + 1);
+        hits.push(hit);
+      });
+      else missing.push('项目');
+    } else hits.push(...projectSamples.map(project));
   }
   const q=term.toLowerCase();
   const rank=(h:Hit)=>h.title.toLowerCase().includes(q)?0:h.text.toLowerCase().includes(q)?1:2;

@@ -546,6 +546,8 @@ onMounted(() => {
               </div>
               <template v-if="kind === 'moments'">
                 <div class="meta-cell">
+                  <dt>{{ t('lifeChannel.label') }}</dt>
+                  <dd>{{ t(`lifeChannel.${(item as FeatureItemMap['moments']).channel}`) }}</dd>
                   <dt>{{ tf('edit.field.images') }}</dt>
                   <dd class="numeric">{{ tf('list.item.images', { count: (item as FeatureItemMap['moments']).images.length }) }}</dd>
                 </div>

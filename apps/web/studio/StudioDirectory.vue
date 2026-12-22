@@ -28,11 +28,11 @@ const phase = ref('loading');
 const attempt = ref(0);
 const page = computed(()=>{
   const value = Number(route.query.page);
-  return !about && props.mode==='api' && Number.isSafeInteger(value) && value>0 ? value : 1;
+  return !about && (publishedPostsOnly || props.mode==='api') && Number.isSafeInteger(value) && value>0 ? value : 1;
 });
 const total = ref(0);
 const size = 8;
-const demo = props.mode !== 'api' && !(about && publishedPostsOnly);
+const demo = props.mode !== 'api' && !publishedPostsOnly;
 const selected = computed(()=>works.value.find(item=>item.id===route.query.project));
 const filtered = computed(()=>works.value.filter(work=>
   (!state.value || state.value===work.status) &&

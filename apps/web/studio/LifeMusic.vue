@@ -223,6 +223,7 @@ onUnmounted(() => {
         <h2 id="music-list-heading">曲目</h2>
         <ol>
           <li v-for="(item,i) in player.tracks" :key="item.id" :class="{ selected: player.currentTrack?.id === item.id }">
+            <img v-if="item.cover" class="song-cover" :src="item.cover" alt="" loading="lazy" />
             <div><strong>{{ item.title }}</strong><small>{{ [item.artist, item.album].filter(Boolean).join(' · ') }}</small></div>
             <template v-if="player.tracks.length>1">
               <button :aria-label="'上移 '+item.title" :disabled="!i" @click="move(i,-1)">↑</button>
@@ -349,6 +350,7 @@ button:disabled { opacity: 0.5; cursor: default; }
   padding: 12px;
   border-block-end: 1px solid var(--edge);
 }
+.song-cover {width:40px;height:40px;object-fit:cover;border-radius:6px}
 .music-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .music-list small { display: block; }
 .music-list .selected { box-shadow: inset 2px 0 var(--accent); background: var(--paper); }

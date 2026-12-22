@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch, computed, defineAsyncComponent, nextTick, watchEffect } from 'vue';
-import { pages, labels, author, read, type Post } from './edition';
+import { pages, labels, author, publishedPostsOnly, read, type Post } from './edition';
 import { useRoute, useRouter } from 'vue-router';
 import { useScenery } from './scenery';
 import SeaBreeze from './SeaBreeze.vue';
@@ -425,7 +425,7 @@ const siteStyle = computed(() => {
         <button v-if="phase==='error'" @click="load(true)">重试</button>
       </main>
       <WelcomePage v-else ref="welcomePage" :appearance="appearance" :scene="composition" :still="still" @scatter="breeze?.scatter" @about="showProfile" />
-      <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="mode" :still="still" />
+      <LifeHub v-if="life || musicVisited" :active="life" :scene="scene" :mode="publishedPostsOnly ? 'api' : mode" :still="still" />
       <footer v-if="!scene || !landing" class="wrap" :class="{ quiet: landing }">
         <span>{{ site?.footer || site?.name || '沿海手记' }}</span>
         <label v-if="scene">外观

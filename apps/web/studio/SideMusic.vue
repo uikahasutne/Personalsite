@@ -2,6 +2,8 @@
 import { ref, onMounted, onUnmounted, computed } from 'vue';
 import { usePlayerStore } from '../src/stores/player';
 import { listMusic } from '../src/api/music';
+import { publishedPostsOnly } from './edition';
+import { site } from './site';
 import { getSettings } from '../src/api/settings';
 const props = defineProps<{ demo: boolean }>();
 const player = usePlayerStore();
@@ -11,7 +13,7 @@ const failed = ref(false);
 let release: (() => void) | undefined;
 async function load() {
   failed.value = false;
-  if (props.demo) {
+  if (props.demo && !publishedPostsOnly) {
     player.setPlaylist([
       {
         id: 'demo',
@@ -26,7 +28,8 @@ async function load() {
     return;
   }
   try {
-    const settings = await getSettings();
+    const settings = publishedPostsOnly ? site.value : await getSettings();
+    if (!settings) return;
     player.applySettings(settings.player);
     if (settings.player.enabled) player.setPlaylist((await listMusic({ page: 1, size: 20 })).items);
   } catch {

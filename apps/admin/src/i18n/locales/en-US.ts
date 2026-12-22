@@ -6,6 +6,7 @@ import {
 import { enUS as featureEnUS } from '../features/en-US'
 
 export const enUS: Messages = {
+  lifeChannel: { label: 'Publish to', timeline: 'Journal', screen: 'Film & TV', trips: 'Trips' },
   folders: {
     all: 'All',
     COVER: 'Covers',

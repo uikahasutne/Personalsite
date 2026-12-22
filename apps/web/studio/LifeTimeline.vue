@@ -9,7 +9,7 @@ const Reader = defineAsyncComponent(async () => {
   await import('@blog/markdown/style.css');
   return (await import('@blog/markdown')).MarkdownReader;
 });
-const props = defineProps<{mode:string}>();
+const props = defineProps<{mode:string;channel:'timeline'|'screen'|'trips'}>();
 type Entry = {id:string;date:string;title:string;text:string;images:string[];body:string};
 const route = useRoute();
 const entries = ref<Entry[]>([]);
@@ -23,14 +23,8 @@ async function load(retry=false) {
   phase.value='loading';
   if (props.mode==='loading') return;
   try {
-    if (publishedPostsOnly) {
-      const moments: {id:string;publishedAt:string;createdAt:string;text:string;images:string[]}[] =
-        await (await fetch('/moments.json',{signal:abort.signal})).json();
-      entries.value = moments.map(m=>({
-        id:m.id,date:(m.publishedAt || m.createdAt).slice(0,10),title:'',body:'',text:m.text,images:m.images,
-      }));
-    } else if (props.mode==='api') {
-      const data = await listMoments({page:page.value+1,size:12},{signal:abort.signal});
+    if (props.mode==='api') {
+      const data = await listMoments({page:page.value+1,size:12,channel:props.channel},{signal:abort.signal});
       entries.value.push(...data.items.map(m=>({
         id:m.id,date:(m.publishedAt||m.createdAt).slice(0,10),title:'',body:'',text:m.text,
         images:m.images.slice(0,MOMENT_MAX_IMAGES).map(safeMediaUrl).filter(Boolean),
@@ -45,7 +39,7 @@ async function load(retry=false) {
       }));
     }
     phase.value='ready';
-    if (page.value<=1) await openTarget();
+    if (route.query.entry && route.query.entry !== openedEntry) await openTarget();
   } catch {phase.value='error';}
 }
 
@@ -54,11 +48,16 @@ const visible = computed(()=>entries.value.filter(p=>p.date.startsWith(filter.va
 const selected = ref<Entry>();
 const dialog = ref<HTMLDialogElement>();
 const index = ref(0);
+let openedEntry: string | undefined;
 async function openTarget(){
+  openedEntry=undefined;
   const target=entries.value.find(p=>p.id===route.query.entry);
   if(target){
+    openedEntry=target.id;
     filter.value='';
     await show(target);
+  }else if (route.query.entry && more.value && phase.value==='ready') {
+    await load();
   }else dialog.value?.close();
 }
 watch(()=>route.query.entry,openTarget);

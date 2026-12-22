@@ -19,6 +19,7 @@ export interface FeatureBase {
 }
 
 export interface MomentItem extends FeatureBase {
+  channel: 'timeline' | 'screen' | 'trips'
   text: string
   images: string[]
   publishedAt: string | null
@@ -171,6 +172,7 @@ function parseMoment(value: unknown): MomentItem {
   const record = value as Record<string, unknown>
   return {
     ...base,
+    channel: record.channel === 'screen' || record.channel === 'trips' ? record.channel : 'timeline',
     text: parseString(record.text),
     images: parseStringArray(record.images),
     publishedAt: parseNullableTimestamp(record.publishedAt),

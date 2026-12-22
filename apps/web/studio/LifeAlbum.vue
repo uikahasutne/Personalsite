@@ -15,6 +15,7 @@ interface Photo {
 }
 
 interface Album {
+  cover?: string;
   id: string;
   title: string;
   description: string;
@@ -107,6 +108,7 @@ watch([() => props.mode, attempt], async ([mode, retries], _, cleanup) => {
       result.push({
         id: album.id,
         title: album.title,
+        cover: safeMediaUrl(album.cover),
         description: album.description,
         photos: photoRecords.map((photo, offset) => ({
           id: photo.id,
@@ -182,6 +184,7 @@ watch(playing, (active, _, cleanup) => {
       <div role="group" class="album-filters" aria-label="筛选相册">
         <button type="button" :aria-pressed="selected === null" @click="selected = null">全部照片</button>
         <button v-for="album in albums" :key="album.id" type="button" :aria-pressed="selected === album.id" @click="selected = album.id">
+          <img v-if="album.cover" class="album-thumb" :src="album.cover" alt="" />
           {{ album.title }}
         </button>
       </div>
@@ -226,6 +229,7 @@ watch(playing, (active, _, cleanup) => {
 </template>
 
 <style scoped>
+.album-thumb {width:32px;height:32px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:7px}
 .life-albums { padding: 0 0 3rem; color: var(--ink); }
 .album-filters { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; border-bottom: 1px solid var(--edge); }
 .album-filters button, .album-status button {

@@ -49,8 +49,9 @@ export function publicUrl(path: string): string {
   const url = new URL(window.location.href)
   if (url.port === '5174') url.port = '5173'
   else if (url.port === '4174') url.port = '4173'
-  url.pathname = path
-  url.search = ''
+  const destination = new URL(path, url.origin)
+  url.pathname = destination.pathname
+  url.search = destination.search
   url.hash = ''
   return url.toString()
 }
