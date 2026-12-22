@@ -3,7 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
-import { importImages } from '../../scripts/markdown-images.mjs'
+import { importImages, ImportFailure } from '../../scripts/markdown-images.mjs'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss(), {
@@ -27,8 +27,10 @@ export default defineConfig({
           }
           const result = await importImages(source, token)
           res.writeHead(200, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' }).end(result)
-        } catch {
-          res.writeHead(422).end()
+        } catch (error) {
+          res.writeHead(422, { 'Content-Type':'application/json' }).end(JSON.stringify({
+            detail: error instanceof ImportFailure ? error.message : '',
+          }))
         }
       })
     },

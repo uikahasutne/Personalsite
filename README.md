@@ -40,9 +40,9 @@ mvn -f server/pom.xml spring-boot:run
 
 ### Markdown 图片
 
-本地管理端「导入 Markdown」和命令行导入都会将 Markdown 行内图片、Typora 的 HTML 图片转入媒体库并替换正文链接，原始文件保持不变。相同文件按内容复用。支持单张不超过 8 MB 的 PNG、JPEG。导入前请确认稿件中的图片确实可以随稿件公开。
+本地管理端「导入 Markdown」和命令行导入都会将 Markdown 行内图片、Typora 的 HTML 图片转入媒体库并替换正文链接，原始文件保持不变。相同文件按内容复用。支持单张不超过 8 MB 的 PNG、JPEG 和静态 WebP。WebP 通过 Python 3.11+ 和 Pillow 转成 PNG，转换后同样受 8 MB 限制。导入前请确认稿件中的图片确实可以随稿件公开。
 
-默认可读取 `%APPDATA%\Typora\typora-user-images`。如需读取其他目录，在启动管理端的 PowerShell 中设置 `$env:BLOG_IMAGE_ROOTS='A:\八股笔记;A:\博客配图'` 后启动管理端。浏览器不提供所选 Markdown 的完整路径，相对图片地址按配置的目录依次查找。命令行优先从 Markdown 文件所在目录查找。图片缺失时修正路径并重新导入即可。
+默认可读取 `%APPDATA%\Typora\typora-user-images`。可在项目根目录下的 `.local/image-roots.json` 保存允许读取的目录列表，例如 `["A:/八股笔记"]`。也可以通过环境变量指定目录，在启动管理端的 PowerShell 中设置 `$env:BLOG_IMAGE_ROOTS='A:\八股笔记;A:\博客配图'` 后启动管理端。浏览器不提供所选 Markdown 的完整路径，相对图片地址按配置的目录依次查找。命令行优先从 Markdown 文件所在目录查找。图片缺失时修正路径并重新导入即可。
 
 运行 `pwsh -File scripts/local-content.ps1 Backup` 可将数据库导出到 `.local/backups`。备份包含账户数据，请妥善保管，并另存一份到安全的独立存储。媒体文件需单独备份。恢复时先在空白临时库中通过 MySQL 客户端执行 `source 备份文件路径`，核对文章、分类和标签后再决定是否切换。
 

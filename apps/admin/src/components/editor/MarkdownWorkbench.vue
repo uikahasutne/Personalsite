@@ -63,6 +63,7 @@ const uploadDialogOpen = ref(false)
 const pendingSelection = ref({ start: props.modelValue.length, end: props.modelValue.length })
 const auth = useAuthStore()
 const importBusy = ref(false)
+const imageIssue = ref('')
 const importErrorKey = ref<ImportErrorKey | null>(null)
 const notice = ref<Notice | null>(null)
 
@@ -217,6 +218,7 @@ async function handleImportChange(event: Event): Promise<void> {
   input.value = ''
   if (!file) return
 
+  imageIssue.value = ''
   importBusy.value = true
   importErrorKey.value = null
   notice.value = null
@@ -247,6 +249,9 @@ async function handleImportChange(event: Event): Promise<void> {
           method: 'POST', headers: { Authorization: 'Bearer ' + auth.token }, body: text,
           redirect: 'error', signal: AbortSignal.timeout(180000),
         })
+        if (response.status === 422) {
+          imageIssue.value = (await response.json()).detail || ''
+        }
         if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) throw Error()
         text = await response.text()
         if (props.modelValue !== beforeImport) return
@@ -403,7 +408,7 @@ function handleExport(): void {
     <div v-if="importErrorKey" class="workbench__error" role="alert">
       <div class="workbench__error-text">
         <p class="workbench__error-title">{{ te('transfer.importFailedTitle') }}</p>
-        <p class="workbench__error-message">{{ te(importErrorKey) }}</p>
+        <p class="workbench__error-message">{{ imageIssue || te(importErrorKey) }}</p>
       </div>
       <el-button
         class="workbench__error-action"
