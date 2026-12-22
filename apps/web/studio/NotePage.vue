@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import PostTags from './PostTags.vue';
 import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
 import { getArticle } from '../src/api/articles';
@@ -64,10 +65,10 @@ onMounted(()=>{if (props.live && !source.value) void load();});
       <article>
         <div class="byline">
           <span>{{ book?.name }}&emsp;{{ post.date }}</span>
-          <span v-for="tag in post.tags" :key="tag">#{{ tag }}</span>
         </div>
         <small v-if="themeTemporary" role="status">{{ notebookText.temporary }}</small>
         <h1>{{ post.title }}</h1>
+        <PostTags :tags="post.tags" />
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
         <p v-else-if="!source" role="status">正在加载正文…</p>
         <div v-else id="prose">

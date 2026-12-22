@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { publishedPostsOnly } from './edition';
 import { computed, ref, watch } from 'vue';
+import PostTags from './PostTags.vue';
 import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
 import { artCover, artFor, crop, useArt } from './art';
@@ -68,7 +69,8 @@ function printPage() { window.print(); }
       <img v-if="cover&&!failed" :src="cover" :style="{objectPosition:crop(art)}" alt="" referrerpolicy="no-referrer" @error="failed=true" />
       <div>
         <h1>{{ post.title }}</h1>
-        <p>{{ [post.category,...(post.tags ?? []).map(tag=>'#'+tag),post.date,'约 '+time+' 分钟'].filter(Boolean).join('  ·  ') }}</p>
+        <p>{{ [post.category,post.date,'约 '+time+' 分钟'].filter(Boolean).join('  ·  ') }}</p>
+        <PostTags :tags="post.tags" />
       </div>
     </div>
     <div class="sheet" :class="{serial:group}">

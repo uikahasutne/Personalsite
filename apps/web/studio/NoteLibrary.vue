@@ -114,7 +114,7 @@ watch(current, post => {
             </RouterLink>
             <div class="titles">
               <RouterLink v-for="item in book.items" :key="item.slug" aria-current-value="false" :to="target(item.slug)">
-                {{ item.title }} <small v-for="tag in item.tags" :key="tag"> #{{ tag }}</small>
+                {{ item.title }}
                 <span v-if="item.match" class="snippet">{{ item.match.before }}<mark>{{ item.match.hit }}</mark>{{ item.match.after }}</span>
               </RouterLink>
             </div>
