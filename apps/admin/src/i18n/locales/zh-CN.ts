@@ -5,6 +5,20 @@ import {
 import { zhCN as featureZhCN } from '../features/zh-CN'
 
 export const zhCN = {
+  folders: {
+    all: '全部图片',
+    COVER: '封面',
+    ARTICLE: '文章图片',
+    NOTE: '笔记图片',
+    MOMENT: '动态图片',
+    OTHER: '未分类',
+    move: '移动到',
+    label: '文件夹',
+    failed: '移动失败，请重试',
+    photo: '简介大图',
+    insert: '在光标处插入媒体库图片',
+    hint: '支持排版和插图，保存后生效',
+  },
   section: {
     categoryCover: '分类封面',
     cover: '内容封面',

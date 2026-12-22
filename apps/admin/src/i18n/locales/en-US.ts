@@ -6,6 +6,20 @@ import {
 import { enUS as featureEnUS } from '../features/en-US'
 
 export const enUS: Messages = {
+  folders: {
+    all: 'All',
+    COVER: 'Covers',
+    ARTICLE: 'Articles',
+    NOTE: 'Notes',
+    MOMENT: 'Moments',
+    OTHER: 'Unsorted',
+    move: 'Move',
+    label: 'Folder',
+    failed: 'Move failed',
+    photo: 'Profile photo',
+    insert: 'Insert from library',
+    hint: 'Format and insert images, then save',
+  },
   section: {
     categoryCover: 'Category cover',
     cover: 'Cover',

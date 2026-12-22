@@ -6,7 +6,7 @@ import { listProjects, type Project } from '../src/api/content';
 import { getProfile, isSafeHttpsUrl, type Profile } from '../src/api/profile';
 import { site as settings } from './site';
 import { isValidMediaUrl } from '../src/lib/settings';
-import { author } from './edition';
+import { author, publishedPostsOnly } from './edition';
 import { projectSamples } from './projectSamples';
 import { directoryText as copy, extras, profileSketch, gear } from './directoryContent';
 import CommunityDesk from './CommunityDesk.vue';
@@ -32,7 +32,7 @@ const page = computed(()=>{
 });
 const total = ref(0);
 const size = 8;
-const demo = props.mode !== 'api';
+const demo = props.mode !== 'api' && !(about && publishedPostsOnly);
 const selected = computed(()=>works.value.find(item=>item.id===route.query.project));
 const filtered = computed(()=>works.value.filter(work=>
   (!state.value || state.value===work.status) &&
@@ -65,7 +65,7 @@ watch([attempt,page],async (_,__,cleanup)=>{
         }
         profile.value={avatar:author.avatar,intro:author.intro+'\n\n喜欢坐慢车，拍车窗里一闪而过的光。回到桌前，把路上的片段写成手记，把开发时遇到的问题整理成笔记。',techStack:['Vue','TypeScript','Java','MySQL'],socials:[{label:'GitHub',url:author.github}]};
       }else{
-        const info=await getProfile(options);
+        const info:Profile=publishedPostsOnly ? await (await fetch('/profile.json',options)).json() : await getProfile(options);
         const site=settings.value ?? {name:author.name,avatar:author.avatar,signature:author.intro,socials:[]};
         name.value=site.name;
         profile.value={...info,avatar:info.avatar||site.avatar,intro:info.intro||site.signature,socials:info.socials.length?info.socials:site.socials};
@@ -110,7 +110,7 @@ function turn(delta:number){
             </button>
           </div>
         </div>
-        <img v-else class="photo" src="/desk.png" alt="" />
+        <img v-else class="photo" :src="profile.photo || '/desk.png'" alt="" />
         <div>
           <img v-if="profile.avatar" class="portrait" :src="profile.avatar" alt="" />
           <h2>{{ name }}</h2>

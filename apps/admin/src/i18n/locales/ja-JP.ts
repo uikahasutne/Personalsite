@@ -6,6 +6,20 @@ import {
 import { jaJP as featureJaJP } from '../features/ja-JP'
 
 export const jaJP: Messages = {
+  folders: {
+    all: 'すべて',
+    COVER: 'カバー',
+    ARTICLE: '記事',
+    NOTE: 'ノート',
+    MOMENT: '近況',
+    OTHER: '未分類',
+    move: '移動',
+    label: 'フォルダー',
+    failed: '移動できません',
+    photo: '紹介写真',
+    insert: 'ライブラリから挿入',
+    hint: '編集後に保存してください',
+  },
   section: {
     categoryCover: 'カテゴリーカバー',
     cover: 'カバー',

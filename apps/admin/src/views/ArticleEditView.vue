@@ -933,6 +933,7 @@ onBeforeUnmount(() => {
           >
             <MarkdownWorkbench
               v-model="form.markdown"
+              :folder="form.contentType"
               :disabled="submitting !== null"
               :slug="form.slug"
               :title="form.title"

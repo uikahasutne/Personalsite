@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, onUnmounted, ref, watch } from 'vue';
 import { listMoments, MOMENT_MAX_IMAGES } from '../src/api/content';
 import { safeMediaUrl } from '../src/lib/content';
-import { read, section } from './edition';
+import { publishedPostsOnly, read, section } from './edition';
 import { useRoute } from 'vue-router';
 import MonthIndex from './MonthIndex.vue';
 const Reader = defineAsyncComponent(async () => {
@@ -23,7 +23,13 @@ async function load(retry=false) {
   phase.value='loading';
   if (props.mode==='loading') return;
   try {
-    if (props.mode==='api') {
+    if (publishedPostsOnly) {
+      const moments: {id:string;publishedAt:string;createdAt:string;text:string;images:string[]}[] =
+        await (await fetch('/moments.json',{signal:abort.signal})).json();
+      entries.value = moments.map(m=>({
+        id:m.id,date:(m.publishedAt || m.createdAt).slice(0,10),title:'',body:'',text:m.text,images:m.images,
+      }));
+    } else if (props.mode==='api') {
       const data = await listMoments({page:page.value+1,size:12},{signal:abort.signal});
       entries.value.push(...data.items.map(m=>({
         id:m.id,date:(m.publishedAt||m.createdAt).slice(0,10),title:'',body:'',text:m.text,
@@ -97,7 +103,8 @@ void load();
           <h2 v-if="item.title">
             <button @click="show(item)">{{ item.title }}</button>
           </h2>
-          <p>{{ item.text }}</p>
+          <Reader v-if="item.text && (publishedPostsOnly || mode==='api')" :source="item.text" />
+          <p v-else>{{ item.text }}</p>
           <div v-if="item.images.length" class="prints" :class="{single:item.images.length===1}">
             <button v-for="(image,i) in item.images" :key="i" :aria-label="'查看图片 '+(i+1)" @click="show(item,i)">
               <img :src="image" loading="lazy" alt="" />
@@ -125,7 +132,7 @@ void load();
         <div v-else class="text">
           <h2>{{ selected.title }}</h2>
           <Reader v-if="selected.body" :source="selected.body" />
-          <p v-else>{{ selected.text }}</p>
+          <Reader v-else :source="selected.text" />
         </div>
       </template>
     </dialog>
@@ -144,6 +151,8 @@ time b {display:block;color:var(--accent);font-size:38px;font-weight:400;margin-
 .letter::before {content:'';position:absolute;top:17px;left:-4px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 5px var(--paper)}
 h2 {font-size:clamp(22px,2vw,29px);margin-bottom:8px}
 h2 button {text-align:left;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.letter :deep(.md-reader) {width:100%;min-width:0;overflow-wrap:anywhere}
+.letter :deep(.md-content img) {max-width:100%;height:auto;border-radius:8px}
 .letter p {line-height:1.95;white-space:pre-wrap;color:var(--ink)}
 .prints {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 4px}
 .prints button {overflow:hidden;border-radius:7px;aspect-ratio:1}

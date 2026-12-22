@@ -8,7 +8,7 @@ import { ApiError } from '@/api/http'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import MediaPicker from '@/components/settings/MediaPicker.vue'
 import MarkdownPreview from '@/components/editor/MarkdownPreview.vue'
-import FeatureTextarea from '@/components/features/FeatureTextarea.vue'
+import MarkdownWorkbench from '@/components/editor/MarkdownWorkbench.vue'
 import {
   MAX_LONG_TEXT_CHARS,
   MAX_SOCIAL_LABEL_CHARS,
@@ -63,6 +63,7 @@ const previewOpen = ref(false)
 function serialize(state: ProfileFormState): string {
   return JSON.stringify({
     intro: state.intro,
+    photo: state.photo,
     avatar: state.avatar,
     socials: state.socials.map((item) => ({ label: item.label, url: item.url })),
     techStack: normalizeTechStack(state.techStack),
@@ -124,6 +125,7 @@ watch(
 function applyData(data: ProfileData): void {
   const next = profileFormFromData(data)
   form.intro = next.intro
+  form.photo = next.photo
   form.avatar = next.avatar
   form.socials = [...next.socials]
   form.techStack = [...next.techStack]
@@ -280,7 +282,7 @@ function closeConflict(): void {
 }
 
 function openPublic(): void {
-  window.open(publicUrl('/about'), '_blank', 'noopener,noreferrer')
+  window.open(publicUrl('/d/about'), '_blank', 'noopener,noreferrer')
 }
 
 function fieldClass(name: string): string {
@@ -340,17 +342,12 @@ onMounted(() => {
 
       <form class="profile-form" novalidate @submit.prevent="submit">
         <el-card class="glass-card form-card" shadow="never">
+          <h2 class="section-title">{{ t('folders.photo') }}</h2>
+          <MediaPicker v-model="form.photo" upload-folder="COVER" :field-label="t('folders.photo')" />
           <h2 class="section-title">{{ tf('edit.field.intro') }}</h2>
           <div data-field="intro">
-            <FeatureTextarea
-              v-model="form.intro"
-              :field-label="tf('edit.field.intro')"
-              :placeholder="t('articles.editor.fields.markdown.placeholder')"
-              :maxlength="MAX_LONG_TEXT_CHARS"
-              :rows="10"
-              :error="field('intro')"
-              :disabled="busy"
-            />
+            <MarkdownWorkbench v-model="form.intro" folder="OTHER" :limit="MAX_LONG_TEXT_CHARS" :disabled="busy" />
+            <p v-if="field('intro')" class="feature-error" role="alert">{{ field('intro') }}</p>
             <p class="feature-hint">{{ tf('edit.field.introHint') }}</p>
             <div class="preview-toggle">
               <el-button class="back-button" :disabled="busy" @click="previewOpen = true">
@@ -519,6 +516,7 @@ onMounted(() => {
       align-center
     >
       <div class="preview-body glass-surface">
+        <img v-if="form.photo" :src="form.photo" class="photo-preview" :alt="t('folders.photo')" />
         <MarkdownPreview :source="form.intro" />
       </div>
       <template #footer>
@@ -856,6 +854,7 @@ onMounted(() => {
   gap: 0.5rem;
 }
 
+.photo-preview {display:block;width:100%;max-height:320px;object-fit:contain;margin-bottom:20px}
 .preview-body {
   max-height: min(60vh, 32rem);
   padding: 0.25rem;

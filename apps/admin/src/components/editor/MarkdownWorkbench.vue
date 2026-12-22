@@ -6,6 +6,9 @@ import { ElMessageBox } from 'element-plus'
 import { useEditorI18n, type EditorMessageKey } from '@/i18n/editor'
 import EditorToolbar from './EditorToolbar.vue'
 import EditorToolbarIcon from './EditorToolbarIcon.vue'
+import MediaPicker from '@/components/settings/MediaPicker.vue'
+import type { Folder } from '@/api/media'
+import { useI18n } from '@/i18n'
 import ImageUploadDialog from './ImageUploadDialog.vue'
 import MarkdownPreview from './MarkdownPreview.vue'
 import { MAX_MARKDOWN_CHARS } from './constants'
@@ -42,7 +45,10 @@ const WIDE_QUERY = '(min-width: 64rem)'
 const importIcon = ['M12 4v10', 'M8 10l4 4 4-4', 'M5 19h14'] as const
 const exportIcon = ['M12 15V5', 'M8 9l4-4 4 4', 'M5 19h14'] as const
 
+const { t } = useI18n()
 const props = defineProps<{
+  folder?: Folder
+  limit?: number
   modelValue: string
   disabled?: boolean
   slug?: string
@@ -246,7 +252,7 @@ async function handleImportChange(event: Event): Promise<void> {
       const beforeImport = props.modelValue
       try {
         const response = await fetch('/local-markdown-images', {
-          method: 'POST', headers: { Authorization: 'Bearer ' + auth.token }, body: text,
+          method: 'POST', headers: { Authorization: 'Bearer ' + auth.token, 'X-Media-Folder': props.folder || 'ARTICLE' }, body: text,
           redirect: 'error', signal: AbortSignal.timeout(180000),
         })
         if (response.status === 422) {
@@ -255,7 +261,7 @@ async function handleImportChange(event: Event): Promise<void> {
         if (!response.ok || !response.headers.get('content-type')?.startsWith('text/plain')) throw Error()
         text = await response.text()
         if (props.modelValue !== beforeImport) return
-        if (countCodePoints(text) > MAX_MARKDOWN_CHARS) {
+        if (countCodePoints(text) > (props.limit ?? MAX_MARKDOWN_CHARS)) {
           importErrorKey.value = 'transfer.importTooLarge'
           return
         }
@@ -363,6 +369,8 @@ function handleExport(): void {
         class="pane pane--editor"
         :aria-label="te('workbench.sourceLabel')"
       >
+        <MediaPicker v-if="!disabled" inline model-value="" :upload-folder="folder"
+          @open="pendingSelection = currentSelection()" @select="media => handleImageInsert({url:media.url,alt:''})" />
         <EditorToolbar :disabled="props.disabled" @action="handleAction" @upload="handleUpload" />
         <textarea
           id="article-markdown"
@@ -371,7 +379,7 @@ function handleExport(): void {
           name="markdown"
           :value="props.modelValue"
           :disabled="props.disabled"
-          :maxlength="MAX_MARKDOWN_CHARS"
+          :maxlength="props.limit ?? MAX_MARKDOWN_CHARS"
           :placeholder="te('workbench.placeholder')"
           :aria-label="te('workbench.sourceLabel')"
           aria-describedby="markdown-workbench-hint"
@@ -399,7 +407,7 @@ function handleExport(): void {
     </div>
 
     <div class="workbench__footer">
-      <p id="markdown-workbench-hint" class="workbench__hint">{{ te('workbench.hint') }}</p>
+      <p id="markdown-workbench-hint" class="workbench__hint">{{ limit ? t('folders.hint') : te('workbench.hint') }}</p>
       <span class="workbench__count">
         {{ te('workbench.charCount', { count: charCount }) }}
       </span>
@@ -430,7 +438,7 @@ function handleExport(): void {
       {{ te(notice.key, notice.params) }}
     </p>
 
-    <ImageUploadDialog v-model="uploadDialogOpen" @insert="handleImageInsert" />
+    <ImageUploadDialog :folder="folder" v-model="uploadDialogOpen" @insert="handleImageInsert" />
 
     <input
       ref="fileInputRef"

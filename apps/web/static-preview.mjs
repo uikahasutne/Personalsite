@@ -16,10 +16,18 @@ async function publicFile(path) {
   return response;
 }
 const settings = await (await publicFile('/api/v1/settings')).json();
+const profile = await (await publicFile('/api/v1/profile')).json();
+const moments = [];
+for (let page=1; ;page++) {
+  const batch = await (await publicFile('/api/v1/moments?page='+page+'&size=20')).json();
+  moments.push(...batch.items);
+  if (moments.length === batch.total) break;
+  if (!batch.items.length || moments.length > batch.total) throw Error('公开动态分页异常');
+}
 const media = {};
 const images = new Map();
-const embedded = posts.flatMap(p => p.markdown.match(/\/api\/v1\/media\/[0-9a-f]{32}/g) ?? []);
-for (const path of new Set([...embedded,...posts.flatMap(p=>[p.cover,p.categoryCover]),settings.logo,settings.avatar,...Object.values(settings.backgrounds)])) {
+const embedded = [profile.intro,...moments.map(m=>m.text),...posts.map(p=>p.markdown)].flatMap(text => text.match(/\/api\/v1\/media\/[0-9a-f]{32}/g) ?? []);
+for (const path of new Set([profile.avatar,profile.photo,...moments.flatMap(m=>m.images),...embedded,...posts.flatMap(p=>[p.cover,p.categoryCover]),settings.logo,settings.avatar,...Object.values(settings.backgrounds)])) {
   if (!path) continue;
   if (!/^\/api\/v1\/media\/[0-9a-f]{32}$/.test(path)) throw Error('站点图片路径无效');
   const response = await publicFile(path);
@@ -29,10 +37,18 @@ for (const path of new Set([...embedded,...posts.flatMap(p=>[p.cover,p.categoryC
   media[path]='/site-media/'+file;
   images.set(file,new Uint8Array(await response.arrayBuffer()));
 }
+const rewrite = text => text.replace(/\/api\/v1\/media\/[0-9a-f]{32}/g, path => media[path]);
+profile.avatar = media[profile.avatar] || '';
+profile.photo = media[profile.photo] || '';
+profile.intro = rewrite(profile.intro);
+for (const moment of moments) {
+  moment.text = rewrite(moment.text);
+  moment.images = moment.images.map(path => media[path]);
+}
 for (const post of posts) {
   if (post.categoryCover) post.categoryCover = media[post.categoryCover];
   if (post.cover) post.cover = media[post.cover];
-  post.markdown = post.markdown.replace(/\/api\/v1\/media\/[0-9a-f]{32}/g, path => media[path]);
+  post.markdown = rewrite(post.markdown);
 }
 const escapeHtml = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
@@ -63,6 +79,8 @@ await build({
 });
 await mkdir(join(outDir,'site-media'),{recursive:true});
 for(const [file,bytes] of images) await writeFile(join(outDir,'site-media',file),bytes);
+await writeFile(join(outDir,'profile.json'),JSON.stringify(profile));
+await writeFile(join(outDir,'moments.json'),JSON.stringify(moments));
 await writeFile(join(outDir,'site-settings.json'),JSON.stringify({settings,media}));
 for (const name of ['mark.svg', 'hill.png', 'desk.png', 'train.png', 'coast.wav']) {
   await copyFile(join(root, name), join(outDir, name));

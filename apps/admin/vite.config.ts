@@ -25,7 +25,8 @@ export default defineConfig({
             source += chunk
             if (source.length > 1000000) throw Error('Markdown too large')
           }
-          const result = await importImages(source, token)
+          const folder = req.headers['x-media-folder']
+          const result = await importImages(source, token, undefined, typeof folder === 'string' ? folder : 'ARTICLE')
           res.writeHead(200, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' }).end(result)
         } catch (error) {
           res.writeHead(422, { 'Content-Type':'application/json' }).end(JSON.stringify({

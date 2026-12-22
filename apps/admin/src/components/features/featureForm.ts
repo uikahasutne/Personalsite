@@ -126,12 +126,14 @@ export function classifyFeatureError(error: unknown): FeatureMessageKey {
 
 export function profileFromItem(item: {
   intro: string
+  photo: string
   avatar: string
   socials: SocialLink[]
   techStack: string[]
 }): ProfileData {
   return {
     intro: item.intro,
+    photo: item.photo,
     avatar: item.avatar,
     socials: item.socials.map((social) => ({ ...social })),
     techStack: [...item.techStack],
@@ -443,13 +445,14 @@ export function validateCollectionForm(
 
 export interface ProfileFormState {
   intro: string
+  photo: string
   avatar: string
   socials: SocialLink[]
   techStack: string[]
 }
 
 export function emptyProfileForm(): ProfileFormState {
-  return { intro: '', avatar: '', socials: [], techStack: [] }
+  return { intro: '', photo: '', avatar: '', socials: [], techStack: [] }
 }
 
 export function profileFormFromData(data: ProfileData): ProfileFormState {
@@ -488,6 +491,7 @@ export function validateProfileForm(form: ProfileFormState): {
   }
   const input: ProfileData = {
     intro: form.intro,
+    photo: form.photo,
     avatar: form.avatar,
     socials: normalizeSocials(form.socials),
     techStack: tech,
@@ -544,7 +548,7 @@ export function formatDecimal(value: number): string {
 export function publicPathForKind(kind: FeatureCollection | 'profile'): string {
   switch (kind) {
     case 'moments':
-      return '/moments'
+      return '/d/life'
     case 'music':
       return '/music'
     case 'games':
@@ -555,7 +559,7 @@ export function publicPathForKind(kind: FeatureCollection | 'profile'): string {
     case 'projects':
       return '/projects'
     case 'profile':
-      return '/about'
+      return '/d/about'
   }
 }
 
@@ -576,7 +580,7 @@ export function featureInputFromItem(
 export function featureItemTitle(kind: FeatureCollection, item: FeatureItemMap[FeatureCollection]): string {
   switch (kind) {
     case 'moments': {
-      const text = ((item as FeatureItemMap['moments']).text ?? '').trim()
+      const text = ((item as FeatureItemMap['moments']).text ?? '').replace(/!\[[^\]]*\]\([^)]+\)/g, ' ').trim()
       if (text === '') return ''
       return charCount(text) > 60 ? Array.from(text).slice(0, 60).join('') + '…' : text
     }
@@ -597,7 +601,10 @@ export function featureItemTitle(kind: FeatureCollection, item: FeatureItemMap[F
 
 /** Primary thumbnail for list items: cover, first moment image, or photo image. */
 export function featureItemThumb(kind: FeatureCollection, item: FeatureItemMap[FeatureCollection]): string {
-  if (kind === 'moments') return (item as FeatureItemMap['moments']).images?.[0] ?? ''
+  if (kind === 'moments') {
+    const moment = item as FeatureItemMap['moments']
+    return moment.text.match(/!\[[^\]]*\]\((\/api\/v1\/media\/[0-9a-f]{32})\)/)?.[1] ?? moment.images[0] ?? ''
+  }
   if (kind === 'photos') return (item as FeatureItemMap['photos']).image ?? ''
   return (item as { cover?: string }).cover || ''
 }

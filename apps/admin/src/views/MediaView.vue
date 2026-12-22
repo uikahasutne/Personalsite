@@ -15,6 +15,7 @@ import {
 
 import { ApiError } from '@/api/http'
 import {
+  folders, moveMedia, type Folder,
   deleteMedia,
   listMedia,
   uploadMedia,
@@ -43,6 +44,26 @@ const ALLOWED_TYPES = new Set(['image/png', 'image/jpeg'])
 
 const { t, locale, formatDateTime } = useI18n()
 const auth = useAuthStore()
+const folder = ref<Folder | ''>('')
+const moveFailed = ref(false)
+async function moveItem(media: Media, event: Event) {
+  if (!auth.token) return
+  const select = event.target as HTMLSelectElement
+  moveFailed.value = false
+  try {
+    await moveMedia(media.id, select.value as Folder, auth.token)
+    if (folder.value && items.value.length === 1 && page.value > 1) {
+      await navigateTo({ page: page.value - 1, q: q.value })
+    } else await loadMedia()
+  } catch {
+    select.value = media.folder
+    moveFailed.value = true
+  }
+}
+function openFolder(value: Folder | '') {
+  folder.value = value
+  void navigateTo({page:1,q:''})
+}
 const route = useRoute()
 const router = useRouter()
 
@@ -145,7 +166,7 @@ async function loadMedia(): Promise<void> {
   loadError.value = null
   try {
     const result = await listMedia(
-      { page: page.value, size: PAGE_SIZE, q: q.value || undefined },
+      { page: page.value, size: PAGE_SIZE, folder: folder.value, q: q.value || undefined },
       token,
     )
     if (seq !== requestSeq) return
@@ -279,7 +300,7 @@ async function uploadSelected(): Promise<void> {
   deleteSuccess.value = ''
   actionError.value = null
   try {
-    const uploaded = await uploadMedia(file, token)
+    const uploaded = await uploadMedia(file, token, folder.value || 'OTHER')
     uploadSuccess.value = t('media.upload.success', { name: uploaded.originalName })
     clearSelectedFile()
     filterForm.q = ''
@@ -415,6 +436,14 @@ onBeforeUnmount(() => {
       <p class="page-subtitle">{{ t('media.subtitle') }}</p>
     </header>
 
+    <nav class="folders" :aria-label="t('folders.label')">
+      <button type="button" :aria-pressed="!folder" @click="openFolder('')">{{ t('folders.all') }}</button>
+      <button v-for="key in folders" :key="key" type="button" :aria-pressed="folder === key" @click="openFolder(key)">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M2 5q0-2 2-2h5l3 3h8q2 0 2 2v1H2zm0 5h20v9q0 2-2 2H4q-2 0-2-2z" /></svg>
+        {{ t(`folders.${key}`) }}
+      </button>
+    </nav>
+    <p v-if="moveFailed" role="alert">{{ t('folders.failed') }}</p>
     <el-card class="glass-card upload-card" shadow="never">
       <section class="upload-section" aria-labelledby="media-upload-title">
         <div class="section-head">
@@ -692,6 +721,11 @@ onBeforeUnmount(() => {
             </a>
             <div class="media-item__body">
               <h2 class="media-item__name">{{ media.originalName }}</h2>
+              <label class="move-folder">{{ t('folders.move') }}
+                <select :value="media.folder" @change="moveItem(media,$event)">
+                  <option v-for="key in folders" :key="key" :value="key">{{ t(`folders.${key}`) }}</option>
+                </select>
+              </label>
               <dl class="media-meta">
                 <div class="media-meta__row">
                   <dt>{{ t('media.list.item.dimensions') }}</dt>
@@ -826,6 +860,11 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.folders {display:flex;gap:10px;flex-wrap:wrap}
+.folders button,.move-folder select {display:inline-flex;align-items:center;gap:8px;background:var(--el-bg-color);color:var(--ink);border:1px solid var(--el-border-color);border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+.folders button[aria-pressed=true],.folders button:hover {color:var(--el-color-primary);border-color:currentColor;background:var(--el-color-primary-light-9)}
+.move-folder {display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.move-folder select {padding:5px 8px}
 .media-page {
   display: flex;
   flex-direction: column;

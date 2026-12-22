@@ -97,6 +97,7 @@ export type FeatureInput = Record<string, unknown>
 
 export interface ProfileData {
   intro: string
+  photo: string
   avatar: string
   socials: SocialLink[]
   techStack: string[]
@@ -275,6 +276,7 @@ function parseProfile(value: unknown): ProfileData {
   if (!isRecord(value)) throw invalidResponse()
   return {
     intro: parseString(value.intro),
+    photo: parseString(value.photo ?? ''),
     avatar: parseString(value.avatar),
     socials: parseSocials(value.socials),
     techStack: parseStringArray(value.techStack),

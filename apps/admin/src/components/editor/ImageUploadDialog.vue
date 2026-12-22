@@ -13,7 +13,7 @@ import { formatFileSize } from './markdownTransfer'
 
 const DIALOG_WIDTH = 'min(34rem, calc(100vw - 2rem))'
 
-const props = defineProps<{ modelValue: boolean }>()
+const props = defineProps<{ modelValue: boolean; folder?: import('@/api/media').Folder }>()
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   insert: [payload: { url: string; alt: string }]
@@ -151,7 +151,7 @@ async function submitUpload(): Promise<void> {
 
   uploading.value = true
   try {
-    const media = await uploadMedia(selectedFile.value, token)
+    const media = await uploadMedia(selectedFile.value, token, props.folder)
     if (!media || typeof media.url !== 'string' || media.url.length === 0) {
       throw new ApiError({
         status: 500,

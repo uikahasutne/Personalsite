@@ -34,7 +34,7 @@ async function locate(src, roots) {
   throw new ImportFailure(basename(src)+' 未找到，请检查文件是否存在，或将所在目录加入 .local/image-roots.json')
 }
 
-async function upload(file, headers) {
+async function upload(file, headers, folder) {
   const bytes = await readFile(file)
   const key = createHash('sha256').update(bytes).digest('hex')
   const entry = join(cache, key)
@@ -56,7 +56,7 @@ async function upload(file, headers) {
   }
   const form = new FormData()
   form.append('file', new Blob([data], {type:/\.png$/i.test(name)?'image/png':'image/jpeg'}), name)
-  const res = await fetch(api+'/admin/media', {method:'POST',headers,body:form,redirect:'error'})
+  const res = await fetch(api+'/admin/media?folder='+encodeURIComponent(folder), {method:'POST',headers,body:form,redirect:'error'})
   if (!res.ok) throw new ImportFailure(name+' 媒体库上传失败 HTTP '+res.status)
   const {url} = await res.json()
   if (!mediaPath.test(url)) throw Error('媒体库地址无效')
@@ -65,7 +65,7 @@ async function upload(file, headers) {
   return url
 }
 
-export async function importImages(source, authorization, directory) {
+export async function importImages(source, authorization, directory, folder='NOTE') {
   const headers = {Authorization:authorization}
   const auth = await fetch(api+'/admin/media?page=1&size=1',{headers,redirect:'error'})
   if (!auth.ok) throw new ImportFailure('登录已失效，请重新登录')
@@ -110,6 +110,6 @@ export async function importImages(source, authorization, directory) {
     parts.push(row)
   }
   const urls = new Map()
-  for (const file of new Set(files.values())) urls.set(file,await upload(file,headers))
+  for (const file of new Set(files.values())) urls.set(file,await upload(file,headers,folder))
   return parts.map(row=>row.map(x=>typeof x==='string'?x:'!['+x.alt+']('+urls.get(files.get(x.src))+')').join('')).join('\n')
 }

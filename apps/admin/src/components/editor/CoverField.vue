@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from '@/i18n'
 import { useAuthStore } from '@/stores/auth'
-import { listMedia, uploadMedia, type MediaPage } from '@/api/media'
+import { folders, type Folder, listMedia, uploadMedia, type MediaPage } from '@/api/media'
 import { apiRequest } from '@/api/http'
 
 const props = defineProps<{ categoryId?: string }>()
@@ -10,6 +10,7 @@ const model = defineModel<string>({ required: true })
 const { t } = useI18n()
 const auth = useAuthStore()
 const picker = ref<HTMLInputElement>()
+const folder = ref<Folder | ''>('')
 const library = ref<MediaPage>()
 const busy = ref(false)
 const failed = ref(false)
@@ -29,13 +30,13 @@ async function run(task: (token: string) => Promise<void>) {
 
 function browse(page: number) {
   return run(async token => {
-    library.value = await listMedia({ page, size: 8 }, token)
+    library.value = await listMedia({ page, size: 8, folder: folder.value }, token)
   })
 }
 
 function choose(source: string | File) {
   return run(async token => {
-    const coverUrl = typeof source === 'string' ? source : (await uploadMedia(source, token)).url
+    const coverUrl = typeof source === 'string' ? source : (await uploadMedia(source, token, 'COVER')).url
     if (props.categoryId) {
       await apiRequest(`/api/v1/admin/categories/${props.categoryId}/cover`, {
         method: 'PUT', token, body: { coverUrl },
@@ -66,6 +67,10 @@ function pick() {
     <button v-if="model" type="button" @click="choose('')">{{ t('section.removeCover') }}</button>
     <p v-if="failed" role="alert">{{ t('section.coverError') }}</p>
     <div v-if="library">
+      <select v-model="folder" :aria-label="t('folders.label')" @change="browse(1)">
+        <option value="">{{ t('folders.all') }}</option>
+        <option v-for="key in folders" :key="key" :value="key">{{ t(`folders.${key}`) }}</option>
+      </select>
       <div class="media-grid">
         <button v-for="image in library.items" :key="image.id" type="button" :title="image.originalName" @click="choose(image.url)">
           <img :src="image.url" :alt="image.originalName" />

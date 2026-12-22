@@ -5,6 +5,7 @@ import { Check, Refresh, Search, Upload } from '@element-plus/icons-vue'
 
 import { ApiError } from '@/api/http'
 import {
+  folders, type Folder,
   listMedia,
   uploadMedia,
   type Media,
@@ -18,6 +19,8 @@ const props = withDefaults(
   defineProps<{
     modelValue: string
     fieldLabel?: string
+    inline?: boolean
+    uploadFolder?: Folder
   }>(),
   {
     fieldLabel: '',
@@ -25,6 +28,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
+  open: []
   'update:modelValue': [value: string]
   /** Emitted with the picked media metadata so callers can read dimensions. */
   select: [media: Media]
@@ -72,7 +76,9 @@ const clearAria = computed(() =>
   props.fieldLabel ? `${props.fieldLabel} · ${t('media.picker.clear')}` : t('media.picker.clearAria'),
 )
 
+const folder = ref<Folder | ''>('')
 function openDialog(): void {
+  emit('open')
   dialogOpen.value = true
 }
 
@@ -91,7 +97,7 @@ async function loadPage(): Promise<void> {
   loadError.value = null
   try {
     const result = await listMedia(
-      { page: page.value, size: PAGE_SIZE, q: appliedQ.value || undefined },
+      { page: page.value, size: PAGE_SIZE, folder:folder.value, q: appliedQ.value || undefined },
       token,
     )
     if (seq !== requestSeq) return
@@ -193,7 +199,8 @@ async function uploadSelected(): Promise<void> {
   uploadErrorKey.value = null
   uploadSuccess.value = ''
   try {
-    const uploaded = await uploadMedia(file, token)
+    const uploaded = await uploadMedia(file, token, folder.value || props.uploadFolder || 'OTHER')
+    folder.value = uploaded.folder
     uploadSuccess.value = t('media.picker.upload.success', { name: uploaded.originalName })
     resetUploadState()
     appliedQ.value = ''
@@ -213,7 +220,8 @@ onBeforeUnmount(revokePreview)
 
 <template>
   <div class="media-picker">
-    <div class="media-picker__value" :class="{ 'has-image': modelValue !== '' }">
+    <el-button v-if="inline" plain @click="openDialog">{{ t('folders.insert') }}</el-button>
+    <div v-else class="media-picker__value" :class="{ 'has-image': modelValue !== '' }">
       <div class="media-picker__preview">
         <img
           v-if="modelValue"
@@ -248,7 +256,7 @@ onBeforeUnmount(revokePreview)
       </div>
     </div>
 
-    <el-dialog
+    <el-dialog append-to-body
       v-model="dialogOpen"
       :title="t('media.picker.dialogTitle')"
       width="min(58rem, calc(100vw - 2rem))"
@@ -258,6 +266,10 @@ onBeforeUnmount(revokePreview)
       <div class="picker-body">
         <p class="picker-description">{{ t('media.picker.dialogDescription') }}</p>
         <div class="picker-toolbar">
+          <select v-model="folder" :aria-label="t('folders.label')" @change="submitSearch">
+            <option value="">{{ t('folders.all') }}</option>
+            <option v-for="key in folders" :key="key" :value="key">{{ t(`folders.${key}`) }}</option>
+          </select>
           <form class="picker-search" role="search" @submit.prevent="submitSearch">
             <label class="sr-only" :for="searchInputId">
               {{ t('media.picker.searchLabel') }}

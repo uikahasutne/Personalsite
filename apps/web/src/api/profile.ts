@@ -12,6 +12,7 @@ import {
 // settings when empty (docs/FEATURES.md).
 export interface Profile {
   intro: string;
+  photo?: string;
   avatar: string;
   socials: SocialLink[];
   techStack: string[];
@@ -59,6 +60,7 @@ function parseProfile(value: unknown): Profile {
     .filter((item) => item.length > 0);
   return {
     intro: typeof record['intro'] === 'string' ? record['intro'] : '',
+    photo: typeof record['photo'] === 'string' && isValidMediaUrl(record['photo']) ? record['photo'] : '',
     avatar: isValidMediaUrl(rawAvatar) ? rawAvatar : '',
     socials: parseProfileSocials(record['socials'] ?? []),
     techStack,

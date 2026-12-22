@@ -16,6 +16,7 @@ import { ApiError } from '@/api/http'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import ActionConfirmDialog from '@/components/taxonomy/ActionConfirmDialog.vue'
 import MediaPicker from '@/components/settings/MediaPicker.vue'
+import MarkdownWorkbench from '@/components/editor/MarkdownWorkbench.vue'
 import FeatureTextarea from '@/components/features/FeatureTextarea.vue'
 import {
   MAX_ALBUM_CHARS,
@@ -593,13 +594,8 @@ onMounted(() => {
         <el-card v-if="kind === 'moments'" class="glass-card form-card" shadow="never">
           <h2 class="section-title">{{ tf('edit.section.content') }}</h2>
           <div data-field="text">
-            <FeatureTextarea
-              v-model="form.text"
-              :field-label="tf('edit.field.text')"
-              :placeholder="tf('edit.field.textPlaceholder')"
-              :maxlength="MAX_LONG_TEXT_CHARS"
-              :error="field('text')"
-            />
+            <MarkdownWorkbench v-model="form.text" folder="MOMENT" :limit="MAX_LONG_TEXT_CHARS" :disabled="busy" />
+            <p v-if="field('text')" class="feature-error" role="alert">{{ field('text') }}</p>
             <p class="feature-hint">{{ tf('edit.field.textHint') }}</p>
           </div>
           <div class="section-block">
@@ -620,7 +616,7 @@ onMounted(() => {
             <p v-if="form.images.length === 0" class="feature-hint">{{ tf('edit.field.imageHintEmpty') }}</p>
             <ul v-else class="image-slots">
               <li v-for="(image, index) in form.images" :key="index" class="image-slot" data-field="images">
-                <MediaPicker
+                <MediaPicker upload-folder="MOMENT"
                   :model-value="image"
                   :field-label="tf('edit.field.image')"
                   @update:model-value="(value: string) => updateImageSlot(index, value)"
@@ -687,7 +683,7 @@ onMounted(() => {
             <h2 class="section-title">{{ tf('edit.section.media') }}</h2>
             <div data-field="cover">
               <label class="feature-label">{{ tf('edit.field.cover') }}</label>
-              <MediaPicker v-model="form.cover" :field-label="tf('edit.field.cover')" />
+              <MediaPicker upload-folder="COVER" v-model="form.cover" :field-label="tf('edit.field.cover')" />
               <p v-if="field('cover')" class="feature-error" role="alert">{{ field('cover') }}</p>
             </div>
             <div :class="fieldClass('audioUrl')" data-field="audioUrl">
@@ -744,7 +740,7 @@ onMounted(() => {
             </div>
             <div data-field="cover">
               <label class="feature-label">{{ tf('edit.field.cover') }}</label>
-              <MediaPicker v-model="form.cover" :field-label="tf('edit.field.cover')" />
+              <MediaPicker upload-folder="COVER" v-model="form.cover" :field-label="tf('edit.field.cover')" />
               <p v-if="field('cover')" class="feature-error" role="alert">{{ field('cover') }}</p>
             </div>
             <div data-field="description">
@@ -848,7 +844,7 @@ onMounted(() => {
           </div>
           <div data-field="cover">
             <label class="feature-label">{{ tf('edit.field.cover') }}</label>
-            <MediaPicker v-model="form.cover" :field-label="tf('edit.field.cover')" />
+            <MediaPicker upload-folder="COVER" v-model="form.cover" :field-label="tf('edit.field.cover')" />
             <p v-if="field('cover')" class="feature-error" role="alert">{{ field('cover') }}</p>
           </div>
           <div data-field="description">
@@ -936,7 +932,7 @@ onMounted(() => {
             </div>
             <div data-field="cover">
               <label class="feature-label">{{ tf('edit.field.cover') }}</label>
-              <MediaPicker v-model="form.cover" :field-label="tf('edit.field.cover')" />
+              <MediaPicker upload-folder="COVER" v-model="form.cover" :field-label="tf('edit.field.cover')" />
               <p v-if="field('cover')" class="feature-error" role="alert">{{ field('cover') }}</p>
             </div>
             <div data-field="description">
