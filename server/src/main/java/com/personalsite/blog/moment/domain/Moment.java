@@ -8,6 +8,9 @@ import java.time.LocalDateTime;
 public class Moment {
     private Long id;
     private String text;
+    private String channel;
+    public String getChannel() { return channel; }
+    public void setChannel(String channel) { this.channel = channel; }
     private String images;
     private int sortOrder;
     private boolean published;

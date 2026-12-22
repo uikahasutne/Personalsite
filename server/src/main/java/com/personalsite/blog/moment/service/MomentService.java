@@ -44,12 +44,13 @@ public class MomentService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<MomentView> listPublic(String pageRaw, String sizeRaw) {
+    public PageResponse<MomentView> listPublic(String pageRaw, String sizeRaw, String channel) {
+        if (channel != null) validateChannel(channel);
         int page = RequestParams.page(pageRaw);
         int size = RequestParams.size(sizeRaw);
-        long total = momentMapper.countPublished();
+        long total = momentMapper.countPublished(channel);
         List<MomentView> items = total == 0 ? List.of()
-                : momentMapper.selectPublishedPage(size, (long) (page - 1) * size).stream().map(this::toView).toList();
+                : momentMapper.selectPublishedPage(channel, size, (long) (page - 1) * size).stream().map(this::toView).toList();
         return new PageResponse<>(items, page, size, total);
     }
 
@@ -86,6 +87,7 @@ public class MomentService {
         LocalDateTime now = nowUtc();
         Moment moment = new Moment();
         moment.setText(input.text());
+        moment.setChannel(input.channel() == null ? "timeline" : input.channel());
         moment.setImages(writeJson(input.images()));
         moment.setSortOrder(input.sortOrder());
         moment.setPublished(input.published());
@@ -107,6 +109,7 @@ public class MomentService {
         mediaReferenceGuard.lockAndRequireExisting(input.mediaKeys());
         LocalDateTime now = nowUtc();
         existing.setText(input.text());
+        if (input.channel() != null) existing.setChannel(input.channel());
         existing.setImages(writeJson(input.images()));
         existing.setSortOrder(input.sortOrder());
         existing.setPublished(input.published());
@@ -138,12 +141,19 @@ public class MomentService {
         return moment;
     }
 
-    record ValidatedMoment(String text, List<String> images, int sortOrder, boolean published, Set<String> mediaKeys) {
+    private static String validateChannel(String channel) {
+        if (channel == null || !Set.of("timeline", "screen", "trips").contains(channel)) {
+            throw ApiException.validation();
+        }
+        return channel;
+    }
+
+    record ValidatedMoment(String text, String channel, List<String> images, int sortOrder, boolean published, Set<String> mediaKeys) {
     }
 
     static ValidatedMoment validate(JsonNode body) {
         JsonFields.requireObject(body);
-        Set<String> allowed = JsonFields.fields("text", "images", "sortOrder", "published");
+        Set<String> allowed = JsonFields.fields("text", "channel", "images", "sortOrder", "published");
         for (String name : iterableFieldNames(body)) {
             if (!allowed.contains(name)) {
                 throw ApiException.validation();
@@ -158,7 +168,7 @@ public class MomentService {
             throw ApiException.validation();
         }
         JsonFields.SortPublish sp = JsonFields.sortAndPublish(body, 0, false);
-        return new ValidatedMoment(text, images, sp.sortOrder(), sp.published(), Set.copyOf(mediaKeys));
+        return new ValidatedMoment(text, body.has("channel") ? validateChannel(body.get("channel").textValue()) : null, images, sp.sortOrder(), sp.published(), Set.copyOf(mediaKeys));
     }
 
     private static Iterable<String> iterableFieldNames(JsonNode body) {
@@ -171,7 +181,7 @@ public class MomentService {
         return new MomentView(
                 String.valueOf(moment.getId()),
                 moment.getText() == null ? "" : moment.getText(),
-                readImages(moment.getImages()),
+                moment.getChannel(), readImages(moment.getImages()),
                 moment.getSortOrder(),
                 moment.isPublished(),
                 toInstant(moment.getPublishedAt()),

@@ -64,7 +64,7 @@ class FeaturePublicIntegrationTest extends FeatureIntegrationSupport {
         JsonNode pubMoment = createOk(ADMIN_MOMENTS, momentPayload(title("mom-pub"), List.of(), 2, true));
         assertTrue(draftMoment.path("publishedAt").isNull(), "draft moment has no publishedAt");
         assertNotNull(pubMoment.path("publishedAt").textValue(), "published moment has publishedAt");
-        assertEquals(Set.of("id", "text", "images", "sortOrder", "published", "publishedAt", "createdAt", "updatedAt"),
+        assertEquals(Set.of("id", "text", "channel", "images", "sortOrder", "published", "publishedAt", "createdAt", "updatedAt"),
                 fieldNames(draftMoment), "moment shape");
         assertError(getJson(PUBLIC_MOMENTS + "/" + draftMoment.path("id").asText(), null), 404, "RESOURCE_NOT_FOUND");
         assertEquals(200, getJson(PUBLIC_MOMENTS + "/" + pubMoment.path("id").asText(), null).getStatusCode().value());

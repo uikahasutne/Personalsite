@@ -28,6 +28,28 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ContextConfiguration(initializers = LocalTestEnvironment.Initializer.class)
 class FeatureAdminIntegrationTest extends FeatureIntegrationSupport {
 
+    private List<String> channelIds(String channel) {
+        var page = getJson(PUBLIC_MOMENTS + "?size=100&channel=" + channel, null);
+        assertEquals(200, page.getStatusCode().value());
+        return page.getBody().path("items").findValuesAsText("id");
+    }
+
+    @Test
+    void momentChannelFiltersPublishedEntriesAndPreservesLegacyUpdates() {
+        var body = momentPayload(title("trip"), List.of(), 1, true);
+        body.put("channel", "trips");
+        String id = createOk(ADMIN_MOMENTS, body).path("id").asText();
+        assertTrue(channelIds("trips").contains(id));
+        assertFalse(channelIds("timeline").contains(id));
+        body.remove("channel");
+        assertEquals("trips", updateOk(ADMIN_MOMENTS, id, body).path("channel").asText());
+        body.put("channel", "screen");
+        updateOk(ADMIN_MOMENTS, id, body);
+        assertTrue(channelIds("screen").contains(id));
+        body.put("channel", "unknown");
+        assertError(postJson(ADMIN_MOMENTS, body, adminToken), 400, "VALIDATION_ERROR");
+    }
+
     @Test
     void adminCrudRoundTripAndUpdatePersistsAcrossRequests() {
         // Moment with text and images, trimmed/normalized business fields.

@@ -19,7 +19,7 @@ import java.util.Set;
 @Tag(name = "动态", description = "公开动态时间线（仅已公开，按首次公开时间倒序）")
 public class MomentController {
 
-    private static final Set<String> LIST_PARAMS = Set.of("page", "size");
+    private static final Set<String> LIST_PARAMS = Set.of("page", "size", "channel");
 
     private final MomentService momentService;
 
@@ -28,10 +28,10 @@ public class MomentController {
     }
 
     @GetMapping
-    @Operation(summary = "公开动态列表", description = "支持 page、size；仅返回 published=true，按 publishedAt 与 id 倒序")
+    @Operation(summary = "公开动态列表", description = "支持 page、size、channel；仅返回 published=true，按 publishedAt 与 id 倒序")
     public PageResponse<MomentView> list(HttpServletRequest request) {
         com.personalsite.blog.common.web.QueryParams.rejectUnknown(request, LIST_PARAMS);
-        return momentService.listPublic(request.getParameter("page"), request.getParameter("size"));
+        return momentService.listPublic(request.getParameter("page"), request.getParameter("size"), request.getParameter("channel"));
     }
 
     @GetMapping("/{id}")

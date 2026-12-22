@@ -53,7 +53,7 @@ public class AdminMomentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "创建动态", description = "接受 text、images、sortOrder、published；text 纯文本 ≤5000，images 至多 12 个本地媒体 URL，至少一项非空；201 返回 Moment")
+    @Operation(summary = "创建动态", description = "接受 text、channel、images、sortOrder、published；channel 可选 timeline、screen、trips；text Markdown ≤5000，images 至多 12 个本地媒体 URL，至少一项非空；201 返回 Moment")
     public MomentView create(@RequestBody JsonNode body, HttpServletRequest request) {
         QueryParams.rejectUnknown(request, Set.of());
         return momentService.create(body);
