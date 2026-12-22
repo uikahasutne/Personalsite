@@ -314,6 +314,34 @@ class MediaIntegrationTest extends MediaIntegrationSupport {
     }
 
     @Test
+    void noteCoverSurvivesPublicationAndBlocksDeletionUntilCleared() {
+        var image = uploadPng(uniqueName("cover.png"), 8, 6).getBody();
+        String url = image.path("url").asText();
+        String media = ADMIN_MEDIA + "/" + image.path("id").asText();
+        var data = articlePayload(slug("cover"), "封面", "正文", null, term("封面"), null, "DRAFT");
+        data.put("contentType", "NOTE");
+        data.put("coverUrl", url);
+        var draft = postJson(ADMIN_ARTICLES, data, adminToken).getBody();
+        assertEquals(url, draft.path("coverUrl").asText());
+        String path = ADMIN_ARTICLES + "/" + draft.path("id").asText();
+        assertError(deleteJson(media, adminToken), 409, "MEDIA_IN_USE");
+        data.put("status", "PUBLISHED");
+        data.remove("coverUrl");
+        assertEquals(200, putJson(path, data, adminToken).getStatusCode().value());
+        assertEquals(url, getJson("/api/v1/articles/" + slug("cover"), null).getBody().path("coverUrl").asText());
+        data.put("coverUrl", "https://example.org/file.png");
+        assertEquals(400, putJson(path, data, adminToken).getStatusCode().value());
+        data.put("coverUrl", "");
+        assertEquals("", putJson(path, data, adminToken).getBody().path("coverUrl").asText());
+        String categoryPath = "/api/v1/admin/categories/" + draft.path("category").path("id").asText() + "/cover";
+        assertEquals(200, putJson(categoryPath, java.util.Map.of("coverUrl", url), adminToken).getStatusCode().value());
+        assertEquals(url, getJson("/api/v1/articles/" + slug("cover"), null).getBody().path("category").path("coverUrl").asText());
+        assertError(deleteJson(media, adminToken), 409, "MEDIA_IN_USE");
+        assertEquals(200, putJson(categoryPath, java.util.Map.of("coverUrl", ""), adminToken).getStatusCode().value());
+        assertEquals(204, deleteJson(media, adminToken).getStatusCode().value());
+    }
+
+    @Test
     void deleteRemovesUnusedMediaAndBlocksArticleReferencesIncludingDrafts() {
         // Unused media delete + missing cases.
         ResponseEntity<JsonNode> unused = uploadPng(uniqueName("unused.png"), 2, 2);

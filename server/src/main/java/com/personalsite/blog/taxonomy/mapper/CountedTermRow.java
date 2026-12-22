@@ -6,6 +6,9 @@ package com.personalsite.blog.taxonomy.mapper;
 public class CountedTermRow {
 
     private Long id;
+    private String coverUrl;
+    public String getCoverUrl() { return coverUrl; }
+    public void setCoverUrl(String coverUrl) { this.coverUrl = coverUrl; }
     private String name;
     private long articleCount;
 

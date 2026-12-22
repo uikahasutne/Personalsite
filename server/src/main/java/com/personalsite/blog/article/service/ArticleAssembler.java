@@ -79,7 +79,7 @@ public class ArticleAssembler {
     public AdminArticleDetail toAdminDetail(Article article) {
         ArticleSummary summary = toSummaries(List.of(article)).get(0);
         return new AdminArticleDetail(
-                summary.id(), summary.slug(), summary.title(), summary.contentType(), summary.excerpt(), summary.category(),
+                summary.id(), summary.slug(), summary.title(), summary.contentType(), summary.coverUrl(), summary.excerpt(), summary.category(),
                 summary.tags(), summary.publishedAt(), summary.updatedAt(), summary.viewCount(),
                 article.getMarkdown(), article.getStatus());
     }
@@ -93,7 +93,7 @@ public class ArticleAssembler {
 
         List<Article> relatedArticles = new ArrayList<>(collectRelated(article));
         return new ArticleDetail(
-                summary.id(), summary.slug(), summary.title(), summary.contentType(), summary.excerpt(), summary.category(),
+                summary.id(), summary.slug(), summary.title(), summary.contentType(), summary.coverUrl(), summary.excerpt(), summary.category(),
                 summary.tags(), summary.publishedAt(), summary.updatedAt(), summary.viewCount(),
                 article.getMarkdown(), previous, next, toSummaries(relatedArticles));
     }
@@ -122,7 +122,7 @@ public class ArticleAssembler {
             return categories;
         }
         for (Category category : categoryMapper.findByIds(categoryIds)) {
-            categories.put(category.getId(), new Term(String.valueOf(category.getId()), category.getName()));
+            categories.put(category.getId(), new Term(String.valueOf(category.getId()), category.getName(), category.getCoverUrl()));
         }
         return categories;
     }
@@ -134,7 +134,7 @@ public class ArticleAssembler {
         return new ArticleSummary(
                 String.valueOf(article.getId()),
                 article.getSlug(),
-                article.getTitle(), article.getContentType(),
+                article.getTitle(), article.getContentType(), article.getCoverUrl(),
                 article.getExcerpt(),
                 category,
                 List.copyOf(articleTags),
@@ -145,7 +145,7 @@ public class ArticleAssembler {
 
     private static AdminArticleSummary fromSummary(ArticleSummary summary, Article article) {
         return new AdminArticleSummary(
-                summary.id(), summary.slug(), summary.title(), summary.contentType(), summary.excerpt(), summary.category(),
+                summary.id(), summary.slug(), summary.title(), summary.contentType(), summary.coverUrl(), summary.excerpt(), summary.category(),
                 summary.tags(), summary.publishedAt(), summary.updatedAt(), summary.viewCount(),
                 article.getStatus());
     }

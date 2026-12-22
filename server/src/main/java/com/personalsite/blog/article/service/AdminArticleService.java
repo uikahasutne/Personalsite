@@ -112,8 +112,7 @@ public class AdminArticleService {
         NormalizedArticleInput input = ArticleInputValidator.validate(request);
         // Lock and verify referenced media rows in the shared lock order before writing, so a
         // concurrent media delete is either observed (409) or makes this write fail cleanly.
-        mediaReferenceGuard.lockAndRequireExisting(
-                MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown()));
+        validateMedia(input, request.coverUrl());
         LocalDateTime now = nowUtc();
         String contentType = request.contentType() == null ? "ARTICLE" : ContentType.validate(request.contentType());
         Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), contentType, now);
@@ -126,6 +125,7 @@ public class AdminArticleService {
         article.setMarkdown(input.markdown());
         article.setStatus(input.status().name());
         article.setContentType(contentType);
+        if (request.coverUrl() != null) article.setCoverUrl(request.coverUrl());
         article.setCategoryId(categoryId);
         article.setPublishedAt(input.status() == ArticleStatus.PUBLISHED ? now : null);
         article.setViewCount(0L);
@@ -157,8 +157,7 @@ public class AdminArticleService {
         if (existing == null) {
             throw ApiException.articleNotFound();
         }
-        mediaReferenceGuard.lockAndRequireExisting(
-                MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown()));
+        validateMedia(input, request.coverUrl());
         LocalDateTime now = nowUtc();
         String contentType = request.contentType() == null ? existing.getContentType() : ContentType.validate(request.contentType());
         Long categoryId = taxonomyService.resolveCategoryId(input.categoryName(), contentType, now);
@@ -176,6 +175,7 @@ public class AdminArticleService {
         existing.setMarkdown(input.markdown());
         existing.setStatus(input.status().name());
         existing.setContentType(contentType);
+        if (request.coverUrl() != null) existing.setCoverUrl(request.coverUrl());
         existing.setCategoryId(categoryId);
         existing.setPublishedAt(publishedAt);
         existing.setUpdatedAt(now);
@@ -211,5 +211,12 @@ public class AdminArticleService {
 
     private static LocalDateTime nowUtc() {
         return LocalDateTime.now(Clock.systemUTC()).truncatedTo(ChronoUnit.MILLIS);
+    }
+    private void validateMedia(NormalizedArticleInput input, String cover) {
+        if (cover != null && !cover.isEmpty() && MediaUrls.keyFromExactUrl(cover) == null) {
+            throw ApiException.validation();
+        }
+        mediaReferenceGuard.lockAndRequireExisting(
+                MediaUrls.extractKeys(input.title(), input.excerpt(), input.markdown(), cover));
     }
 }

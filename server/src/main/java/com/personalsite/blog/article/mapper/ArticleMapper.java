@@ -16,19 +16,19 @@ import java.util.List;
 @Mapper
 public interface ArticleMapper {
 
-    @Insert("INSERT INTO article (slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
+    @Insert("INSERT INTO article (slug, title, excerpt, markdown, status, content_type, cover_url, category_id, published_at, "
             + "view_count, created_at, updated_at) "
-            + "VALUES (#{slug}, #{title}, #{excerpt}, #{markdown}, #{status}, #{contentType}, #{categoryId}, #{publishedAt}, "
+            + "VALUES (#{slug}, #{title}, #{excerpt}, #{markdown}, #{status}, #{contentType}, #{coverUrl}, #{categoryId}, #{publishedAt}, "
             + "#{viewCount}, #{createdAt}, #{updatedAt})")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insertArticle(Article article);
 
     @Update("UPDATE article SET slug = #{slug}, title = #{title}, excerpt = #{excerpt}, "
-            + "markdown = #{markdown}, status = #{status}, content_type = #{contentType}, category_id = #{categoryId}, "
+            + "markdown = #{markdown}, status = #{status}, content_type = #{contentType}, cover_url = #{coverUrl}, category_id = #{categoryId}, "
             + "published_at = #{publishedAt}, updated_at = #{updatedAt} WHERE id = #{id}")
     int updateArticle(Article article);
 
-    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, cover_url, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE id = #{id}")
     Article selectArticleById(@Param("id") Long id);
 
@@ -36,7 +36,7 @@ public interface ArticleMapper {
      * Locking read used by admin delete: the row lock serializes delete against concurrent
      * status updates/publishes, so a PUBLISHED article can never be deleted.
      */
-    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, cover_url, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE id = #{id} FOR UPDATE")
     Article selectArticleByIdForUpdate(@Param("id") Long id);
 
@@ -49,12 +49,12 @@ public interface ArticleMapper {
     @Delete("DELETE FROM article WHERE id = #{id} AND status = 'DRAFT'")
     int deleteDraftArticleById(@Param("id") Long id);
 
-    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, cover_url, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article "
             + "WHERE slug = #{slug} AND status = 'PUBLISHED'")
     Article selectPublishedBySlug(@Param("slug") String slug);
 
-    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, category_id, published_at, "
+    @Select("SELECT id, slug, title, excerpt, markdown, status, content_type, cover_url, category_id, published_at, "
             + "view_count, created_at, updated_at FROM article WHERE slug = #{slug}")
     Article selectBySlug(@Param("slug") String slug);
 
@@ -69,8 +69,8 @@ public interface ArticleMapper {
      * Counts all articles (drafts and published) whose content embeds the given literal media
      * URL pattern. Used by the media delete reference guard.
      */
-    @Select("SELECT COUNT(*) FROM article WHERE title LIKE #{pattern} OR excerpt LIKE #{pattern} "
-            + "OR markdown LIKE #{pattern}")
+    @Select("SELECT (SELECT COUNT(*) FROM category WHERE cover_url LIKE #{pattern}) + COUNT(*) FROM article WHERE title LIKE #{pattern} OR excerpt LIKE #{pattern} "
+            + "OR markdown LIKE #{pattern} OR cover_url LIKE #{pattern}")
     long countByMediaUrl(@Param("pattern") String pattern);
 
     // ---- statements implemented in resources/mapper/ArticleMapper.xml ----

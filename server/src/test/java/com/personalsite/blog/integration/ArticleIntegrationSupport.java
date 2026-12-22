@@ -247,7 +247,7 @@ abstract class ArticleIntegrationSupport {
 
     protected static void assertSummaryShape(JsonNode summary) {
         assertEquals(new LinkedHashSet<>(List.of(
-                        "id", "slug", "title", "contentType", "excerpt", "category", "tags",
+                        "id", "slug", "title", "contentType", "coverUrl", "excerpt", "category", "tags",
                         "publishedAt", "updatedAt", "viewCount")),
                 fieldNames(summary), "Summary field names");
         assertTrue(summary.path("id").isTextual() && summary.path("id").asText().matches("\\d+"),
@@ -274,7 +274,7 @@ abstract class ArticleIntegrationSupport {
 
     protected static void assertDetailShape(JsonNode detail) {
         assertEquals(new LinkedHashSet<>(List.of(
-                        "id", "slug", "title", "contentType", "excerpt", "category", "tags", "publishedAt",
+                        "id", "slug", "title", "contentType", "coverUrl", "excerpt", "category", "tags", "publishedAt",
                         "updatedAt", "viewCount", "markdown", "previous", "next", "related")),
                 fieldNames(detail), "Detail field names");
         assertTrue(detail.path("markdown").isTextual(), "markdown present");
@@ -289,7 +289,7 @@ abstract class ArticleIntegrationSupport {
 
     protected static void assertAdminSummaryShape(JsonNode summary) {
         assertEquals(new LinkedHashSet<>(List.of(
-                        "id", "slug", "title", "contentType", "excerpt", "category", "tags", "publishedAt",
+                        "id", "slug", "title", "contentType", "coverUrl", "excerpt", "category", "tags", "publishedAt",
                         "updatedAt", "viewCount", "status")),
                 fieldNames(summary), "AdminSummary field names");
         assertTrue(summary.path("status").isTextual(), "status text");
@@ -297,7 +297,7 @@ abstract class ArticleIntegrationSupport {
 
     protected static void assertAdminDetailShape(JsonNode detail) {
         assertEquals(new LinkedHashSet<>(List.of(
-                        "id", "slug", "title", "contentType", "excerpt", "category", "tags", "publishedAt",
+                        "id", "slug", "title", "contentType", "coverUrl", "excerpt", "category", "tags", "publishedAt",
                         "updatedAt", "viewCount", "markdown", "status")),
                 fieldNames(detail), "AdminDetail field names");
         assertTrue(detail.path("markdown").isTextual(), "markdown text");

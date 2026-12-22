@@ -1,0 +1,1 @@
+ALTER TABLE category ADD COLUMN cover_url VARCHAR(64) NOT NULL DEFAULT '';

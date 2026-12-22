@@ -3,7 +3,7 @@
 <mapper namespace="com.personalsite.blog.article.mapper.ArticleMapper">
 
     <sql id="articleColumns">
-        a.id, a.slug, a.title, a.excerpt, a.markdown, a.status, a.content_type, a.category_id,
+        a.id, a.slug, a.title, a.excerpt, a.markdown, a.status, a.content_type, a.cover_url, a.category_id,
         a.published_at, a.view_count, a.created_at, a.updated_at
     </sql>
 

@@ -12,6 +12,7 @@ public record AdminArticleDetail(
         @Schema(description = "文章 slug") String slug,
         @Schema(description = "标题") String title,
         String contentType,
+        String coverUrl,
         @Schema(description = "纯文本摘要") String excerpt,
         @Schema(description = "分类，可为 null") Term category,
         @Schema(description = "标签列表") List<Term> tags,

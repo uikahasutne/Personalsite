@@ -70,6 +70,11 @@ public class AdminTaxonomyController {
         return taxonomyService.adminCreateTag(TermInputValidator.validateName(body));
     }
 
+    @PutMapping("/categories/{id}/cover")
+    public CountedTerm setCategoryCover(@PathVariable String id, @RequestBody JsonNode body) {
+        return taxonomyService.adminSetCover(id, body.path("coverUrl").textValue());
+    }
+
     @PutMapping("/categories/{id}")
     @Operation(summary = "分类改名", description = "接受 {\"name\"}；保留既有文章关联并返回 200 CountedTerm；重名 409 TERM_CONFLICT；缺失 404 TERM_NOT_FOUND")
     public CountedTerm renameCategory(@PathVariable String id, @RequestBody JsonNode body,

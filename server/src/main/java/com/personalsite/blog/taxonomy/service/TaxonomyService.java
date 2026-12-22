@@ -5,6 +5,8 @@ import com.personalsite.blog.article.domain.ContentType;
 import com.personalsite.blog.common.web.PageResponse;
 import com.personalsite.blog.common.web.RequestParams;
 import com.personalsite.blog.taxonomy.domain.Category;
+import com.personalsite.blog.media.service.MediaReferenceGuard;
+import com.personalsite.blog.media.service.MediaUrls;
 import com.personalsite.blog.taxonomy.domain.Tag;
 import com.personalsite.blog.taxonomy.dto.CountedTerm;
 import com.personalsite.blog.taxonomy.dto.Term;
@@ -35,7 +37,10 @@ public class TaxonomyService {
     private final CategoryMapper categoryMapper;
     private final TagMapper tagMapper;
 
-    public TaxonomyService(CategoryMapper categoryMapper, TagMapper tagMapper) {
+    private final MediaReferenceGuard mediaGuard;
+
+    public TaxonomyService(CategoryMapper categoryMapper, TagMapper tagMapper, MediaReferenceGuard mediaGuard) {
+        this.mediaGuard = mediaGuard;
         this.categoryMapper = categoryMapper;
         this.tagMapper = tagMapper;
     }
@@ -114,6 +119,19 @@ public class TaxonomyService {
         return new CountedTerm(String.valueOf(tag.getId()), name, 0L);
     }
 
+    @Transactional
+    public CountedTerm adminSetCover(String idRaw, String url) {
+        Long id = RequestParams.requiredId(idRaw);
+        if (url == null || (!url.isEmpty() && MediaUrls.keyFromExactUrl(url) == null)) {
+            throw ApiException.validation();
+        }
+        mediaGuard.lockAndRequireExisting(MediaUrls.extractKeys(url));
+        Category existing = categoryMapper.findByIdForUpdate(id);
+        if (existing == null) throw ApiException.termNotFound();
+        categoryMapper.updateCover(id, url, nowUtc());
+        return new CountedTerm(idRaw, existing.getName(), categoryMapper.countArticleReferences(id), url);
+    }
+
     /**
      * Renames a category in place; article.category_id and article_tag relations are unchanged
      * because relations are keyed by id. A name already used by another row maps to
@@ -135,7 +153,7 @@ public class TaxonomyService {
         } catch (DuplicateKeyException ex) {
             throw ApiException.termConflict();
         }
-        return new CountedTerm(String.valueOf(id), name, categoryMapper.countArticleReferences(id));
+        return new CountedTerm(String.valueOf(id), name, categoryMapper.countArticleReferences(id), existing.getCoverUrl());
     }
 
     @Transactional
@@ -308,7 +326,7 @@ public class TaxonomyService {
 
     private static List<CountedTerm> toCountedTerms(List<CountedTermRow> rows) {
         return rows.stream()
-                .map(row -> new CountedTerm(String.valueOf(row.getId()), row.getName(), row.getArticleCount()))
+                .map(row -> new CountedTerm(String.valueOf(row.getId()), row.getName(), row.getArticleCount(), row.getCoverUrl()))
                 .toList();
     }
 

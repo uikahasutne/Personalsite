@@ -15,21 +15,24 @@ import java.util.List;
 
 @Mapper
 public interface CategoryMapper {
+    @Update("UPDATE category SET cover_url = #{url}, updated_at = #{now} WHERE id = #{id}")
+    void updateCover(@Param("id") Long id, @Param("url") String url, @Param("now") LocalDateTime now);
 
-    @Select("SELECT id, name, content_type, created_at, updated_at FROM category WHERE name = #{name} AND content_type = #{contentType}")
+
+    @Select("SELECT id, name, content_type, cover_url, created_at, updated_at FROM category WHERE name = #{name} AND content_type = #{contentType}")
     Category findByName(@Param("name") String name, @Param("contentType") String contentType);
 
-    @Select("SELECT id, name, content_type, created_at, updated_at FROM category WHERE id = #{id}")
+    @Select("SELECT id, name, content_type, cover_url, created_at, updated_at FROM category WHERE id = #{id}")
     Category findById(@Param("id") Long id);
 
-    @Select("SELECT id, name, content_type, created_at, updated_at FROM category WHERE id = #{id} FOR UPDATE")
+    @Select("SELECT id, name, content_type, cover_url, created_at, updated_at FROM category WHERE id = #{id} FOR UPDATE")
     Category findByIdForUpdate(@Param("id") Long id);
 
     /**
      * Locking read used after an upsert so a concurrent creator's committed row is observed
      * (REPEATABLE READ plain reads would keep the older snapshot).
      */
-    @Select("SELECT id, name, content_type, created_at, updated_at FROM category WHERE name = #{name} AND content_type = #{contentType} FOR UPDATE")
+    @Select("SELECT id, name, content_type, cover_url, created_at, updated_at FROM category WHERE name = #{name} AND content_type = #{contentType} FOR UPDATE")
     Category findByNameForUpdate(@Param("name") String name, @Param("contentType") String contentType);
 
     /**
@@ -40,7 +43,7 @@ public interface CategoryMapper {
     Long lockExistingForShare(@Param("id") Long id);
 
     @Select("<script>"
-            + "SELECT id, name, content_type, created_at, updated_at FROM category WHERE id IN "
+            + "SELECT id, name, content_type, cover_url, created_at, updated_at FROM category WHERE id IN "
             + "<foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach>"
             + "</script>")
     List<Category> findByIds(@Param("ids") Collection<Long> ids);
@@ -67,10 +70,10 @@ public interface CategoryMapper {
     long countArticleReferences(@Param("id") Long id);
 
 
-    @Select("SELECT c.id AS id, c.name AS name, COUNT(*) AS article_count "
+    @Select("SELECT c.id AS id, c.name AS name, c.cover_url, COUNT(*) AS article_count "
             + "FROM category c "
             + "JOIN article a ON a.category_id = c.id AND a.status = 'PUBLISHED' "
-            + "GROUP BY c.id, c.name "
+            + "GROUP BY c.id, c.name, c.cover_url "
             + "ORDER BY c.name ASC, c.id ASC")
     List<CountedTermRow> selectCountedPublished();
 
@@ -78,11 +81,11 @@ public interface CategoryMapper {
      * Admin page including zero-reference categories, counting drafts and published articles.
      */
     @Select("<script>"
-            + "SELECT c.id AS id, c.name AS name, COUNT(a.id) AS article_count "
+            + "SELECT c.id AS id, c.name AS name, c.cover_url, COUNT(a.id) AS article_count "
             + "FROM category c "
             + "LEFT JOIN article a ON a.category_id = c.id "
             + "<where>c.content_type = #{contentType} <if test='qLike != null'>AND c.name LIKE CONCAT('%', #{qLike}, '%') ESCAPE '!'</if></where> "
-            + "GROUP BY c.id, c.name "
+            + "GROUP BY c.id, c.name, c.cover_url "
             + "ORDER BY c.name ASC, c.id ASC "
             + "LIMIT #{limit} OFFSET #{offset}"
             + "</script>")
