@@ -56,6 +56,18 @@ mvn -f server/pom.xml spring-boot:run
 
 导出包含公开稿件的 Markdown 正文和摘要。构建会把公开正文引用的媒体库图片复制到 `site-media` 并替换链接。部署整个输出目录即可同时更新正文与图片。外部图片仍使用原地址。撤稿后需要重新构建并更新已发布的站点。
 
+### 自己更新 Cloudflare Pages
+
+在本机 PowerShell 进入 `A:\Personalsite`。确认本地后端已启动，在管理端将要公开的稿件或动态设为已发布。可以先用 `pnpm --dir apps/web preview:published` 在本地检查，按 Ctrl+C 停止预览。
+
+```powershell
+pwsh -File scripts/publish-pages.ps1 -Publish
+```
+
+每次都会从本地公开接口重新构建访客站，再上传到 Cloudflare Pages 的 `metalpoison` 项目生产分支 `main`。省略 `-Publish` 只构建。构建失败会停止上传。若提示未登录，先运行 `npx --registry=https://registry.npmjs.org --yes wrangler@4.176.0 login` 并在浏览器授权，然后重试。
+
+部署成功后打开 [正式站点](https://metalpoison.loc.cc) 检查。管理端、数据库和本机记录留在本地。修改内容、撤稿或更新代码后，需要重新运行发布命令。这个项目用直接上传方式部署，推送 GitHub 不会更新公网，发布命令也不会提交代码。
+
 ## 检查
 
 前端依次运行 `pnpm lint`、`pnpm typecheck`、`pnpm build`。后端测试要求单独的 127.0.0.1:13316/blog_test 实例和 .local/test.env，包含上面六项变量。测试会写入管理员数据并撤销测试令牌，使用专用空库。运行 `mvn -f server/pom.xml verify`，进程级验证另见 [后端说明](server/README.md)。请勿将凭据、令牌、日志或数据库文件提交到仓库。
