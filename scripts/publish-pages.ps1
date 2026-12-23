@@ -4,6 +4,10 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot)
 try {
     $output = 'apps/web/.local/published-pages-site'
+    if ($Publish) {
+        pwsh -NoProfile -File scripts/local-content.ps1 Backup
+        if ($LASTEXITCODE -ne 0) { throw '备份失败，已停止发布。' }
+    }
     pnpm --dir apps/web build:pages
     if ($LASTEXITCODE -ne 0 -or !(Test-Path "$output/index.html")) {
         throw '构建失败，已停止。请确认本地后端 8080 正在运行，且至少有一篇已发布稿件。'

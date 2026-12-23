@@ -44,7 +44,17 @@ mvn -f server/pom.xml spring-boot:run
 
 默认可读取 `%APPDATA%\Typora\typora-user-images`。可在项目根目录下的 `.local/image-roots.json` 保存允许读取的目录列表，例如 `["A:/八股笔记"]`。也可以通过环境变量指定目录，在启动管理端的 PowerShell 中设置 `$env:BLOG_IMAGE_ROOTS='A:\八股笔记;A:\博客配图'` 后启动管理端。浏览器不提供所选 Markdown 的完整路径，相对图片地址按配置的目录依次查找。命令行优先从 Markdown 文件所在目录查找。图片缺失时修正路径并重新导入即可。
 
-运行 `pwsh -File scripts/local-content.ps1 Backup` 可将数据库导出到 `.local/backups`。备份包含账户数据，请妥善保管，并另存一份到安全的独立存储。媒体文件需单独备份。恢复时先在空白临时库中通过 MySQL 客户端执行 `source 备份文件路径`，核对文章、分类和标签后再决定是否切换。
+后端当日首次启动、执行发布命令前都会备份数据库和媒体库。手动备份运行 `pwsh -File scripts/local-content.ps1 Backup`。新版备份保存在 `.local/backups`，保留 7 份日备份和 4 份周备份，原来的 SQL 文件独立保留。备份含私密正文和账号数据，请限制本机访问。
+
+校验用 `pwsh -File scripts/local-content.ps1 Verify -BackupPath <备份目录>`。需要恢复时执行 `pwsh -File scripts/local-content.ps1 Restore -BackupPath <备份目录> -ConfirmRestore`，恢复到新数据库和独立媒体目录，核对后再决定是否切换。数据库账号分离见[本机数据库权限说明](docs/LOCAL-DATABASE-PERMISSIONS.md)。
+
+### 私密稿件和历史
+
+在管理端编辑页选择「设为私密」，通过登录后的预览阅读。私密状态保护稿件接口，素材使用独立的本地媒体链接，知道地址的本机用户仍能读取。勿将私密图片同时用于公开稿件。编辑和删除会记录快照，在「历史与回收站」可恢复为新链接的私密副本。快照引用原媒体，删除媒体可能使恢复失败。
+
+公开过的内容转私密时请重新部署，核对旧部署和缓存。若所有稿件都撤下了，默认的空库保护会停止发布，需要先发布一篇公开占位稿或单独下线站点。回滚前确认旧版本没有已撤稿内容。在 Cloudflare Pages 项目 Deployments 中找到对应生产版本并选择 Rollback。
+
+生产构建拒绝疑似密钥、本机路径和意外文件，生成安全响应头、备用域名跳转和 AI 爬虫拒绝规则。robots.txt 只约束遵守该规则的爬虫。资源来源策略处于观察阶段，禁止嵌入、对象和修改基址的策略直接执行。
 
 ## 已发布稿件的静态预览
 
