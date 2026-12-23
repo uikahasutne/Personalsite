@@ -71,7 +71,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
         <p v-else-if="!source" role="status">正在加载正文…</p>
         <div v-else id="prose">
-          <StudioMarkdown :source="source" @toc="toc=$event" />
+          <StudioMarkdown :title="post.title" :source="source" @toc="toc=$event" />
         </div>
       </article>
       <aside v-show="!focused" class="related">

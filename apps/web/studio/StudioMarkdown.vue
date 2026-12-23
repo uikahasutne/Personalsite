@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import {onMounted,ref,watch} from 'vue';
+import {site} from './site';
 import {MarkdownReader} from '@blog/markdown';
-const props=defineProps<{source:string;preview?:boolean}>();
+const props=defineProps<{source:string;title?:string;preview?:boolean}>();
 defineEmits<{toc:[items:{id:string;text:string;level:number}[]]}>();
 const root=ref<HTMLElement>();
 const viewer=ref<HTMLDialogElement>();
@@ -88,10 +89,30 @@ function enhance(){
 }
 onMounted(enhance);
 watch(()=>props.source,enhance,{flush:'post'});
+function cite(event:ClipboardEvent) {
+  const selection=window.getSelection();
+  if (!props.title || props.preview || event.defaultPrevented || !event.clipboardData ||
+      !selection?.rangeCount || selection.isCollapsed || !root.value) return;
+  const range=selection.getRangeAt(0);
+  const body=root.value.querySelector('.md-content');
+  if (!body?.contains(range.commonAncestorContainer) ||
+      range.cloneContents().querySelector('pre,code') ||
+      selection.anchorNode?.parentElement?.closest('pre,code')) return;
+  const text=selection.toString();
+  if (text.trim().length<120) return;
+  const url=new URL(location.pathname,location.origin);
+  for(const key of ['note','post']) {
+    const slug=new URLSearchParams(location.search).get(key);
+    if(slug) url.searchParams.set(key,slug);
+  }
+  event.clipboardData.setData('text/plain',text+'\n\n来源：《'+props.title+'》 '+url.href);
+  event.preventDefault();
+}
 </script>
 <template>
-  <div ref="root" class="studio-markdown">
+  <div ref="root" class="studio-markdown" @copy="cite">
     <MarkdownReader :source="source" :preview="preview" @toc="$emit('toc',$event)" />
+    <p v-if="title && !preview" class="copyright">© {{ site?.name }} · 除另有标注外，转载请注明作者及原文链接。</p>
     <dialog ref="viewer" :aria-label="caption" @click.self="viewer?.close()">
       <div><strong>{{ caption }}</strong><button autofocus @click="viewer?.close()">{{ labels.close }}</button></div>
       <pre tabindex="0"><code>{{ content }}</code></pre>
@@ -99,6 +120,7 @@ watch(()=>props.source,enhance,{flush:'post'});
   </div>
 </template>
 <style>
+.studio-markdown .copyright {margin:2em 0 0;padding-top:1em;border-top:1px solid var(--edge);font-size:14px;color:var(--muted)}
 .studio-markdown .md-reader[data-md-theme=light] {
   --md-code-head-bg:#e8ede9;--md-code-bg:#f5f8f5;--md-code-border:#d8e0db;
   --md-code-text:#243633;--md-code-muted:#50645d;--md-hl-keyword:#814322;

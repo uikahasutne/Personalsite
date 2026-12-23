@@ -1,3 +1,4 @@
+import {checkOutput, checkText, headers, robots} from './publish-security.mjs';
 import { copyFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { publishedPosts } from './published-posts.mjs';
@@ -44,6 +45,10 @@ for (const name of ['moments','projects','games','music','albums','photos']) {
 const { moments, albums, photos } = collections;
 const publicAlbums = new Set(albums.map(album=>album.id));
 if (photos.some(photo=>!publicAlbums.has(photo.albumId))) throw Error('照片缺少公开相册');
+if (pages) {
+  for (const post of posts) checkText(Object.values(post).join('\n'), '稿件 ' + post.slug);
+  checkText(JSON.stringify({settings, profile, collections}), '站点公开配置与生活内容');
+}
 const records = Object.values(collections).flat();
 const media = {};
 const images = new Map();
@@ -110,15 +115,10 @@ for (const name of ['mark.svg', 'hill.png', 'desk.png', 'train.png', 'coast.wav'
   await copyFile(join(root, name), join(outDir, name));
 }
 if (pages) {
-  await writeFile(join(outDir, '_headers'), [
-    '/*',
-    '  X-Content-Type-Options: nosniff',
-    '  Referrer-Policy: strict-origin-when-cross-origin',
-    '  X-Robots-Tag: noindex',
-    '/assets/*',
-    '  Cache-Control: public, max-age=31536000, immutable',
-    '',
-  ].join('\n'));
+  await writeFile(join(outDir, '_headers'), headers);
+  await writeFile(join(outDir, 'robots.txt'), robots);
+  await writeFile(join(outDir, '_redirects'), 'https://metalpoison.pages.dev/* https://metalpoison.loc.cc/:splat 302\n');
+  await checkOutput(outDir);
   console.log('Pages output:', outDir);
 } else {
   // Serve only the compiled visitor files. No dev middleware or backend proxy.

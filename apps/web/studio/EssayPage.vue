@@ -88,7 +88,7 @@ function printPage() { window.print(); }
           <button @click="printPage">打印</button>
         </div>
         <div id="prose">
-          <StudioMarkdown :source="post.markdown" @toc="toc=$event" />
+          <StudioMarkdown :title="post.title" :source="post.markdown" @toc="toc=$event" />
         </div>
         <section v-if="related.length" class="related">
           <h2>相关阅读</h2>
