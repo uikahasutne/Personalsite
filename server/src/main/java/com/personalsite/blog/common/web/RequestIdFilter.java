@@ -11,8 +11,10 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerMapping;
 
 import java.io.IOException;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -25,8 +27,14 @@ public class RequestIdFilter extends OncePerRequestFilter {
 
     public static final String HEADER = "X-Request-Id";
     public static final String ATTRIBUTE = RequestIdFilter.class.getName() + ".requestId";
+    public static final String ADMIN_ID_ATTRIBUTE = RequestIdFilter.class.getName() + ".adminId";
     private static final String MDC_KEY = "requestId";
+    private static final String ADMIN_PREFIX = "/api/v1/admin/";
+    private static final String LOGIN_PATH = ADMIN_PREFIX + "auth/login";
+    private static final Set<String> WRITE_METHODS = Set.of("POST", "PUT", "PATCH", "DELETE");
+    private static final Set<String> READ_METHODS = Set.of("GET", "HEAD", "OPTIONS");
     private static final Logger log = LoggerFactory.getLogger(RequestIdFilter.class);
+    private static final Logger audit = LoggerFactory.getLogger("com.personalsite.blog.security.audit");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -42,8 +50,20 @@ public class RequestIdFilter extends OncePerRequestFilter {
             status = response.getStatus();
         } finally {
             long durationMs = (System.nanoTime() - startedAt) / 1_000_000L;
+            String method = request.getMethod();
+            boolean write = WRITE_METHODS.contains(method);
+            String path = request.getRequestURI();
+            String route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE) instanceof String pattern
+                    ? pattern : "(unmatched)";
+            if ("POST".equals(method) && LOGIN_PATH.equals(path)) {
+                audit.info("admin_login requestId={} status={}", requestId, status);
+            } else if (write && path.startsWith(ADMIN_PREFIX)) {
+                audit.info("admin_operation requestId={} actorId={} method={} route={} status={}",
+                        requestId, request.getAttribute(ADMIN_ID_ATTRIBUTE), method, route, status);
+            }
             log.info("http_request requestId={} method={} path={} status={} durationMs={} client={}",
-                    requestId, request.getMethod(), request.getRequestURI(), status, durationMs, request.getRemoteAddr());
+                    requestId, write || READ_METHODS.contains(method) ? method : "OTHER", route,
+                    status, durationMs, request.getRemoteAddr());
             MDC.remove(MDC_KEY);
         }
     }

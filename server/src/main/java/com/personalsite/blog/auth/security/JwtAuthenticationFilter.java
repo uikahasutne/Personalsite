@@ -5,6 +5,7 @@ import com.personalsite.blog.auth.domain.AdminUser;
 import com.personalsite.blog.auth.mapper.AdminUserMapper;
 import com.personalsite.blog.auth.service.InvalidTokenException;
 import com.personalsite.blog.auth.service.JwtService;
+import com.personalsite.blog.common.web.RequestIdFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -64,10 +65,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
             return;
         }
-        AdminPrincipal principal = new AdminPrincipal(user.getId(), user.getUsername(), parsed.role());
+        AdminPrincipal principal = new AdminPrincipal(user.getId(), user.getUsername(), parsed.role(), parsed.tokenVersion());
         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                 principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + parsed.role())));
         authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authentication);
+        if (JwtService.ROLE_ADMIN.equals(parsed.role())) {
+            request.setAttribute(RequestIdFilter.ADMIN_ID_ATTRIBUTE, user.getId());
+        }
     }
 }

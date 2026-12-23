@@ -1,7 +1,11 @@
 import { ApiError, apiRequest, type ApiRequestOptions } from './http'
 
 export type ContentType = 'ARTICLE' | 'NOTE'
-export type ArticleStatus = 'DRAFT' | 'PUBLISHED'
+export type ArticleStatus = 'DRAFT' | 'PUBLISHED' | 'PRIVATE'
+
+export function isArticleStatus(value: unknown): value is ArticleStatus {
+  return value === 'DRAFT' || value === 'PUBLISHED' || value === 'PRIVATE'
+}
 
 export interface Term {
   id: string
@@ -71,7 +75,7 @@ function invalidResponse(): ApiError {
 }
 
 function parseStatus(value: unknown): ArticleStatus {
-  if (value === 'DRAFT' || value === 'PUBLISHED') return value
+  if (isArticleStatus(value)) return value
   throw invalidResponse()
 }
 

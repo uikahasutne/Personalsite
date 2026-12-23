@@ -144,6 +144,8 @@ export const jaJP: Messages = {
     notices: {
       required: 'ワークベンチを開く前に管理者アカウントでログインしてください。',
       expired: 'ログイン状態の有効期限が切れました。もう一度ログインしてください。',
+      idleLocked: '操作がなかったためワークベンチをロックしました。同じアカウントでログインすると編集を再開できます。',
+      expiredLocked: 'セッションの有効期限が切れました。同じアカウントでログインすると編集を再開できます。',
       loggedOut: '安全にログアウトしました。',
     },
   },
@@ -243,6 +245,7 @@ export const jaJP: Messages = {
     status: {
       draft: '下書き',
       published: '公開中',
+      private: '非公開',
     },
     list: {
       eyebrow: 'コンテンツ管理',
@@ -372,6 +375,8 @@ export const jaJP: Messages = {
       slugConflict: 'このスラッグはすでに使用されています。別の値に変更してください',
       actions: {
         saveDraft: '下書きを保存',
+        savePrivate: '非公開にする',
+        moveToDraft: '下書きに戻す',
         savingDraft: '保存中…',
         saveChanges: '変更を保存',
         savingChanges: '保存中…',
@@ -384,6 +389,7 @@ export const jaJP: Messages = {
       },
       success: {
         draftSaved: '下書きを保存しました。',
+        privateSaved: '非公開の記事として保存しました。',
         published: '記事を公開しました。公開サイトから閲覧できるようになりました。',
         updated: '変更を保存しました。記事は公開中のままです。',
         withdrawn: '下書きに戻しました。公開サイトでは表示されなくなります。',
@@ -409,6 +415,13 @@ export const jaJP: Messages = {
         message: 'この記事には保存されていない変更があります。このまま移動すると変更は失われます。移動しますか？',
         confirm: '変更を破棄して移動',
         cancel: '編集を続ける',
+      },
+      privateHint: 'ログイン済みの管理者が閲覧できます。編集後は手動で保存してください。',
+      previewPrivate: '非公開記事をプレビュー',
+      previewPrivateAria: '非公開記事「{title}」をプレビュー',
+      privateConfirm: {
+        title: '非公開にする',
+        message: '保存すると公開サイトから記事が取り下げられ、管理画面で閲覧できるようになります。',
       },
       withdrawConfirm: {
         title: '記事を撤回',

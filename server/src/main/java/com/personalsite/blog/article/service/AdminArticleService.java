@@ -26,6 +26,7 @@ import java.util.List;
 @Service
 public class AdminArticleService {
 
+    private final ArticleRevisions revisions;
     private final ArticleMapper articleMapper;
     private final ArticleTagMapper articleTagMapper;
     private final TaxonomyService taxonomyService;
@@ -34,7 +35,8 @@ public class AdminArticleService {
 
     public AdminArticleService(ArticleMapper articleMapper, ArticleTagMapper articleTagMapper,
                                TaxonomyService taxonomyService, ArticleAssembler articleAssembler,
-                               MediaReferenceGuard mediaReferenceGuard) {
+                               MediaReferenceGuard mediaReferenceGuard, ArticleRevisions revisions) {
+        this.revisions = revisions;
         this.articleMapper = articleMapper;
         this.articleTagMapper = articleTagMapper;
         this.taxonomyService = taxonomyService;
@@ -83,6 +85,7 @@ public class AdminArticleService {
         if (!ArticleStatus.DRAFT.name().equals(existing.getStatus())) {
             throw ApiException.articlePublished();
         }
+        revisions.save(articleAssembler.toAdminDetail(existing), true);
         articleTagMapper.deleteByArticleId(id);
         int deleted = articleMapper.deleteDraftArticleById(id);
         if (deleted != 1) {
@@ -153,7 +156,7 @@ public class AdminArticleService {
     public AdminArticleDetail update(String idRaw, ArticleEditRequest request) {
         Long id = RequestParams.requiredId(idRaw);
         NormalizedArticleInput input = ArticleInputValidator.validate(request);
-        Article existing = articleMapper.selectArticleById(id);
+        Article existing = articleMapper.selectArticleByIdForUpdate(id);
         if (existing == null) {
             throw ApiException.articleNotFound();
         }
@@ -169,6 +172,7 @@ public class AdminArticleService {
         } else {
             publishedAt = null;
         }
+        revisions.save(articleAssembler.toAdminDetail(existing), false);
         existing.setSlug(input.slug());
         existing.setTitle(input.title());
         existing.setExcerpt(input.excerpt());

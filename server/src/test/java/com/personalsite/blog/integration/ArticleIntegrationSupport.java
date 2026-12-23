@@ -62,6 +62,7 @@ abstract class ArticleIntegrationSupport {
 
     @AfterEach
     void cleanupOwnRows() {
+        jdbcTemplate.update("DELETE FROM article_revision WHERE snapshot->>'$.slug' LIKE ?", slugPrefix + "%");
         jdbcTemplate.update("DELETE at FROM article_tag at JOIN article a ON a.id = at.article_id "
                 + "WHERE a.slug LIKE ?", slugPrefix + "%");
         jdbcTemplate.update("DELETE FROM article WHERE slug LIKE ?", slugPrefix + "%");

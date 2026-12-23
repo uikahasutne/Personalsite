@@ -9,14 +9,14 @@ const props = defineProps<{ status: ArticleStatus }>()
 const { t } = useI18n()
 
 const label = computed(() =>
-  props.status === 'PUBLISHED' ? t('articles.status.published') : t('articles.status.draft'),
+  t(`articles.status.${props.status === 'PRIVATE' ? 'private' : props.status === 'PUBLISHED' ? 'published' : 'draft'}`),
 )
 </script>
 
 <template>
   <el-tag
     class="status-tag"
-    :class="status === 'PUBLISHED' ? 'status-tag--published' : 'status-tag--draft'"
+    :class="`status-tag--${status.toLowerCase()}`"
     effect="plain"
   >
     <span class="status-tag__dot" aria-hidden="true"></span>
@@ -55,5 +55,11 @@ const label = computed(() =>
   --el-tag-bg-color: color-mix(in srgb, var(--accent) 14%, transparent);
   --el-tag-border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   --el-tag-text-color: var(--accent);
+}
+
+.status-tag--private {
+  --el-tag-bg-color: color-mix(in srgb, var(--el-color-warning) 12%, transparent);
+  --el-tag-border-color: color-mix(in srgb, var(--el-color-warning) 45%, transparent);
+  --el-tag-text-color: var(--ink);
 }
 </style>

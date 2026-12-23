@@ -11,15 +11,9 @@ import {
 } from '@/api/auth'
 
 export type LogoutOutcome = 'logged-out' | 'already-invalid'
+export type SessionLockReason = 'idle' | 'expired'
 
-type SessionExpiredHandler = () => void
-
-let sessionExpiredHandler: SessionExpiredHandler | null = null
-
-export function setSessionExpiredHandler(handler: SessionExpiredHandler | null): void {
-  sessionExpiredHandler = handler
-}
-
+const INACTIVITY_MS = 10 * 60 * 1000
 const MAX_TIMEOUT_MS = 2_147_483_647
 
 function parseExpiresAt(value: string | null): number {
@@ -46,7 +40,11 @@ export const useAuthStore = defineStore('auth', () => {
   const verifiedAt = ref<string | null>(null)
   const signedInAt = ref<string | null>(null)
   const sessionError = ref<ApiError | null>(null)
+  const lockReason = ref<SessionLockReason | null>(null)
   let expiryTimer: number | null = null
+  let idleAt = 0
+  let lockedUsername = ''
+  let revocation = Promise.resolve()
 
   const hasSession = computed(() => token.value !== null)
   const hasVerifiedSession = computed(() => verified.value && token.value !== null)
@@ -65,6 +63,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function clearSession(): void {
     clearExpiryTimer()
+    idleAt = 0
     token.value = null
     expiresAt.value = null
     username.value = ''
@@ -75,25 +74,41 @@ export const useAuthStore = defineStore('auth', () => {
     sessionError.value = null
   }
 
-  function expireSession(): void {
+  function lockSession(reason: SessionLockReason): void {
+    const activeToken = token.value
+    if (!activeToken) return
+    if (verified.value) {
+      lockedUsername = username.value
+      lockReason.value = reason
+    }
     clearSession()
-    sessionExpiredHandler?.()
+    if (reason === 'idle') {
+      // Wipe the local credential immediately. Let revocation finish before issuing a new token.
+      revocation = logoutRequest(activeToken, { notifyUnauthorized: false }).catch(() => undefined)
+    }
+  }
+
+  function checkDeadline(): void {
+    if (!token.value) return
+    if (isExpired()) lockSession('expired')
+    else if (idleAt && idleAt <= Date.now()) lockSession('idle')
+  }
+
+  function recordActivity(event: Event): void {
+    if (!event.isTrusted) return
+    checkDeadline()
+    if (hasVerifiedSession.value && document.visibilityState === 'visible') {
+      idleAt = Date.now() + INACTIVITY_MS
+    }
   }
 
   function scheduleExpiryTimer(): void {
     clearExpiryTimer()
+    checkDeadline()
     if (!token.value) return
-    const remaining = parseExpiresAt(expiresAt.value) - Date.now()
-    if (remaining <= 0) {
-      expireSession()
-      return
-    }
+    const remaining = Math.min(parseExpiresAt(expiresAt.value), idleAt) - Date.now()
     expiryTimer = window.setTimeout(
-      () => {
-        expiryTimer = null
-        if (isExpired()) expireSession()
-        else scheduleExpiryTimer()
-      },
+      scheduleExpiryTimer,
       Math.min(remaining, MAX_TIMEOUT_MS),
     )
   }
@@ -103,8 +118,8 @@ export const useAuthStore = defineStore('auth', () => {
     if (!activeToken) {
       throw new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'No active session' })
     }
-    if (isExpired()) {
-      expireSession()
+    checkDeadline()
+    if (token.value !== activeToken) {
       throw new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'Session expired' })
     }
 
@@ -112,7 +127,9 @@ export const useAuthStore = defineStore('auth', () => {
       const me = await fetchMeRequest(activeToken, {
         notifyUnauthorized: options.notifyUnauthorized ?? true,
       })
-      if (token.value !== activeToken) return me
+      if (token.value !== activeToken) {
+        throw new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'Session expired' })
+      }
       username.value = me.username
       role.value = me.role
       verified.value = true
@@ -122,7 +139,7 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (error) {
       const apiError = toApiError(error)
       if (token.value === activeToken) {
-        if (apiError.status === 401) clearSession()
+        if (apiError.status === 401) lockSession('expired')
         else sessionError.value = apiError
       }
       throw error instanceof ApiError ? error : apiError
@@ -130,14 +147,13 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(usernameInput: string, password: string): Promise<void> {
+    await revocation
     const result = await loginRequest({ username: usernameInput.trim(), password })
-    clearSession()
-    token.value = result.accessToken
-    expiresAt.value = result.expiresAt
-    username.value = result.username
-
+    const me = await fetchMeRequest(result.accessToken, { notifyUnauthorized: false })
+    if (lockReason.value && me.username !== lockedUsername) {
+      throw new ApiError({ status: 401, code: 'INVALID_CREDENTIALS', message: 'Invalid credentials' })
+    }
     if (parseExpiresAt(result.expiresAt) <= Date.now()) {
-      clearSession()
       throw new ApiError({
         status: 0,
         code: 'INVALID_RESPONSE',
@@ -145,15 +161,18 @@ export const useAuthStore = defineStore('auth', () => {
       })
     }
 
+    clearSession()
+    token.value = result.accessToken
+    expiresAt.value = result.expiresAt
+    username.value = me.username
+    role.value = me.role
+    verified.value = true
+    signedInAt.value = new Date().toISOString()
+    verifiedAt.value = signedInAt.value
+    idleAt = Date.now() + INACTIVITY_MS
+    lockedUsername = ''
+    lockReason.value = null
     scheduleExpiryTimer()
-
-    try {
-      await loadMe({ notifyUnauthorized: false })
-      signedInAt.value = new Date().toISOString()
-    } catch (error) {
-      clearSession()
-      throw error
-    }
   }
 
   async function logout(): Promise<LogoutOutcome> {
@@ -165,11 +184,11 @@ export const useAuthStore = defineStore('auth', () => {
 
     try {
       await logoutRequest(activeToken, { notifyUnauthorized: false })
-      clearSession()
+      if (token.value === activeToken) clearSession()
       return 'logged-out'
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        clearSession()
+        if (token.value === activeToken) clearSession()
         return 'already-invalid'
       }
       throw error
@@ -185,9 +204,13 @@ export const useAuthStore = defineStore('auth', () => {
     verifiedAt,
     signedInAt,
     sessionError,
+    lockReason,
     hasSession,
     hasVerifiedSession,
     isExpired,
+    checkDeadline,
+    recordActivity,
+    lockSession,
     clearSession,
     loadMe,
     login,

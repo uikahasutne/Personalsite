@@ -205,14 +205,12 @@ const router = createRouter({
 
 router.beforeEach(async (to) => {
   const auth = useAuthStore()
+  auth.checkDeadline()
+  if (auth.lockReason) return false
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
 
   if (requiresAuth) {
     if (!auth.hasSession) return loginLocation('required', to.fullPath)
-    if (auth.isExpired()) {
-      auth.clearSession()
-      return loginLocation('expired', to.fullPath)
-    }
     if (!auth.verified) {
       try {
         await auth.loadMe({ notifyUnauthorized: false })
@@ -227,7 +225,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guestOnly) {
-    if (auth.hasSession && !auth.isExpired()) {
+    if (auth.hasSession) {
       if (auth.verified) return resolveSafeRedirect(to.query.redirect)
       try {
         await auth.loadMe({ notifyUnauthorized: false })
@@ -237,7 +235,6 @@ router.beforeEach(async (to) => {
         return true
       }
     }
-    if (auth.hasSession && auth.isExpired()) auth.clearSession()
     return true
   }
 

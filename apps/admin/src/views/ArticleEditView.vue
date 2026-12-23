@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElDialog, ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { ArrowLeft, Loading, View } from '@element-plus/icons-vue'
 
@@ -20,6 +20,7 @@ import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import AutosaveStatus from '@/components/editor/AutosaveStatus.vue'
 import CoverField from '@/components/editor/CoverField.vue'
+import MarkdownPreview from '@/components/editor/MarkdownPreview.vue'
 import MarkdownWorkbench from '@/components/editor/MarkdownWorkbench.vue'
 import { MAX_MARKDOWN_CHARS, type AutosaveState } from '@/components/editor/constants'
 import { useI18n } from '@/i18n'
@@ -28,7 +29,7 @@ import { useAuthStore } from '@/stores/auth'
 import { isRetryableError } from '@/utils/errors'
 import { publicArticleUrl } from '@/utils/public-site'
 
-type SubmitAction = 'save' | 'publish' | 'withdraw'
+type SubmitAction = 'save' | 'publish' | 'withdraw' | 'privatize'
 type DraftIssue = 'title' | 'slug' | 'markdown' | 'excerpt' | 'category' | 'tags'
 
 interface ArticleForm {
@@ -74,6 +75,7 @@ const lastAction = ref<SubmitAction>('save')
 const intent = ref<SubmitAction>('save')
 const baseline = ref('')
 const article = ref<AdminArticleDetail | null>(null)
+const previewOpen = ref(false)
 const isCreateRoute = computed(() => route.name === 'article-new')
 
 const form = reactive<ArticleForm>({
@@ -123,6 +125,21 @@ let autosaveInFlight: Promise<void> | null = null
 let disposed = false
 
 const currentStatus = computed<ArticleStatus>(() => article.value?.status ?? 'DRAFT')
+const privatePreview = computed(() =>
+  loaded.value && auth.hasSession && article.value?.status === 'PRIVATE' ? article.value : null,
+)
+
+watch([privatePreview, () => route.query.preview], ([detail, preview], [previous, previousPreview]) => {
+  if (!detail) previewOpen.value = false
+  else if (preview === '1' && (previousPreview !== '1' || detail.id !== previous?.id)) previewOpen.value = true
+})
+
+function closePrivatePreview(): void {
+  if (route.query.preview !== '1') return
+  const query = { ...route.query }
+  delete query.preview
+  void router.replace({ query })
+}
 
 const publishedUrl = computed(() =>
   article.value?.status === 'PUBLISHED' ? publicArticleUrl(article.value.slug, article.value.contentType) : null,
@@ -132,6 +149,7 @@ const parsedTags = computed(() => parseTagNames(form.tagsText))
 
 const metaHint = computed(() => {
   if (!article.value) return te('meta.newHint')
+  if (currentStatus.value === 'PRIVATE') return t('articles.editor.privateHint')
   return currentStatus.value === 'PUBLISHED'
     ? te('meta.publishedHint')
     : te('meta.draftHint')
@@ -202,6 +220,7 @@ function resetForm(): void {
 function targetStatus(action: SubmitAction): ArticleStatus {
   if (action === 'publish') return 'PUBLISHED'
   if (action === 'withdraw') return 'DRAFT'
+  if (action === 'privatize') return 'PRIVATE'
   return currentStatus.value
 }
 
@@ -543,7 +562,7 @@ watch(
   () => [form.contentType, form.coverUrl, form.title, form.slug, form.markdown, form.excerpt, form.categoryName, form.tagsText],
   () => {
     if (!loaded.value || disposed) return
-    if (currentStatus.value === 'PUBLISHED') {
+    if (currentStatus.value !== 'DRAFT') {
       clearAutosaveTimer()
       return
     }
@@ -565,13 +584,14 @@ watch(
   },
 )
 
-function confirmWithdraw(): Promise<boolean> {
+function confirmWithdraw(action: 'withdraw' | 'privatize'): Promise<boolean> {
+  const makePrivate = action === 'privatize'
   return ElMessageBox.confirm(
-    t('articles.editor.withdrawConfirm.message'),
-    t('articles.editor.withdrawConfirm.title'),
+    t(makePrivate ? 'articles.editor.privateConfirm.message' : 'articles.editor.withdrawConfirm.message'),
+    t(makePrivate ? 'articles.editor.privateConfirm.title' : 'articles.editor.withdrawConfirm.title'),
     {
       type: 'warning',
-      confirmButtonText: t('articles.editor.withdrawConfirm.confirm'),
+      confirmButtonText: t(makePrivate ? 'articles.editor.actions.savePrivate' : 'articles.editor.withdrawConfirm.confirm'),
       cancelButtonText: t('articles.editor.withdrawConfirm.cancel'),
       distinguishCancelAndClose: true,
       closeOnClickModal: false,
@@ -600,8 +620,9 @@ function confirmDiscardChanges(): Promise<boolean> {
 }
 
 function successMessageFor(action: SubmitAction, saved: AdminArticleDetail): string {
-  if (action === 'withdraw') return t('articles.editor.success.withdrawn')
+  if (action === 'withdraw' && currentStatus.value === 'PUBLISHED') return t('articles.editor.success.withdrawn')
   if (action === 'publish') return t('articles.editor.success.published')
+  if (saved.status === 'PRIVATE') return t('articles.editor.success.privateSaved')
   return saved.status === 'PUBLISHED'
     ? t('articles.editor.success.updated')
     : t('articles.editor.success.draftSaved')
@@ -626,8 +647,8 @@ async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<
   submitLocked = true
 
   try {
-    if (action === 'withdraw' && !withdrawConfirmed) {
-      const confirmed = await confirmWithdraw()
+    if ((action === 'withdraw' || action === 'privatize') && currentStatus.value === 'PUBLISHED' && !withdrawConfirmed) {
+      const confirmed = await confirmWithdraw(action)
       if (!confirmed) return
     }
 
@@ -670,6 +691,7 @@ async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<
         ? await updateAdminArticle(current.id, input, token)
         : await createAdminArticle(input, token)
       if (disposed) return
+      const message = successMessageFor(action, saved)
       applySaved(saved, input.excerpt === '')
       clearAutosaveTimer()
       autosaveError.value = null
@@ -680,7 +702,7 @@ async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<
         autosaveSavedAt.value = null
         autosaveState.value = 'idle'
       }
-      successMessage.value = successMessageFor(action, saved)
+      successMessage.value = message
 
       if (!wasEditing) {
         skipNextRouteInit = true
@@ -943,6 +965,7 @@ onBeforeUnmount(() => {
 
           <div class="autosave-slot">
             <AutosaveStatus
+              v-if="currentStatus !== 'PRIVATE'"
               :state="autosaveState"
               :is-dirty="isDirty"
               :is-published="currentStatus === 'PUBLISHED'"
@@ -1033,9 +1056,31 @@ onBeforeUnmount(() => {
               </el-icon>
               <span>{{ t('articles.editor.viewPublished') }}</span>
             </a>
+            <el-button v-if="privatePreview" class="action-button" @click="previewOpen = true">
+              <el-icon aria-hidden="true"><View /></el-icon>
+              <span>{{ t('articles.editor.previewPrivate') }}</span>
+            </el-button>
           </div>
 
           <div class="editor-actions__primary">
+            <el-button
+              v-if="currentStatus !== 'PRIVATE'"
+              class="action-button"
+              :loading="submitting === 'privatize'"
+              :disabled="submitting !== null"
+              @click="submit('privatize')"
+            >
+              {{ t('articles.editor.actions.savePrivate') }}
+            </el-button>
+            <el-button
+              v-else
+              class="action-button"
+              :loading="submitting === 'withdraw'"
+              :disabled="submitting !== null"
+              @click="submit('withdraw')"
+            >
+              {{ t('articles.editor.actions.moveToDraft') }}
+            </el-button>
             <template v-if="currentStatus === 'PUBLISHED'">
               <el-button
                 class="action-button withdraw-button"
@@ -1071,9 +1116,9 @@ onBeforeUnmount(() => {
                 @click="submit('save')"
               >
                 {{
-                  submitting === 'save'
-                    ? t('articles.editor.actions.savingDraft')
-                    : t('articles.editor.actions.saveDraft')
+                  currentStatus === 'PRIVATE'
+                    ? t(submitting === 'save' ? 'articles.editor.actions.savingChanges' : 'articles.editor.actions.saveChanges')
+                    : t(submitting === 'save' ? 'articles.editor.actions.savingDraft' : 'articles.editor.actions.saveDraft')
                 }}
               </el-button>
               <el-button
@@ -1131,6 +1176,17 @@ onBeforeUnmount(() => {
         </el-card>
       </aside>
     </div>
+    <el-dialog
+      v-if="privatePreview"
+      v-model="previewOpen"
+      :title="privatePreview.title"
+      width="min(48rem, calc(100vw - 2rem))"
+      destroy-on-close
+      @close="closePrivatePreview"
+    >
+      <ArticleStatusTag status="PRIVATE" />
+      <MarkdownPreview :source="privatePreview.markdown" />
+    </el-dialog>
   </div>
 </template>
 

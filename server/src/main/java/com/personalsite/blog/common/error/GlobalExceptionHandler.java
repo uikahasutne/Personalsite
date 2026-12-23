@@ -28,6 +28,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import java.util.Arrays;
+
 /**
  * Maps every exception to the unified {code, message, requestId} body.
  * Request bodies, tokens and passwords are never logged or echoed.
@@ -120,7 +122,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest request,
                                                           HttpServletResponse response) {
         String requestId = RequestIdFilter.ensure(request, response);
-        log.error("Unhandled exception requestId={} type={}", requestId, ex.getClass().getName(), ex);
+        String handler = Arrays.stream(ex.getStackTrace())
+                .filter(frame -> frame.getClassName().startsWith("com.personalsite.blog."))
+                .findFirst().map(StackTraceElement::toString).orElse("(unknown)");
+        // Exception messages may contain SQL parameters, request data, and file paths.
+        log.error("Unhandled exception requestId={} type={} handler={}", requestId, ex.getClass().getName(), handler);
         return respond(request, response, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "error.internal", null);
     }
 

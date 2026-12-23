@@ -144,6 +144,8 @@ export const enUS: Messages = {
     notices: {
       required: 'Please sign in with an administrator account before opening the workbench.',
       expired: 'Your session has expired. Please sign in again.',
+      idleLocked: 'The workbench locked after inactivity. Sign in with the same account to continue editing.',
+      expiredLocked: 'Your session has expired. Sign in with the same account to continue editing.',
       loggedOut: 'You have been signed out safely.',
     },
   },
@@ -244,6 +246,7 @@ export const enUS: Messages = {
     status: {
       draft: 'Draft',
       published: 'Published',
+      private: 'Private',
     },
     list: {
       eyebrow: 'Content',
@@ -375,6 +378,8 @@ export const enUS: Messages = {
       slugConflict: 'This slug is already in use. Please choose another one',
       actions: {
         saveDraft: 'Save draft',
+        savePrivate: 'Make private',
+        moveToDraft: 'Move to drafts',
         savingDraft: 'Saving…',
         saveChanges: 'Save changes',
         savingChanges: 'Saving…',
@@ -387,6 +392,7 @@ export const enUS: Messages = {
       },
       success: {
         draftSaved: 'Draft saved.',
+        privateSaved: 'Saved as a private article.',
         published: 'The article is published and now visible on the public site.',
         updated: 'Changes saved. The article remains published.',
         withdrawn: 'Withdrawn to draft. The article is no longer shown on the public site.',
@@ -412,6 +418,13 @@ export const enUS: Messages = {
         message: 'This article has unsaved changes. Leaving now will discard them. Leave anyway?',
         confirm: 'Discard and leave',
         cancel: 'Keep editing',
+      },
+      privateHint: 'Signed-in admins can read this article. Save edits manually.',
+      previewPrivate: 'Preview private article',
+      previewPrivateAria: 'Preview private article: {title}',
+      privateConfirm: {
+        title: 'Make private',
+        message: 'Saving will remove this article from the public site. Admins can read it in the dashboard.',
       },
       withdrawConfirm: {
         title: 'Withdraw article',

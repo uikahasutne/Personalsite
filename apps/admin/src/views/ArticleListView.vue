@@ -5,12 +5,14 @@ import { CircleCheck, Delete, EditPen, Loading, Plus, Refresh, Search, View } fr
 
 import {
   deleteAdminArticle,
+  isArticleStatus,
   listAdminArticles,
   type AdminArticlePage,
   type AdminArticleSummary,
   type ArticleStatus,
 } from '@/api/articles'
 import { ApiError } from '@/api/http'
+import ArticleHistory from '@/components/articles/ArticleHistory.vue'
 import ArticleStatusTag from '@/components/articles/ArticleStatusTag.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import ActionConfirmDialog from '@/components/taxonomy/ActionConfirmDialog.vue'
@@ -79,8 +81,7 @@ function parseQuery(raw: LocationQuery): AppliedFilters {
   const safeQ = typeof qRaw === 'string' ? qRaw.trim().slice(0, 100) : ''
 
   const statusRaw = Array.isArray(raw.status) ? raw.status[0] : raw.status
-  const safeStatus: StatusFilter =
-    statusRaw === 'DRAFT' || statusRaw === 'PUBLISHED' ? statusRaw : ''
+  const safeStatus: StatusFilter = isArticleStatus(statusRaw) ? statusRaw : ''
 
   return { page: safePage, q: safeQ, status: safeStatus }
 }
@@ -325,6 +326,7 @@ onMounted(() => {
           <p class="page-eyebrow">{{ t('articles.list.eyebrow') }}</p>
           <h1 ref="headingRef" class="page-title" tabindex="-1">{{ t('articles.list.title') }}</h1>
         </div>
+        <ArticleHistory />
         <el-button type="primary" class="create-button" @click="openNewArticle">
           <el-icon aria-hidden="true">
             <Plus />
@@ -367,6 +369,7 @@ onMounted(() => {
             <el-option :label="t('articles.list.filters.statusAll')" value="" />
             <el-option :label="t('articles.status.draft')" value="DRAFT" />
             <el-option :label="t('articles.status.published')" value="PUBLISHED" />
+            <el-option :label="t('articles.status.private')" value="PRIVATE" />
           </el-select>
         </div>
         <div class="filter-field filter-field--keyword">
@@ -580,7 +583,17 @@ onMounted(() => {
                 </el-icon>
                 <span>{{ t('articles.list.actions.viewPublic') }}</span>
               </a>
+              <RouterLink
+                v-if="article.status === 'PRIVATE'"
+                class="public-link item-action"
+                :to="{ name: 'article-edit', params: { id: article.id }, query: { preview: '1' } }"
+                :aria-label="t('articles.editor.previewPrivateAria', { title: article.title })"
+              >
+                <el-icon aria-hidden="true"><View /></el-icon>
+                <span>{{ t('articles.editor.previewPrivate') }}</span>
+              </RouterLink>
               <el-button
+                v-if="article.status !== 'PRIVATE'"
                 type="danger"
                 plain
                 class="item-action"

@@ -9,13 +9,15 @@ import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import ThemeMenu from '@/components/common/ThemeMenu.vue'
 import { useI18n, type MessageKey } from '@/i18n'
 import { isLoginReason, resolveSafeRedirect, type LoginReason } from '@/router/session'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore, type SessionLockReason } from '@/stores/auth'
 import { isRetryableError } from '@/utils/errors'
 
 interface LoginForm {
   username: string
   password: string
 }
+
+const props = defineProps<{ lockReason?: SessionLockReason }>()
 
 const NOTICE_META: Record<LoginReason, { key: MessageKey; type: 'warning' | 'success' }> = {
   required: { key: 'login.notices.required', type: 'warning' },
@@ -34,6 +36,7 @@ const submitting = ref(false)
 const loginError = ref<unknown>(null)
 const passwordVisible = ref(false)
 const noticeDismissed = ref(false)
+const mainId = computed(() => props.lockReason ? 'locked-login-main' : 'main-content')
 
 const rules = computed<FormRules<LoginForm>>(() => ({
   username: [
@@ -55,13 +58,17 @@ const rules = computed<FormRules<LoginForm>>(() => ({
 }))
 
 const loginNotice = computed(() => {
+  if (props.lockReason) {
+    const key = props.lockReason === 'idle' ? 'login.notices.idleLocked' : 'login.notices.expiredLocked'
+    return { key, type: 'warning' } as const
+  }
   const reason = route.query.reason
   if (!isLoginReason(reason) || reason === 'required') return null
   const meta = NOTICE_META[reason]
   return { reason, key: meta.key, type: meta.type }
 })
 
-const showNotice = computed(() => !noticeDismissed.value && loginNotice.value !== null)
+const showNotice = computed(() => (props.lockReason || !noticeDismissed.value) && loginNotice.value !== null)
 
 watch(
   () => route.query.reason,
@@ -83,9 +90,11 @@ async function handleSubmit(): Promise<void> {
   if (!valid) return
 
   submitting.value = true
+  const unlocking = Boolean(props.lockReason)
   try {
     await auth.login(form.username, form.password)
     form.password = ''
+    if (unlocking) return
     const target = resolveSafeRedirect(route.query.redirect)
     await router.replace(target)
   } catch (error) {
@@ -105,7 +114,7 @@ onMounted(() => {
 
 <template>
   <div class="login-page">
-    <a class="skip-link" href="#main-content">{{ t('common.skipToMain') }}</a>
+    <a class="skip-link" :href="`#${mainId}`">{{ t('common.skipToMain') }}</a>
     <header class="login-header">
       <div class="brand" role="group" :aria-label="t('app.name')">
         <BrandMark :size="34" />
@@ -114,10 +123,10 @@ onMounted(() => {
           <span class="brand__badge">{{ t('app.shortName') }}</span>
         </span>
       </div>
-      <ThemeMenu />
+      <ThemeMenu v-if="!lockReason" />
     </header>
 
-    <main id="main-content" class="login-main" tabindex="-1">
+    <main :id="mainId" class="login-main" tabindex="-1">
       <section class="login-card" aria-labelledby="login-title">
         <div class="login-intro">
           <h1 id="login-title" class="login-title">{{ t('login.title') }}</h1>

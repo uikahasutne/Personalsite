@@ -24,6 +24,7 @@ import java.time.LocalDateTime;
 public class AdminBootstrapRunner implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(AdminBootstrapRunner.class);
+    private static final int MIN_PASSWORD_LENGTH = 15;
     private static final int MAX_BCRYPT_PASSWORD_BYTES = 72;
 
     private final AdminUserMapper adminUserMapper;
@@ -53,6 +54,9 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         }
         if (password == null || password.isBlank()) {
             throw new IllegalStateException("ADMIN_PASSWORD must be configured when admin_user is empty");
+        }
+        if (password.codePointCount(0, password.length()) < MIN_PASSWORD_LENGTH || password.equalsIgnoreCase(username)) {
+            throw new IllegalStateException("ADMIN_PASSWORD must have at least 15 characters and differ from ADMIN_USERNAME");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BCRYPT_PASSWORD_BYTES) {
             throw new IllegalStateException("ADMIN_PASSWORD must be at most 72 bytes for BCrypt");

@@ -51,6 +51,23 @@ class AdminBootstrapRunnerTest {
     }
 
     @Test
+    void rejectsShortOrUsernameBasedPasswordsWhenCreatingFirstAdmin() {
+        AdminUserMapper mapper = mock(AdminUserMapper.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        BootstrapProperties properties = new BootstrapProperties();
+        properties.setUsername("long-admin-username");
+        AdminBootstrapRunner runner = new AdminBootstrapRunner(mapper, encoder, properties);
+
+        properties.setPassword("🔐".repeat(14));
+        assertThrows(IllegalStateException.class, () -> runner.run(new DefaultApplicationArguments()));
+        properties.setPassword("LONG-ADMIN-USERNAME");
+        assertThrows(IllegalStateException.class, () -> runner.run(new DefaultApplicationArguments()));
+
+        verify(mapper, never()).insert(any(AdminUser.class));
+        verifyNoInteractions(encoder);
+    }
+
+    @Test
     void insertsFirstAdminWithBcryptHashFromEnvironment() {
         AdminUserMapper mapper = mock(AdminUserMapper.class);
         when(mapper.countAll()).thenReturn(0L);

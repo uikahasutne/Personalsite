@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/admin/articles")
-@Tag(name = "管理文章", description = "管理员文章草稿、发布与撤回（需 ADMIN Bearer 令牌）")
+@Tag(name = "管理文章", description = "管理员文章草稿、公开发布与私密保存（需 ADMIN Bearer 令牌）")
 @SecurityRequirement(name = "bearerAuth")
 public class AdminArticleController {
 
@@ -42,13 +42,13 @@ public class AdminArticleController {
             @RequestParam(required = false) String size,
             @Parameter(description = "关键词，去首尾空白后最多 100 字符，覆盖标题、摘要和正文")
             @RequestParam(required = false) String q,
-            @Parameter(description = "状态筛选：DRAFT 或 PUBLISHED")
+            @Parameter(description = "状态筛选：DRAFT、PUBLISHED 或 PRIVATE")
             @RequestParam(required = false) String status, @RequestParam(required = false) String contentType) {
         return adminArticleService.list(page, size, q, status, contentType);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "管理端文章详情", description = "按十进制字符串 ID 返回 AdminDetail（含 markdown 与 status）")
+    @Operation(summary = "管理端文章详情", description = "按十进制字符串 ID 返回 AdminDetail（含私密文章的正文与状态）")
     public AdminArticleDetail detail(@PathVariable String id) {
         return adminArticleService.detail(id);
     }
@@ -61,7 +61,7 @@ public class AdminArticleController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "完整替换文章", description = "200 返回 AdminDetail；草稿、发布、撤回共用；已发布编辑保持发布时间，撤回清空，再发布重新计时")
+    @Operation(summary = "完整替换文章", description = "200 返回 AdminDetail；已发布编辑保持发布时间，转为草稿或私密时清空，再发布重新计时")
     public AdminArticleDetail update(@PathVariable String id, @RequestBody ArticleEditRequest request) {
         return adminArticleService.update(id, request);
     }

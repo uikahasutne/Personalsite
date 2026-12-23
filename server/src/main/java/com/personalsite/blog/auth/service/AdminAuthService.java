@@ -63,7 +63,8 @@ public class AdminAuthService {
         if (principal == null || principal.id() == null) {
             throw ApiException.unauthorized();
         }
-        int updated = adminUserMapper.incrementTokenVersion(principal.id(), LocalDateTime.now(Clock.systemUTC()));
+        int updated = adminUserMapper.incrementTokenVersion(
+                principal.id(), principal.tokenVersion(), LocalDateTime.now(Clock.systemUTC()));
         if (updated != 1) {
             throw ApiException.unauthorized();
         }

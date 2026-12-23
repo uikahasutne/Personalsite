@@ -30,6 +30,63 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @ContextConfiguration(initializers = LocalTestEnvironment.Initializer.class)
 class ArticleAdminIntegrationTest extends ArticleIntegrationSupport {
     @Test
+    void oldVersionsRequireAuthenticationAndRestoreWithoutPublishing() {
+        String slug = slug("history");
+        String title = term("original");
+        var created = createArticleOk(slug, title, "previous", null, null, List.of(), "PUBLISHED");
+        updateArticleOk(created.path("id").asText(), slug, "new", "current", null, null, List.of(), "DRAFT");
+        String path = "/api/v1/admin/article-revisions";
+        assertError(get(path), 401, "UNAUTHORIZED");
+        JsonNode row = get(path, adminToken).getBody().get(0);
+        assertEquals(title, row.path("title").asText());
+        assertFalse(row.has("markdown"));
+        String version = path + "/" + row.path("id").asText();
+        assertError(get(version), 401, "UNAUTHORIZED");
+        var copy = get(version, adminToken).getBody();
+        assertEquals("PRIVATE", copy.path("status").asText());
+        assertEquals("previous", copy.path("markdown").asText());
+        assertError(get(ARTICLES + "/" + slug), 404, "ARTICLE_NOT_FOUND");
+    }
+
+    @Test
+    void privateArticleIsReadableOnlyByAdminAndDisappearsWhenMadePrivateAgain() {
+        String slug = slug("private");
+        String category = term("private-category");
+        String tag = term("private-tag");
+        String markdown = "后台可读 " + runToken;
+        JsonNode archiveBaseline = get("/api/v1/archives").getBody();
+        JsonNode created = createArticleOk(slug, "私密记录", markdown, null, category, List.of(tag), "PRIVATE");
+        String adminPath = ADMIN_ARTICLES + "/" + created.path("id").asText();
+        String publicPath = ARTICLES + "/" + slug;
+
+        assertEquals("PRIVATE", created.path("status").asText());
+        assertTrue(created.path("publishedAt").isNull());
+        assertError(get(adminPath), 401, "UNAUTHORIZED");
+        var preview = get(adminPath, adminToken);
+        assertEquals(200, preview.getStatusCode().value());
+        assertEquals(markdown, preview.getBody().path("markdown").asText());
+        assertTrue(preview.getHeaders().getCacheControl().contains("no-store"));
+        assertEquals(List.of(slug), slugs(get(ADMIN_ARTICLES + "?status=PRIVATE&q=" + runToken, adminToken).getBody()));
+        assertError(get(publicPath, adminToken), 404, "ARTICLE_NOT_FOUND");
+
+        var published = updateArticleOk(created.path("id").asText(), slug, "公开记录", markdown, null,
+                category, List.of(tag), "PUBLISHED");
+        assertFalse(published.path("publishedAt").isNull());
+        assertEquals(200, get(publicPath).getStatusCode().value());
+        assertEquals(List.of(slug), slugs(get(ARTICLES + "?q=" + runToken).getBody()));
+
+        var hidden = updateArticleOk(created.path("id").asText(), slug, "私密记录", markdown, null,
+                category, List.of(tag), "PRIVATE");
+        assertTrue(hidden.path("publishedAt").isNull());
+        assertError(get(publicPath), 404, "ARTICLE_NOT_FOUND");
+        assertError(postNoBody(publicPath + "/views"), 404, "ARTICLE_NOT_FOUND");
+        assertEquals(List.of(), slugs(get(ARTICLES + "?q=" + runToken).getBody()));
+        assertFalse(get("/api/v1/categories").getBody().toString().contains(category));
+        assertFalse(get("/api/v1/tags").getBody().toString().contains(tag));
+        assertEquals(archiveBaseline, get("/api/v1/archives").getBody());
+    }
+
+    @Test
     void sectionsSeparateCategoriesAndSupportMovingPublishedContent() {
         String name = "Java" + runToken;
         var article = createArticleOk(slug("post"), "文章", "body", null, name, List.of(name), "PUBLISHED");

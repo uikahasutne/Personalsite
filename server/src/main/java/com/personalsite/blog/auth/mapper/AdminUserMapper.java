@@ -19,6 +19,8 @@ public interface AdminUserMapper extends BaseMapper<AdminUser> {
     @Select("SELECT COUNT(*) FROM admin_user")
     long countAll();
 
-    @Update("UPDATE admin_user SET token_version = token_version + 1, updated_at = #{updatedAt} WHERE id = #{id}")
-    int incrementTokenVersion(@Param("id") Long id, @Param("updatedAt") LocalDateTime updatedAt);
+    @Update("UPDATE admin_user SET token_version = token_version + 1, updated_at = #{updatedAt} "
+            + "WHERE id = #{id} AND token_version = #{version}")
+    int incrementTokenVersion(@Param("id") Long id, @Param("version") int version,
+                              @Param("updatedAt") LocalDateTime updatedAt);
 }

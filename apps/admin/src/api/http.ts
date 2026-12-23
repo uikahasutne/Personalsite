@@ -30,7 +30,7 @@ export interface ApiRequestOptions {
   notifyUnauthorized?: boolean
 }
 
-type UnauthorizedHandler = (error: ApiError) => void
+type UnauthorizedHandler = (token: string) => void
 
 let unauthorizedHandler: UnauthorizedHandler | null = null
 
@@ -111,7 +111,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     if (!response.ok) {
       const apiError = buildHttpError(response.status, payload, response)
       if (response.status === 401 && token && notifyUnauthorized) {
-        unauthorizedHandler?.(apiError)
+        unauthorizedHandler?.(token)
       }
       throw apiError
     }

@@ -19,6 +19,6 @@ public record AdminArticleSummary(
         @Schema(description = "发布时间（UTC ISO-8601），草稿为 null") Instant publishedAt,
         @Schema(description = "更新时间（UTC ISO-8601）") Instant updatedAt,
         @Schema(description = "访问量") long viewCount,
-        @Schema(description = "状态：DRAFT 或 PUBLISHED") String status
+        @Schema(description = "状态：DRAFT、PUBLISHED 或 PRIVATE") String status
 ) {
 }

@@ -39,7 +39,8 @@ public class SecurityConfig {
         JwtAuthenticationFilter jwtAuthenticationFilter =
                 new JwtAuthenticationFilter(jwtService, adminUserMapper);
         http
-                .csrf(csrf -> csrf.disable())
+                // The API authenticates with an explicit Bearer header and does not accept browser credentials.
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/api/v1/**"))
                 .cors(cors -> cors.disable())
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())

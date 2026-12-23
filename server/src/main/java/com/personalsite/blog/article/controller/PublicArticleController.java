@@ -45,13 +45,13 @@ public class PublicArticleController {
     }
 
     @GetMapping("/{slug}")
-    @Operation(summary = "文章详情", description = "仅返回已发布文章；缺失或草稿同为 404 ARTICLE_NOT_FOUND；GET 不计数")
+    @Operation(summary = "文章详情", description = "仅返回已公开发布的文章；其他情况统一返回 404 ARTICLE_NOT_FOUND；GET 不计数")
     public ArticleDetail detail(@PathVariable String slug) {
         return publicArticleService.detail(slug);
     }
 
     @PostMapping("/{slug}/views")
-    @Operation(summary = "递增访问量", description = "原子递增已发布文章访问计数并返回最新 viewCount；草稿或缺失为 404 ARTICLE_NOT_FOUND")
+    @Operation(summary = "递增访问量", description = "原子递增已公开发布文章的访问计数并返回最新 viewCount；其他情况统一返回 404 ARTICLE_NOT_FOUND")
     public ViewCountResponse incrementViews(@PathVariable String slug) {
         return publicArticleService.incrementViews(slug);
     }

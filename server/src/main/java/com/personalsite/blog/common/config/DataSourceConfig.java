@@ -3,8 +3,10 @@ package com.personalsite.blog.common.config;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.flyway.FlywayDataSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 import javax.sql.DataSource;
 
@@ -36,5 +38,25 @@ public class DataSourceConfig {
         config.setConnectionTimeout(3000);
         config.setValidationTimeout(2000);
         return new HikariDataSource(config);
+    }
+
+    @Bean(defaultCandidate = false)
+    @FlywayDataSource
+    public DataSource flywayDataSource(
+            @Value("${DB_URL}") String url,
+            @Value("${DB_USER}") String appUsername,
+            @Value("${DB_PASSWORD}") String appPassword,
+            @Value("${DB_MIGRATION_USER:}") String migrationUsername,
+            @Value("${DB_MIGRATION_PASSWORD:}") String migrationPassword) {
+        if (migrationUsername.isBlank() != migrationPassword.isBlank()) {
+            throw new IllegalStateException("Configure DB_MIGRATION_USER and DB_MIGRATION_PASSWORD together");
+        }
+        if (migrationUsername.isBlank()) {
+            return new DriverManagerDataSource(url, appUsername, appPassword);
+        }
+        if (migrationUsername.equals(appUsername)) {
+            throw new IllegalStateException("DB_MIGRATION_USER must differ from DB_USER");
+        }
+        return new DriverManagerDataSource(url, migrationUsername, migrationPassword);
     }
 }

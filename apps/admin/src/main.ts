@@ -25,9 +25,8 @@ import './styles/main.css'
 
 import App from './App.vue'
 import router from './router'
-import { loginLocation } from './router/session'
 import { setUnauthorizedHandler } from './api/http'
-import { setSessionExpiredHandler, useAuthStore } from './stores/auth'
+import { useAuthStore } from './stores/auth'
 import { useThemeStore } from './stores/theme'
 
 const app = createApp(App)
@@ -59,19 +58,17 @@ for (const plugin of [
 
 app.use(router)
 
-setUnauthorizedHandler(() => {
-  const auth = useAuthStore(pinia)
-  auth.clearSession()
-  const current = router.currentRoute.value
-  if (current.name === 'login') return
-  void router.replace(loginLocation('expired', current.fullPath))
+const auth = useAuthStore(pinia)
+setUnauthorizedHandler((token) => {
+  if (token === auth.token) auth.lockSession('expired')
 })
 
-setSessionExpiredHandler(() => {
-  const current = router.currentRoute.value
-  if (current.name === 'login') return
-  void router.replace(loginLocation('expired', current.fullPath))
-})
+for (const eventName of ['keydown', 'pointerdown', 'input', 'wheel']) {
+  window.addEventListener(eventName, auth.recordActivity, { capture: true, passive: true })
+}
+window.addEventListener('focus', auth.checkDeadline)
+window.addEventListener('pageshow', auth.checkDeadline)
+document.addEventListener('visibilitychange', auth.checkDeadline)
 
 router
   .isReady()

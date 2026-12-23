@@ -142,6 +142,8 @@ export const zhCN = {
     notices: {
       required: '请先登录管理员账号后再访问工作台。',
       expired: '登录状态已失效，请重新登录。',
+      idleLocked: '工作台因长时间未操作已锁定。请用原账号登录，继续编辑当前页面。',
+      expiredLocked: '当前会话已失效。请用原账号登录，继续编辑当前页面。',
       loggedOut: '已安全退出登录。',
     },
   },
@@ -237,6 +239,7 @@ export const zhCN = {
     status: {
       draft: '草稿',
       published: '已发布',
+      private: '私密',
     },
     list: {
       eyebrow: '内容管理',
@@ -366,6 +369,8 @@ export const zhCN = {
       slugConflict: '该链接标识已被使用，请更换',
       actions: {
         saveDraft: '保存草稿',
+        savePrivate: '设为私密',
+        moveToDraft: '移为草稿',
         savingDraft: '保存中…',
         saveChanges: '保存修改',
         savingChanges: '保存中…',
@@ -378,6 +383,7 @@ export const zhCN = {
       },
       success: {
         draftSaved: '草稿已保存。',
+        privateSaved: '已保存为私密文章。',
         published: '文章已发布，访客端现在可以访问。',
         updated: '修改已保存，文章保持已发布状态。',
         withdrawn: '已撤回为草稿，访客端不再显示这篇文章。',
@@ -403,6 +409,13 @@ export const zhCN = {
         message: '当前文章有尚未保存的更改，离开后这些更改将丢失。确定要离开吗？',
         confirm: '放弃更改并离开',
         cancel: '继续编辑',
+      },
+      privateHint: '仅登录后台的管理员可阅读，编辑后请手动保存。',
+      previewPrivate: '预览私密文章',
+      previewPrivateAria: '预览私密文章《{title}》',
+      privateConfirm: {
+        title: '设为私密',
+        message: '保存后本机访客端将下架此文。已上线的版本需要重新部署，并检查历史部署和缓存。',
       },
       withdrawConfirm: {
         title: '撤回文章',
