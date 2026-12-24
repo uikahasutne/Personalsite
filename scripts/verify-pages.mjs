@@ -37,6 +37,8 @@ export async function verifyPages(dir, base=origin) {
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
+  // Let the custom domain settle before the first request for a new asset URL.
+  await sleep(20000)
   for (let attempt=1;attempt<=4;attempt++) {
     try {
       const count=await verifyPages(process.argv[2])

@@ -52,6 +52,8 @@ for (const post of posts) {
 const escapeHtml = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
 const outDir = join(here, '.local', pages ? (process.env.BLOG_APPROVED_REVISION ? 'admin-pages-site' : 'published-pages-site') : testing ? 'test-visitor-preview' : 'published-visitor-preview');
+// Never reuse an asset URL that an edge may have cached during deployment propagation.
+const prefix = pages ? 'assets/r' + Date.now().toString(36) + '-' : 'assets/';
 let injected = false;
 await build({
   root, publicDir: false, mode: 'static-preview', envDir: false,
@@ -59,8 +61,11 @@ await build({
   configFile: join(here, 'vite.config.ts'),
   build: {
     outDir, emptyOutDir:true,
-    // Keep previously cached HTML responses under /assets/player-* out of the new module graph.
-    rollupOptions: { output: { entryFileNames:'assets/site-[name]-[hash].js', chunkFileNames:'assets/site-[name]-[hash].js' } },
+    rollupOptions: { output: {
+      entryFileNames:prefix+'[name]-[hash].js',
+      chunkFileNames:prefix+'[name]-[hash].js',
+      assetFileNames:prefix+'[name]-[hash][extname]',
+    } },
   },
   plugins: [{
     name: 'visitor-content',

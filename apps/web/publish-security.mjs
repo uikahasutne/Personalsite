@@ -20,7 +20,7 @@ export const headers = [
   '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   "  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
   "  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:",
-  '  Cache-Control: public, max-age=0, must-revalidate',
+  '  Cache-Control: no-store',
   '',
 ].join('\n');
 
