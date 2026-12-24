@@ -1,0 +1,47 @@
+name: Blog CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blog-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm --dir apps/web exec vue-tsc --noEmit -p studio/tsconfig.json
+      - run: node --test apps/web/publish-security.test.mjs scripts/admin-release.test.mjs
+      - run: pnpm --dir apps/admin build
+      - run: pnpm --dir apps/web build
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -f server/pom.xml package '-Dtest=ArticleInputValidatorTest,ArticleSearchQueryTest,ExcerptGeneratorTest,AdminBootstrapRunnerTest,JwtServiceTest,LoginRateLimiterTest'

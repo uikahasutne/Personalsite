@@ -1,7 +1,7 @@
 import {checkOutput, checkText, headers, robots} from './publish-security.mjs';
 import { copyFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { publishedPosts } from './published-posts.mjs';
+import { publicContent, publicFile, verifyRevision } from './release-content.mjs';
 import { join, resolve } from 'node:path';
 import { build, preview } from 'vite';
 
@@ -11,37 +11,9 @@ const pages = process.argv.includes('--pages');
 const testing = process.argv.includes('--test-preview');
 if (testing && pages) throw Error('测试预览不能输出到公开部署目录');
 const origin = testing ? 'http://127.0.0.1:18080' : 'http://127.0.0.1:8080';
-const posts = await publishedPosts(origin);
-async function publicFile(path) {
-  const response = await fetch(origin+path, {
-    redirect:'error',signal:AbortSignal.timeout(15000),
-  });
-  if (!response.ok) throw Error('读取公开站点配置或图片失败 '+response.status);
-  return response;
-}
-const settings = await (await publicFile('/api/v1/settings')).json();
-const profile = await (await publicFile('/api/v1/profile')).json();
-async function collection(name) {
-  const rows = new Map();
-  let total;
-  for (let page=1; ;page++) {
-    const batch = await (await publicFile('/api/v1/'+name+'?page='+page+'&size=20')).json();
-    total ??= batch.total;
-    if (!Number.isSafeInteger(total) || total !== batch.total || batch.page !== page || !Array.isArray(batch.items)) {
-      throw Error(name+' 公开数据分页异常');
-    }
-    for (const item of batch.items) {
-      if (!item.id || rows.has(item.id) || item.published === false) throw Error(name+' 公开记录异常');
-      rows.set(item.id,item);
-    }
-    if (rows.size === total) return [...rows.values()];
-    if (!batch.items.length || rows.size > total) throw Error(name+' 公开记录数量异常');
-  }
-}
-const collections = {};
-for (const name of ['moments','projects','games','music','albums','photos']) {
-  collections[name] = await collection(name);
-}
+const snapshot = await publicContent(origin);
+const revision = verifyRevision(snapshot, pages && process.env.BLOG_APPROVED_REVISION);
+const {posts,settings,profile,collections} = snapshot;
 const { moments, albums, photos } = collections;
 const publicAlbums = new Set(albums.map(album=>album.id));
 if (photos.some(photo=>!publicAlbums.has(photo.albumId))) throw Error('照片缺少公开相册');
@@ -56,7 +28,7 @@ const embedded = [profile.intro,...records.flatMap(row=>[row.text,row.descriptio
 for (const path of new Set([...records.flatMap(row=>[row.cover,row.image]),profile.avatar,profile.photo,...moments.flatMap(m=>m.images),...embedded,...posts.flatMap(p=>[p.cover,p.categoryCover]),settings.logo,settings.avatar,...Object.values(settings.backgrounds)])) {
   if (!path) continue;
   if (!/^\/api\/v1\/media\/[0-9a-f]{32}$/.test(path)) throw Error('站点图片路径无效');
-  const response = await publicFile(path);
+  const response = await publicFile(origin, path);
   const ext = {'image/png':'png','image/jpeg':'jpg'}[response.headers.get('content-type')?.split(';')[0]];
   if (!ext) throw Error('站点图片类型无效');
   const file = path.slice(-32)+'.'+ext;
@@ -79,7 +51,7 @@ for (const post of posts) {
 }
 const escapeHtml = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
-const outDir = join(here, '.local', pages ? 'published-pages-site' : testing ? 'test-visitor-preview' : 'published-visitor-preview');
+const outDir = join(here, '.local', pages ? (process.env.BLOG_APPROVED_REVISION ? 'admin-pages-site' : 'published-pages-site') : testing ? 'test-visitor-preview' : 'published-visitor-preview');
 let injected = false;
 await build({
   root, publicDir: false, mode: 'static-preview', envDir: false,
@@ -119,6 +91,7 @@ if (pages) {
   await writeFile(join(outDir, 'robots.txt'), robots);
   await writeFile(join(outDir, '_redirects'), 'https://metalpoison.pages.dev/* https://metalpoison.loc.cc/:splat 302\n');
   await checkOutput(outDir);
+  verifyRevision(await publicContent(origin), revision);
   console.log('Pages output:', outDir);
 } else {
   // Serve only the compiled visitor files. No dev middleware or backend proxy.
