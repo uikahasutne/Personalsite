@@ -27,7 +27,7 @@ function run(mode, revision, step) {
     child.stdout.setEncoding('utf8')
     child.stdout.on('data',chunk=>{
       tail=(tail+chunk).slice(-2048)
-      for(const match of tail.matchAll(/\[release:(backup|build|upload)\]/g)) step(match[1])
+      for(const match of tail.matchAll(/\[release:(backup|build|upload|verify)\]/g)) step(match[1])
     })
     child.stderr.on('data',chunk=>process.stderr.write(chunk))
     child.once('error',reject)

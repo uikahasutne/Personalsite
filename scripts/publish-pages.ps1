@@ -24,6 +24,9 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'Cloudflare 部署未成功。请检查上方提示和登录状态。'
     }
+    Write-Host '[release:verify]'
+    node scripts/verify-pages.mjs $output
+    if ($LASTEXITCODE -ne 0) { throw '上传完成，但公网校验未通过。请检查缓存和部署状态。' }
     Write-Host '请访问 https://metalpoison.loc.cc 检查更新。'
 } finally {
     Pop-Location

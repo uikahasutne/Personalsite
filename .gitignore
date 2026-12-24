@@ -12,3 +12,4 @@ coverage/
 .vscode/
 /data/media/
 /server/data/media/
+.wrangler/

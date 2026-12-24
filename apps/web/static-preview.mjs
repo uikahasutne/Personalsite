@@ -1,4 +1,4 @@
-import {checkOutput, checkText, headers, robots} from './publish-security.mjs';
+import {checkOutput, checkText, headers, robots, redirects} from './publish-security.mjs';
 import { copyFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { publicContent, publicFile, verifyRevision } from './release-content.mjs';
@@ -57,7 +57,11 @@ await build({
   root, publicDir: false, mode: 'static-preview', envDir: false,
   define: { 'import.meta.env.VITE_PUBLISHED_POSTS': JSON.stringify('yes') },
   configFile: join(here, 'vite.config.ts'),
-  build: { outDir, emptyOutDir: true },
+  build: {
+    outDir, emptyOutDir:true,
+    // Keep previously cached HTML responses under /assets/player-* out of the new module graph.
+    rollupOptions: { output: { entryFileNames:'assets/site-[name]-[hash].js', chunkFileNames:'assets/site-[name]-[hash].js' } },
+  },
   plugins: [{
     name: 'visitor-content',
     enforce: 'pre',
@@ -89,7 +93,8 @@ for (const name of ['mark.svg', 'hill.png', 'desk.png', 'train.png', 'coast.wav'
 if (pages) {
   await writeFile(join(outDir, '_headers'), headers);
   await writeFile(join(outDir, 'robots.txt'), robots);
-  await writeFile(join(outDir, '_redirects'), 'https://metalpoison.pages.dev/* https://metalpoison.loc.cc/:splat 302\n');
+  await writeFile(join(outDir, '_redirects'), redirects);
+  await writeFile(join(outDir, '404.html'), '<!doctype html><meta charset="utf-8"><title>404</title><p>未找到该资源。<a href="/">返回首页</a></p>');
   await checkOutput(outDir);
   verifyRevision(await publicContent(origin), revision);
   console.log('Pages output:', outDir);

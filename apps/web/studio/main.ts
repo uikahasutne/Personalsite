@@ -21,9 +21,10 @@ async function start() {
   url.searchParams.delete('mode');
   if (url.searchParams.get('scene') === 'classic') url.searchParams.delete('scene');
   history.replaceState(history.state, '', url);
-  const { loadSite } = await import('./site');
-  await loadSite();
-  const { default: Studio } = await import('./Studio.vue');
+  const [{ default: Studio }] = await Promise.all([
+    import('./Studio.vue'),
+    import('./site').then(module=>module.loadSite()),
+  ]);
   await import('./studio.css');
   const router = createRouter({
     history: createWebHistory(),
@@ -40,6 +41,12 @@ async function start() {
     }
   });
   const app = createApp(Studio).use(createPinia()).use(router);
-  void router.isReady().then(() => app.mount('#app'));
+  await router.isReady();
+  app.mount('#app');
 }
-if (import.meta.env.DEV || import.meta.env.MODE === 'static-preview') void start();
+if (import.meta.env.DEV || import.meta.env.MODE === 'static-preview') {
+  void start().catch(error=>{
+    console.error('站点加载失败', error);
+    document.getElementById('boot-retry')?.removeAttribute('hidden');
+  });
+}

@@ -12,26 +12,26 @@ const text = computed(() => ({
     title:'更新站点', saved:'已保存到本地', later:'暂不更新', review:'检查并更新', confirm:'确认更新公网', check:'仅试构建',
     info:'将以本机当前保存的全部公开内容更新站点，包括撤稿、个人简介、站点设置和引用的图片。草稿、私密内容及未保存的编辑不会上传。',
     counts:['文章','笔记','动态','其他条目'],last:'后台上次发布',same:'公开数据与上次后台发布一致。',loading:'正在核对公开内容…',
-    checking:'核对版本',backup:'备份数据和图片',build:'构建与安全检查',upload:'上传至 Cloudflare Pages',
+    checking:'核对版本',backup:'备份数据和图片',build:'构建与安全检查',upload:'上传至 Cloudflare Pages',verify:'正在核验公网资源',unverified:'文件已上传，公网资源校验未通过。请先检查站点与缓存。',
     success:'公网更新成功',checked:'试构建通过，未上传。',failed:'操作未完成，请检查本地服务、备份和 Cloudflare 登录状态。',changed:'内容已变化或确认已过期，请重新检查。', retry:'重新检查', close:'关闭', unavailable:'暂时无法读取公开内容，请检查本地服务并确保至少发布了一篇稿件。',active:'更新中',
   },
   'en-US': {
     title:'Update site',saved:'Saved locally',later:'Later',review:'Review changes',confirm:'Deploy to production',check:'Build only',
     info:'Replaces the entire site, including removals, profile, settings and referenced images. Drafts, private posts and unsaved changes are excluded.',
     counts:['Articles','Notes','Moments','Other entries'],last:'Last admin release',same:'Content matches the last admin release.',loading:'Checking public content…',
-    checking:'Checking revision',backup:'Backing up',build:'Building and validating',upload:'Uploading to Cloudflare Pages',
+    checking:'Checking revision',backup:'Backing up',build:'Building and validating',upload:'Uploading to Cloudflare Pages',verify:'Verifying live assets',unverified:'Uploaded, but live verification failed. Check the site and cache.',
     success:'Site deployed',checked:'Build passed. Nothing uploaded.',failed:'Check local services, backups and Cloudflare login.',changed:'Content changed or confirmation expired. Review again.',retry:'Review again',close:'Close',unavailable:'Check local services and publish at least one post.',active:'Updating',
   },
   'ja-JP': {
     title:'サイト更新',saved:'ローカルに保存しました',later:'後で',review:'内容を確認',confirm:'本番に反映',check:'ビルドのみ',
     info:'公開停止、プロフィール、設定、参照画像を含むサイト全体を更新します。下書き、非公開記事、未保存の変更は含みません。',
     counts:['記事','ノート','近況','その他'],last:'前回の管理画面からの公開',same:'前回と同じ公開内容です。',loading:'公開内容を確認中…',
-    checking:'変更を確認中',backup:'バックアップ中',build:'ビルドと検証',upload:'Cloudflare Pages に転送中',
+    checking:'変更を確認中',backup:'バックアップ中',build:'ビルドと検証',upload:'Cloudflare Pages に転送中',verify:'公開ファイルを確認中',unverified:'転送済みですが、公開ファイルを確認できません。',
     success:'更新しました',checked:'ビルド成功。未送信です。',failed:'サービス、バックアップ、Cloudflare ログインを確認してください。',changed:'内容の変更または確認期限切れです。',retry:'再確認',close:'閉じる',unavailable:'サービスと公開記事の有無を確認してください。',active:'更新中',
   },
 })[locale.value])
 type Mode = 'check' | 'publish'
-type Stage = 'checking' | 'backup' | 'build' | 'upload'
+type Stage = 'checking' | 'backup' | 'build' | 'upload' | 'verify'
 type Job = {id:string;active:boolean;mode:Mode;stage:Stage|'success'|'changed'|'failed';failedAt?:Stage}
 type State = {job:Job|null;last:{revision:string;time:string}|null}
 type Review = State & {articles:number;notes:number;moments:number;other:number;ticket:string;revision:string}
@@ -149,6 +149,7 @@ onBeforeUnmount(()=>{
       <div v-else-if="job" role="status">
         <p v-if="job.stage==='success'">{{ job.mode==='publish'?text.success:text.checked }}</p>
         <p v-else-if="job.stage==='changed'">{{ text.changed }}</p>
+        <p v-else-if="job.stage==='failed' && job.failedAt==='verify'">{{ text.unverified }}</p>
         <p v-else-if="job.stage==='failed'">{{ job.failedAt?text[job.failedAt]:'' }} · {{ text.failed }}</p>
         <p v-else>{{ text[job.stage] }}…</p>
       </div>

@@ -7,7 +7,9 @@ export const preview = import.meta.env.DEV && window.parent !== window &&
   new URLSearchParams(location.search).has('settingsPreview');
 
 async function snapshot() {
-  const {settings,media}=await (await fetch('/site-settings.json')).json();
+  const response = await fetch('/site-settings.json',{signal:AbortSignal.timeout(5000)});
+  if (!response.ok) throw Error('站点设置暂不可用');
+  const {settings,media}=await response.json();
   const config=sanitizeSiteSettings(settings);
   function image(path:string) {
     const url=media[path];

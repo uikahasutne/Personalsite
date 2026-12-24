@@ -20,8 +20,7 @@ export const headers = [
   '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   "  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
   "  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:",
-  '/assets/*',
-  '  Cache-Control: public, max-age=31536000, immutable',
+  '  Cache-Control: public, max-age=0, must-revalidate',
   '',
 ].join('\n');
 
@@ -37,7 +36,7 @@ export function checkText(text, label) {
   }
 }
 export async function checkOutput(dir) {
-  const allowed = new Set(['index.html','_headers','_redirects','robots.txt','mark.svg','hill.png','desk.png','train.png','coast.wav',
+  const allowed = new Set(['index.html','404.html','_headers','_redirects','robots.txt','mark.svg','hill.png','desk.png','train.png','coast.wav',
     'site-settings.json','profile.json','moments.json','projects.json','games.json','music.json','albums.json','photos.json']);
   for (const file of await readdir(dir, {recursive:true,withFileTypes:true})) {
     const path = join(file.parentPath, file.name);
@@ -52,3 +51,10 @@ export async function checkOutput(dir) {
     if (['.html','.js','.css','.json','.svg','.txt'].includes(ext)) checkText(await readFile(path,'utf8'),file.name);
   }
 }
+
+// Only routes owned by the visitor router can fall back to the application.
+export const redirects = [
+  ...['/d','/articles','/notes','/moments','/music','/albums','/games','/projects','/about','/d/*','/articles/*']
+    .map(path=>path+' / 200'),
+  '',
+].join('\n');
