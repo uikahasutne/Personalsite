@@ -390,7 +390,7 @@ export const jaJP: Messages = {
       success: {
         draftSaved: '下書きを保存しました。',
         privateSaved: '非公開の記事として保存しました。',
-        published: '記事を公開しました。公開サイトから閲覧できるようになりました。',
+        published: 'ローカルに保存しました。サイト更新で本番に反映できます。',
         updated: '変更を保存しました。記事は公開中のままです。',
         withdrawn: '下書きに戻しました。公開サイトでは表示されなくなります。',
       },
@@ -405,7 +405,7 @@ export const jaJP: Messages = {
         unpublished: '未公開',
         viewCount: '閲覧数',
         draftHint: '下書きは管理画面でのみ表示され、公開サイトの一覧、検索、アーカイブ、詳細には表示されません。',
-        publishedHint: '記事は公開中で、公開サイトから直接閲覧できます。撤回すると即座に公開サイトから非表示になります。',
+        publishedHint: 'ローカルで公開中です。変更や撤回はサイト更新で本番に反映されます。',
         newHint: '新しい記事はまだ保存されていません。下書きを保存して編集を続けるか、そのまま公開してください。',
       },
       viewPublished: '公開ページを見る',

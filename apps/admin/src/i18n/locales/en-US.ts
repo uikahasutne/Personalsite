@@ -393,7 +393,7 @@ export const enUS: Messages = {
       success: {
         draftSaved: 'Draft saved.',
         privateSaved: 'Saved as a private article.',
-        published: 'The article is published and now visible on the public site.',
+        published: 'Saved locally. Use Update site to deploy.',
         updated: 'Changes saved. The article remains published.',
         withdrawn: 'Withdrawn to draft. The article is no longer shown on the public site.',
       },
@@ -408,7 +408,7 @@ export const enUS: Messages = {
         unpublished: 'Not published',
         viewCount: 'Views',
         draftHint: 'Drafts are visible only in the admin. They do not appear in public lists, search, archives or detail pages.',
-        publishedHint: 'The article is published and publicly accessible. Withdrawing hides it from the public site immediately.',
+        publishedHint: 'Visible locally. Deploy changes to update the live site.',
         newHint: 'This new article has not been saved yet. Save a draft to keep editing, or publish it directly.',
       },
       viewPublished: 'View published page',

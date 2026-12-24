@@ -5,6 +5,7 @@ import { Close, Menu, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 
 import BrandMark from '@/components/common/BrandMark.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import SiteRelease from '@/components/SiteRelease.vue'
 import ThemeMenu from '@/components/common/ThemeMenu.vue'
 import { useI18n, type MessageKey } from '@/i18n'
 import type { FeatureCollection } from '@/api/features'
@@ -285,6 +286,7 @@ onMounted(() => {
           <a class="visit-blog" :href="blog.href" target="_blank" rel="noopener"
             >{{ t('desk.visit') }} ↗</a
           >
+          <SiteRelease />
           <ThemeMenu />
           <div
             class="user-chip"

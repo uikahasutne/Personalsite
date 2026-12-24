@@ -384,7 +384,7 @@ export const zhCN = {
       success: {
         draftSaved: '草稿已保存。',
         privateSaved: '已保存为私密文章。',
-        published: '文章已发布，访客端现在可以访问。',
+        published: '已保存到本地公开内容。选择「更新站点」后才会同步到公网。',
         updated: '修改已保存，文章保持已发布状态。',
         withdrawn: '已撤回为草稿，访客端不再显示这篇文章。',
       },
@@ -399,7 +399,7 @@ export const zhCN = {
         unpublished: '尚未发布',
         viewCount: '访问量',
         draftHint: '草稿仅在管理后台可见，访客端列表、搜索、归档和详情都不会显示。',
-        publishedHint: '文章已发布，访客端可直接访问；撤回后将立即从访客端隐藏。',
+        publishedHint: '本地访客端可见。发布、修改或撤回后，请更新站点以同步到公网。',
         newHint: '新文章尚未保存。保存草稿后可继续编辑，或直接发布。',
       },
       viewPublished: '查看已发布页面',

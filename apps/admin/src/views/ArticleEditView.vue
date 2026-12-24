@@ -691,6 +691,9 @@ async function submit(action: SubmitAction, withdrawConfirmed = false): Promise<
         ? await updateAdminArticle(current.id, input, token)
         : await createAdminArticle(input, token)
       if (disposed) return
+      if (current?.status === 'PUBLISHED' && saved.status !== 'PUBLISHED') {
+        window.dispatchEvent(new Event('public-content-saved'))
+      }
       const message = successMessageFor(action, saved)
       applySaved(saved, input.excerpt === '')
       clearAutosaveTimer()

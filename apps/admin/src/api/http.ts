@@ -104,6 +104,12 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
       })
     }
 
+    if (response.ok && method !== 'GET' && path.startsWith('/api/v1/admin/') &&
+        !/^\/api\/v1\/admin\/(auth|media)(\/|\?|$)/.test(path) &&
+        !(path.startsWith('/api/v1/admin/articles') && (method === 'DELETE' ||
+          (isRecord(body) && body.status !== 'PUBLISHED')))) {
+      window.dispatchEvent(new Event('public-content-saved'))
+    }
     if (response.status === 204) return undefined as T
 
     const payload = await readPayload(response).catch(() => undefined)

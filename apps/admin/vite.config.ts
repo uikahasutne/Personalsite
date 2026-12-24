@@ -3,12 +3,14 @@ import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import { createReleaseHandler } from '../../scripts/admin-release.mjs'
 import { importImages, ImportFailure } from '../../scripts/markdown-images.mjs'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss(), {
     name: 'local-markdown-images',
     configureServer(server) {
+      server.middlewares.use('/local-release', createReleaseHandler())
       server.middlewares.use('/local-markdown-images', async (req, res) => {
         const token = req.headers.authorization
         if (req.method !== 'POST' || !token?.startsWith('Bearer ') ||
