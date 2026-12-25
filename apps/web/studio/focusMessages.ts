@@ -10,6 +10,11 @@ const zh = {
   conflict: '另一页面已启动专注，请继续当前计时。', retry: '重试', validation: '请填写学习内容，并输入 1–180 的整数分钟。',
   complete: '已完成', stopped: '提前结束', rounds: '次记录', duration: '用时', history: '历史日期',
   saving: '正在保存…', loading: '正在读取学习记录…', exportError: '导出失败，请重试。',
+  adjust: '调整剩余时间', adjustment: '调整分钟数', subtract: '减少时间', add: '增加时间',
+  adjustmentHint: '每次按所填分钟数增减，总时长上限 180 分钟。减少至到时会立即完成，已学习时间保留。',
+  adjustmentInvalid: '调整分钟数请输入 1–180 的整数。',
+  distribution: '学习时间分布', chartHint: '按所选日期的已保存记录统计，相同学习内容合并。',
+  chartTotal: '累计学习', chartSelect: '查看时间占比',
 };
 // Locale entry points are kept here alongside the Chinese interface.
 export const focusMessages = {

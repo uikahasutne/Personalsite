@@ -55,3 +55,58 @@ test('zero length sessions do not create empty records and backwards clocks do n
   finishFocus(state, 1000);
   assert.deepEqual(state.records, []);
 });
+
+test('time adjustments preserve active time, pause state and extended completion across reload', async () => {
+  const { adjustFocus } = await import('../apps/web/studio/focusModel.ts');
+  const state = emptyFocusState();
+  startFocus(state, 'Java', 25, 'study', 0, 'adjust');
+  adjustFocus(state, 5, 60000);
+  assert.equal(state.current.minutes, 30);
+  assert.equal(elapsed(state.current, 60000), 60000);
+  pauseFocus(state, 120000);
+  adjustFocus(state, -5, 180000);
+  assert.equal(state.current.minutes, 25);
+  assert.equal(state.current.runningSince, null);
+  assert.equal(elapsed(state.current, 180000), 120000);
+  resumeFocus(state, 180000);
+  const restored = JSON.parse(JSON.stringify(state));
+  settleFocus(restored, 180000 + 23 * 60000);
+  assert.equal(restored.records.length, 1);
+  assert.equal(restored.records[0].spans.reduce((sum, s) => sum + s.end - s.start, 0), 25 * 60000);
+});
+test('reducing beyond remaining time completes once while preserving all actual study time', async () => {
+  const { adjustFocus } = await import('../apps/web/studio/focusModel.ts');
+  const state = emptyFocusState();
+  startFocus(state, 'Java', 25, 'study', 1000, 'adjust');
+  adjustFocus(state, -30, 12500);
+  assert.equal(state.current, null);
+  assert.equal(state.records[0].spans[0].end, 12500);
+  assert.equal(state.records[0].completed, true);
+  assert.equal(state.notice, 'study');
+  settleFocus(state, 999999);
+  assert.equal(state.records.length, 1);
+});
+test('adjustments enforce limits and do not count break time as study', async () => {
+  const { adjustFocus } = await import('../apps/web/studio/focusModel.ts');
+  const state = emptyFocusState();
+  startFocus(state, '休息', 5, 'break', 0, 'break');
+  for (const delta of [0, 0.5, NaN, 181, -181]) assert.throws(() => adjustFocus(state, delta, 1000));
+  adjustFocus(state, 180, 1000);
+  assert.equal(state.current.minutes, 180);
+  adjustFocus(state, -180, 2000);
+  assert.equal(state.current, null);
+  assert.equal(state.records.length, 0);
+  assert.equal(state.notice, 'break');
+});
+test('chart combines identical subjects, sorts totals and splits local midnight', async () => {
+  const { studyDistribution } = await import('../apps/web/studio/focusModel.ts');
+  const midnight = +new Date(2026, 11, 26);
+  const records = [
+    { title: 'Java', spans: [{ start: midnight - 60000, end: midnight + 120000 }] },
+    { title: 'Java', spans: [{ start: midnight + 180000, end: midnight + 240000 }] },
+    { title: '网络', spans: [{ start: midnight, end: midnight + 60000 }] },
+    { title: '昨日', spans: [{ start: midnight - 120000, end: midnight - 60000 }] },
+  ];
+  assert.deepEqual(studyDistribution(records, localDay(midnight)), [{ title: 'Java', duration: 180000 }, { title: '网络', duration: 60000 }]);
+  assert.deepEqual(studyDistribution(records, '2026-12-27'), []);
+});

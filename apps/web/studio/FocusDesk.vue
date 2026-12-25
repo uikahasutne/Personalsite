@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { elapsed, emptyFocusState, finishFocus, localDay, pauseFocus, resumeFocus, startFocus, timeOnDay, type FocusState } from './focusModel';
+import { adjustFocus, elapsed, emptyFocusState, finishFocus, localDay, pauseFocus, resumeFocus, startFocus, studyDistribution, timeOnDay, type FocusState } from './focusModel';
+import FocusChart from './FocusChart.vue';
 import { updateFocus } from './focusDatabase';
 import { focusMessages } from './focusMessages';
 const text = focusMessages.zh;
@@ -14,6 +15,8 @@ const busy = ref(false);
 const error = ref('');
 const title = ref('');
 const minutes = ref(25);
+const adjustment = ref(5);
+const adjustmentMessage = ref('');
 const day = ref(localDay(Date.now()));
 let timer: number | undefined;
 let channel: BroadcastChannel | undefined;
@@ -33,6 +36,7 @@ function time(ms: number) { return new Date(ms).toLocaleTimeString('zh-CN', { ho
 const status = computed(() => !current.value ? text.name : current.value.runningSince === null ? text.paused : current.value.kind === 'break' ? text.resting : text.studying);
 const records = computed(() => state.value.records.map(record => ({ ...record, dailyTime: timeOnDay(record.spans, day.value) }))
   .filter(record => record.dailyTime > 0).sort((a, b) => b.startedAt - a.startedAt));
+const distribution = computed(() => studyDistribution(state.value.records, day.value));
 const todayTime = computed(() => {
   const today = localDay(now.value);
   let total = state.value.records.reduce((sum, record) => sum + timeOnDay(record.spans, today), 0);
@@ -69,6 +73,13 @@ function start(kind: 'study' | 'break' = 'study') {
     error.value = text.validation; return;
   }
   void command((data, time) => startFocus(data, kind === 'break' ? text.resting : title.value, kind === 'break' ? 5 : minutes.value, kind, time, crypto.randomUUID()));
+}
+function adjust(sign: number) {
+  adjustmentMessage.value = '';
+  if (!Number.isInteger(adjustment.value) || adjustment.value < 1 || adjustment.value > 180) {
+    adjustmentMessage.value = text.adjustmentInvalid; return;
+  }
+  void command((data, time) => adjustFocus(data, sign * adjustment.value, time));
 }
 async function show() {
   opened.value = true;
@@ -135,10 +146,21 @@ onUnmounted(() => {
           <button v-else class="focus-primary" type="button" :disabled="busy" @click="command(resumeFocus)">{{ text.resume }}</button>
           <button type="button" :disabled="busy" @click="command(finishFocus)">{{ current.kind === 'study' ? text.finish : text.breakEnd }}</button>
         </div>
+        <div v-if="current" class="focus-adjustment" role="group" :aria-label="text.adjust">
+          <label for="focus-adjust-minutes">{{ text.adjustment }}</label>
+          <div class="focus-adjust-controls">
+            <button type="button" :disabled="busy" :aria-label="text.subtract" @click="adjust(-1)">− {{ text.subtract }}</button>
+            <input id="focus-adjust-minutes" v-model.number="adjustment" type="number" min="1" max="180" step="1" aria-describedby="focus-adjust-hint" />
+            <button type="button" :disabled="busy || current.minutes >= 180" :aria-label="text.add" @click="adjust(1)">+ {{ text.add }}</button>
+          </div>
+          <p id="focus-adjust-hint">{{ text.adjustmentHint }}</p>
+          <p v-if="adjustmentMessage" role="alert">{{ adjustmentMessage }}</p>
+        </div>
         <div class="focus-history">
           <div class="focus-history-heading"><h3>{{ text.records }}</h3><button type="button" :disabled="busy" @click="exportRecords">{{ text.export }}</button></div>
           <label class="focus-date"><span>{{ text.date }}</span><input v-model="day" type="date" :aria-label="text.history" /></label>
           <p class="focus-summary">{{ duration(records.reduce((sum, r) => sum + r.dailyTime, 0)) }} · {{ records.length }} {{ text.rounds }}</p>
+          <FocusChart :items="distribution" />
           <p v-if="!records.length" class="focus-empty">{{ text.empty }}</p>
           <ol v-else class="focus-records"><li v-for="record in records" :key="record.id"><div><strong>{{ record.title }}</strong><span>{{ duration(record.dailyTime) }}</span></div><p><time>{{ time(record.startedAt) }}–{{ time(record.endedAt) }}</time><span>{{ record.completed ? text.complete : text.stopped }}</span></p></li></ol>
         </div>
@@ -163,6 +185,7 @@ onUnmounted(() => {
 .focus-form{display:grid;gap:14px}.focus-form label{display:grid;gap:6px}.focus-desk input{width:100%;min-width:0;min-height:40px;padding:8px 10px;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--edge);border-radius:5px}.focus-desk input::placeholder{color:var(--muted);opacity:1}
 .focus-duration{display:flex;align-items:end;gap:12px}.focus-duration label{flex:1}.focus-presets{display:flex;gap:4px}.focus-presets button{width:38px;min-height:40px;border:1px solid var(--edge);border-radius:5px}.focus-presets button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 .focus-primary{background:var(--accent);color:var(--paper);border-radius:5px;padding:8px 12px;min-height:42px}.focus-primary:hover{color:var(--paper);filter:brightness(.95)}.focus-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.focus-adjustment{margin-top:14px}.focus-adjustment>label{font-size:12px;color:var(--muted)}.focus-adjust-controls{display:grid;grid-template-columns:1fr 64px 1fr;gap:6px;margin-top:6px;align-items:center}.focus-adjust-controls button{font-size:12px;border:1px solid var(--edge);border-radius:5px;min-height:40px}.focus-adjust-controls input{text-align:center;padding:6px 3px}.focus-adjustment p{font-size:11px;line-height:1.7;margin-top:6px}
 .focus-history{border-top:1px solid var(--edge);margin-top:22px;padding-top:16px}.focus-history h3{font-size:16px}.focus-history-heading button{font-size:12px;color:var(--accent);min-height:36px}.focus-date{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:13px;white-space:nowrap}.focus-date input{flex:1}.focus-summary{margin-top:10px;font-size:12px}.focus-empty{padding:16px 0;font-size:13px}
 .focus-records{list-style:none;padding:0;margin:8px 0 0}.focus-records li{padding:12px 0;border-bottom:1px solid var(--edge)}.focus-records li>div,.focus-records li>p{display:flex;justify-content:space-between;gap:12px}.focus-records strong{font-size:14px;font-weight:500;overflow-wrap:anywhere;min-width:0}.focus-records li>div>span{flex-shrink:0;font-size:12px}.focus-records li>p{font-size:12px;margin-top:4px}
 .focus-privacy{font-size:11px;line-height:1.8;margin-top:18px}.focus-error,.focus-notice{padding:10px 12px;margin-top:10px;border-left:3px solid var(--accent);background:var(--paper);font-size:13px}.focus-error button,.focus-notice button{color:var(--accent);min-height:32px}.focus-reminder{position:absolute;right:0;bottom:calc(100% + 8px);width:260px;background:var(--paper);color:var(--ink);padding:12px;border:1px solid var(--edge);border-radius:8px;box-shadow:0 3px 14px #07182619}.focus-desk button:disabled{opacity:.5;cursor:wait}

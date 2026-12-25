@@ -44,6 +44,25 @@ export function pauseFocus(state: FocusState, now: number) {
 export function resumeFocus(state: FocusState, now: number) {
   if (state.current?.runningSince === null) state.current.runningSince = now;
 }
+export function adjustFocus(state: FocusState, deltaMinutes: number, now: number) {
+  const session = state.current;
+  if (!session) return;
+  if (!Number.isInteger(deltaMinutes) || !deltaMinutes || Math.abs(deltaMinutes) > 180) throw new Error('invalid');
+  const used = elapsed(session, now);
+  const target = Math.min(180, session.minutes + deltaMinutes);
+  // A shorter target may complete the timer, but must preserve time already studied.
+  session.minutes = Math.max(used / 60000, target);
+  if (target * 60000 <= used) finishFocus(state, now, true);
+}
+export function studyDistribution(records: FocusRecord[], day: string) {
+  const totals = new Map<string, number>();
+  for (const record of records) {
+    const duration = timeOnDay(record.spans, day);
+    if (duration > 0) totals.set(record.title, (totals.get(record.title) ?? 0) + duration);
+  }
+  return [...totals].map(([title, duration]) => ({ title, duration }))
+    .sort((a, b) => b.duration - a.duration || a.title.localeCompare(b.title));
+}
 export function localDay(time: number) {
   const d = new Date(time);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
