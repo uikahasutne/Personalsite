@@ -18,6 +18,7 @@ import LifeHub from './LifeHub.vue';
 import StudioDirectory from './StudioDirectory.vue';
 import SearchDesk from './SearchDesk.vue';
 import MobileNav from './MobileNav.vue';
+import { useReadingHeader } from './readingHeader';
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const breeze = ref<InstanceType<typeof SeaBreeze>>();
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
@@ -159,6 +160,8 @@ watch([page,still],()=>{entering.value=false});
 const backdrop = ref<HTMLElement>();
 const surface = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();
+const header = ref<HTMLElement>();
+const { headerHidden, headerHeight } = useReadingHeader(header, surface, () => route.fullPath);
 {
   let motion: Animation | undefined;
   let underline: Animation | undefined;
@@ -322,8 +325,8 @@ const siteStyle = computed(() => {
 </script>
 <template>
   <div
-    :class="['d', composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
-    :style="siteStyle"
+    :class="['d', composition, { entering, desk: appearance ? imageSource === '/desk.png' : scene === 'window', story: slug, 'header-hidden': headerHidden, still, landing, writing, library, life, panorama: scene, idle, wallpaper: wallpaper && landing }]"
+    :style="[siteStyle, { '--reading-header-height': headerHeight + 'px' }]"
     :data-season="season"
     @pointermove="drift"
     @keydown.esc="open = false; wallpaper = false"
@@ -336,6 +339,7 @@ const siteStyle = computed(() => {
     </div>
     <SeaBreeze v-if="!still && appearance?.particles !== false" ref="breeze" />
     <header
+      ref="header" :inert="headerHidden" :aria-hidden="headerHidden || undefined"
       @focusout="
         !($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node) && (open = false)
       "

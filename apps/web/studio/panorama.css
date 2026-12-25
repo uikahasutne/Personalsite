@@ -383,3 +383,23 @@
     overscroll-behavior:contain;
   }
 }
+
+/* Keep the reading controls recoverable on upward scrolling without a vacant header gap. */
+@media screen {
+  .d:has(.reading-surface > :is(.note-page,.essay)) > header {
+    position:sticky;
+    top:0;
+    flex-shrink:0;
+    transition:transform .25s ease,opacity .2s ease,margin-bottom .25s ease;
+  }
+  .d.header-hidden > header {
+    transform:translateY(-100%);
+    opacity:0;
+    margin-bottom:calc(-1 * var(--reading-header-height));
+    pointer-events:none;
+  }
+  .d.still > header {transition:none}
+}
+@media (prefers-reduced-motion:reduce) {
+  .d:has(.reading-surface > :is(.note-page,.essay)) > header {transition:none}
+}
