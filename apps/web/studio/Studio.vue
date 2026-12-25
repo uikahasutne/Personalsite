@@ -19,6 +19,7 @@ import StudioDirectory from './StudioDirectory.vue';
 import SearchDesk from './SearchDesk.vue';
 import MobileNav from './MobileNav.vue';
 import { useReadingHeader } from './readingHeader';
+import FocusDesk from './FocusDesk.vue';
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const breeze = ref<InstanceType<typeof SeaBreeze>>();
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
@@ -441,6 +442,7 @@ const siteStyle = computed(() => {
       {{ player.isPlaying?'暂停':'继续播放' }} · {{ player.currentTrack.title }}
     </button>
     <SearchDesk v-if="scene" ref="searchDesk" :mode="mode" :scene="scene" :disabled="wallpaper" @open="open=false; idle=false" />
+    <FocusDesk v-show="!wallpaper" />
     <MobileNav v-if="scene && !landing" :paths="navPages" :scene="scene" :mode="mode" :still="still" />
     <dialog v-if="scene" ref="profile" class="bio" aria-label="关于">
       <img :src="site?.avatar || author.avatar" alt="" />
