@@ -8,8 +8,9 @@
 
 | 范围 | 已核实的状态 | 下一步 |
 | --- | --- | --- |
-| 公网 | [正式站点](https://metalpoison.loc.cc) 当前为 [89559d78](https://89559d78.metalpoison.pages.dev)，对应 `e317bec` | 保留上一版 `ee85d714` 供回滚评估 |
-| GitHub | 发布代码 `e317bec` 已推送，[Blog CI 通过](https://github.com/uikahasutne/Personalsite/actions/runs/51919916146) | 文档提交独立于部署 |
+| 公网 | [正式站点](https://metalpoison.loc.cc) 当前为 [b924f096](https://b924f096.metalpoison.pages.dev)，对应 `ba484fe` | 保留上一版 `89559d78` 供回滚评估 |
+| GitHub | 发布代码 `ba484fe` 已推送，[Blog CI 通过](https://github.com/uikahasutne/Personalsite/actions/runs/51948655995) | 文档提交独立于部署 |
+| 性能 | [性能实测及验证记录](PERFORMANCE.md) 包含公网和固定带宽的前后对比 | 跟踪弱网下长笔记首次加载和手机首页波动 |
 | 专注 | `c584d82` 已上线，深浅色和计时已复验 | 有条件时补实体手机 |
 | 阅读 | `d78ac2d`、`e317bec` 已上线，支持分篇续读、回顶清除和章节优先 | 待真实公开文章 |
 
