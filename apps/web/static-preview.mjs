@@ -1,5 +1,5 @@
 import {checkOutput, checkText, headers, robots, redirects} from './publish-security.mjs';
-import { copyFile, writeFile, mkdir } from 'node:fs/promises';
+import { copyFile, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { publicContent, publicFile, verifyRevision } from './release-content.mjs';
 import { join, resolve } from 'node:path';
@@ -53,6 +53,8 @@ for (const path of new Set([...records.flatMap(row=>[row.cover,row.image]),profi
     if (size) pipeline.resize(size,size,{fit:'inside',withoutEnlargement:true});
     const output = await pipeline.webp({quality,smartSubsample:true}).toBuffer();
     if (output.length >= bytes.length) return media[path];
+    // A tiny public icon otherwise costs one extra round trip after the page loads.
+    if (kind === 'icon' && output.length <= 4096) return 'data:image/webp;base64,'+output.toString('base64');
     const name = path.slice(-32)+'-'+kind+'.webp';
     images.set(name,output);
     return '/site-media/'+name;
@@ -114,7 +116,6 @@ const output = await build({
       if (!error && !injected) throw Error('未能替换演示文章，已停止构建。');
     },
     transformIndexHtml: html => html
-      .replace('</head>', '<link rel="preload" href="/site-settings.json" as="fetch" crossorigin /></head>')
       .replace('<title>沿海手记</title>', () => '<title>'+escapeHtml(settings.seo.title || settings.name)+'</title>')
       .replace('name="description" content=""', () => 'name="description" content="'+escapeHtml(settings.seo.description || settings.signature)+'"')
       .replace(/<link rel="icon" href="[^"]+"[^>]*>/, tag => media[settings.logo] ? '<link rel="icon" href="'+(icon || media[settings.logo])+'" />' : tag),
@@ -126,6 +127,37 @@ const catalogChunks = output.output.filter(chunk => chunk.type === 'chunk' &&
 if (catalogChunks.length !== 1 || !catalogChunks[0].fileName.startsWith('content/')) {
   throw Error('稿件索引未独立输出，已停止发布。');
 }
+// Only follow static imports. In particular, don't preload all the languages
+// and diagram engines referenced by the Markdown reader.
+const chunks = new Map(output.output.filter(item => item.type === 'chunk').map(item => [item.fileName,item]));
+const reader = [...chunks.values()].find(item => item.name === 'NotePage');
+const dependencies = new Set();
+function collect(chunk) {
+  if (!chunk || chunk.isEntry || dependencies.has(chunk.fileName)) return;
+  dependencies.add(chunk.fileName);
+  for (const css of chunk.viteMetadata?.importedCss ?? []) dependencies.add(css);
+  for (const name of chunk.imports) collect(chunks.get(name));
+}
+collect(reader);
+const settingsJson = JSON.stringify({settings,media,thumbnails,dimensions,covers});
+const hints = {
+  modules: [catalogChunks[0].fileName,...dependencies].map(path => '/'+path),
+  notes: catalog.filter(p => p.contentType === 'NOTE').map(p => [p.slug,p.bodyUrl,covers[p.cover] || p.cover]),
+};
+// Bound HTML growth for large libraries. Only public data enters the no-store
+// document. Keep user text out of executable script and escape closing tags.
+function dataBlock(id,json) {
+  return '<script type="application/json" id="'+id+'">'+json.replaceAll('<','\\u003c')+'</script>';
+}
+const settingsBlock = Buffer.byteLength(settingsJson) <= 65536
+  ? dataBlock('site-snapshot',settingsJson)
+  : '<link rel="preload" href="/site-settings.json" as="fetch" crossorigin />';
+if (Buffer.byteLength(JSON.stringify(hints.notes)) > 32768) hints.notes = [];
+const indexPath = join(outDir,'index.html');
+const html = await readFile(indexPath,'utf8');
+const marker = '<!-- public-snapshot -->';
+if (!html.includes(marker)) throw Error('未找到站点快照插入位置');
+await writeFile(indexPath,html.replace(marker,() => settingsBlock + dataBlock('reader-hints',JSON.stringify(hints))));
 await mkdir(join(outDir,'content'),{recursive:true});
 for (const [file,body] of bodies) await writeFile(join(outDir,'content',file),body);
 await mkdir(join(outDir,'site-media'),{recursive:true});
@@ -134,7 +166,7 @@ await writeFile(join(outDir,'profile.json'),JSON.stringify(profile));
 for (const [name,items] of Object.entries(collections)) {
   await writeFile(join(outDir,name+'.json'),JSON.stringify(items));
 }
-await writeFile(join(outDir,'site-settings.json'),JSON.stringify({settings,media,thumbnails,dimensions,covers}));
+await writeFile(join(outDir,'site-settings.json'),settingsJson);
 for (const name of ['mark.svg', 'hill.png', 'hill.webp', 'desk.png', 'train.png', 'coast.wav']) {
   await copyFile(join(root, name), join(outDir, name));
 }

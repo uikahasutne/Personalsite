@@ -6,6 +6,31 @@
     <meta name="description" content="" />
     <title>沿海手记</title>
     <link rel="icon" href="/mark.svg" />
+    <!-- public-snapshot -->
+    <script>
+      // Resource hints only. The app can still start without this script.
+      const hints = document.getElementById('reader-hints');
+      if (hints) {
+        const { modules, notes } = JSON.parse(hints.textContent);
+        const { pathname, search } = location;
+        function preload(href, as) {
+          if (!href) return;
+          const link = document.createElement('link');
+          link.rel = as === 'script' ? 'modulepreload' : 'preload';
+          if (as !== 'script') link.as = as;
+          if (as !== 'image') link.crossOrigin = 'anonymous';
+          link.href = href;
+          document.head.append(link);
+        }
+        const slug = new URLSearchParams(search).get('note');
+        if (slug && /^\/(d\/)?notes\/?$/.test(pathname)) {
+          const note = notes.find(item => item[0] === slug);
+          if (note) preload(note[1], 'fetch');
+          for (const url of modules) preload(url, url.endsWith('.css') ? 'style' : 'script');
+          if (note) preload(note[2], 'image');
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app">

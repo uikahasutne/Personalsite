@@ -11,10 +11,15 @@ export function coverImage(url:string) {
 export const preview = import.meta.env.DEV && window.parent !== window &&
   new URLSearchParams(location.search).has('settingsPreview');
 
-async function snapshot() {
+async function readSnapshot() {
+  const data = document.getElementById('site-snapshot')?.textContent;
+  if (data) return JSON.parse(data);
   const response = await fetch('/site-settings.json',{signal:AbortSignal.timeout(5000)});
   if (!response.ok) throw Error('站点设置暂不可用');
-  const {settings,media,thumbnails,dimensions,covers}=await response.json();
+  return response.json();
+}
+async function snapshot() {
+  const {settings,media,thumbnails,dimensions,covers}=await readSnapshot();
   for (const [original,url] of Object.entries(covers ?? {})) {
     if (typeof url==='string' && /^\/site-media\/[0-9a-f]{32}-cover\.webp$/.test(url)) coverImages.set(original,url);
   }

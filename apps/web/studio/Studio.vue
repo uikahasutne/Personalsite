@@ -17,6 +17,8 @@ import SearchDesk from './SearchDesk.vue';
 import MobileNav from './MobileNav.vue';
 import { useReadingHeader } from './readingHeader';
 import FocusDesk from './FocusDesk.vue';
+import defaultHill from './hill-display.webp';
+import readingHill from './hill-reading.avif';
 const ArticleShelf = defineAsyncComponent(() => import('./ArticleShelf.vue'));
 const LifeHub = defineAsyncComponent(() => import('./LifeHub.vue'));
 const StudioDirectory = defineAsyncComponent(() => import('./StudioDirectory.vue'));
@@ -59,11 +61,17 @@ const wallpaperUrl = computed(() => {
 });
 function position(index:number) { return navPages.value.indexOf(pages[index]!); }
 
+// Do not replace an already loaded wallpaper when navigating from the home page.
+const openedOnNote = page.value === 2 && !!route.query.note;
+const readerBackground = `image-set(url("${readingHill}") type("image/avif"), url("${defaultHill}") type("image/webp"))`;
+const canUseReaderBackground = openedOnNote && CSS.supports('background-image', readerBackground);
+
 const backgroundStyle = computed(() => {
   const t = appearance.value;
   if (!t) return;
   return {
-    backgroundImage: `url("${imageSource.value}")`,
+    backgroundImage: canUseReaderBackground && !t.tint && imageSource.value === defaultHill && !landing.value
+      ? readerBackground : `url("${imageSource.value}")`,
     '--focus-x': t.x+'%', '--focus-y': t.y+'%', '--mobile-x': t.mobileX+'%', '--mobile-y': t.mobileY+'%',
     '--night': `rgb(0 18 38 / ${Math.min(95,t.shade+(dark.value?35:0))}%)`,
   };

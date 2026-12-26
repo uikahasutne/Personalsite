@@ -48,7 +48,7 @@ export async function checkOutput(dir) {
     const name = relative(dir, path).replaceAll('\\','/');
     if (file.isDirectory() && ['assets','site-media','content'].includes(name)) continue;
     const ext = extname(file.name);
-    const asset = /^assets\/[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(?:js|css|png|jpg|webp|svg|woff2?|ttf)$/i.test(name);
+    const asset = /^assets\/[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(?:js|css|png|jpg|webp|avif|svg|woff2?|ttf)$/i.test(name);
     const post = /^content\/(?:[a-f0-9]{64}\.json|r[a-z0-9]+-posts-[\w-]+\.js)$/.test(name);
     const media = /^site-media\/[a-f0-9]{32}(?:\.(?:png|jpg)|-(?:icon|avatar|cover)\.webp)$/.test(name);
     if (!file.isFile() || !(allowed.has(name) || asset || post || media)) {

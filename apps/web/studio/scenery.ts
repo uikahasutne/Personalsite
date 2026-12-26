@@ -2,6 +2,7 @@ import { computed, onUnmounted, ref, watch, type Ref } from 'vue';
 import { presets, type Appearance } from './theme';
 import hill from './hill-display.webp';
 import smallHill from './hill-small.webp';
+import portraitHill from './hill-portrait.webp';
 
 export function wallpaperPool(t: Appearance) {
   return [t.image, ...presets.filter(p => p.src !== t.image && t.extras.includes(p.src)).map(p => p.src)];
@@ -58,13 +59,23 @@ export function useScenery(theme: Ref<Appearance|null>, dark: Ref<boolean>, home
   }, {immediate:true});
   // A cover image must fill both dimensions, including tall portrait screens.
   const compact = matchMedia('(max-width: 1080px) and (max-height: 600px) and (max-resolution: 1dppx)');
+  // The 612px crop starts at (1672 - 612) * 60%. Keep the same crop after
+  // background-size: cover, including the backdrop's 9px bleed on each side.
+  const portrait = matchMedia('(max-width: 700px) and (min-height: 480px) and (max-aspect-ratio: 3/5)');
   const small = ref(compact.matches);
-  const updateSize = () => { small.value = compact.matches; };
+  const tall = ref(portrait.matches);
+  const updateSize = () => { small.value = compact.matches; tall.value = portrait.matches; };
   compact.addEventListener('change', updateSize);
-  onUnmounted(() => compact.removeEventListener('change', updateSize));
+  portrait.addEventListener('change', updateSize);
+  onUnmounted(() => {
+    compact.removeEventListener('change', updateSize);
+    portrait.removeEventListener('change', updateSize);
+  });
   const desired = computed(() => {
     const src = override.value || night.value || pool.value[index.value] || theme.value?.image;
-    return src === '/hill.png' ? (small.value ? smallHill : hill) : src;
+    if (src !== '/hill.png') return src;
+    if (tall.value && theme.value?.mobileX === 60 && !theme.value.tint) return portraitHill;
+    return small.value ? smallHill : hill;
   });
   imageSource.value = desired.value;
   const previousImage = ref<string>();

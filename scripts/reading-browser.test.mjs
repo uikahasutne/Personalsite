@@ -9,6 +9,24 @@ const article = 'd/articles?post=' + slug;
 
 test('reading memory across visits', async t => {
   const { browser, url } = await pagesBrowser(t);
+  await t.test('portrait home uses a single wallpaper, then adapts to landscape without loading a reader', async () => {
+    const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+    const requests = [];
+    page.on('request', request => requests.push(new URL(request.url()).pathname));
+    await page.goto(url);
+    await page.locator('.welcome').waitFor();
+    const background = () => page.locator('.backdrop').evaluate(el => getComputedStyle(el).backgroundImage);
+    const settings = await (await page.request.get(url+'site-settings.json')).json();
+    if (!settings.settings.backgrounds.home) {
+      assert.match(await background(),/hill-portrait-/);
+      await page.waitForLoadState('networkidle');
+      assert.equal(requests.filter(path => /hill-(portrait|small|display)-/.test(path)).length, 1);
+      await page.setViewportSize({width:1280,height:800});
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('.backdrop')).backgroundImage.includes('hill-display-'));
+    }
+    assert.ok(!requests.some(path => path.startsWith('/content/') || path.includes('-NotePage-')));
+    await page.close();
+  });
   await t.test('the shelf stays light, direct reading fetches one body and both searches find body text', async () => {
     const page = await browser.newPage();
     const requests = [];
