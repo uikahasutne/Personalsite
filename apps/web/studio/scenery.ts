@@ -1,5 +1,7 @@
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, onUnmounted, ref, watch, type Ref } from 'vue';
 import { presets, type Appearance } from './theme';
+import hill from './hill-display.webp';
+import smallHill from './hill-small.webp';
 
 export function wallpaperPool(t: Appearance) {
   return [t.image, ...presets.filter(p => p.src !== t.image && t.extras.includes(p.src)).map(p => p.src)];
@@ -54,7 +56,16 @@ export function useScenery(theme: Ref<Appearance|null>, dark: Ref<boolean>, home
     const timer = window.setInterval(update, clock ? 60000 : theme.value!.interval*1000);
     cleanup(() => clearInterval(timer));
   }, {immediate:true});
-  const desired = computed(() => override.value || night.value || pool.value[index.value] || theme.value?.image);
+  // A cover image must fill both dimensions, including tall portrait screens.
+  const compact = matchMedia('(max-width: 1080px) and (max-height: 600px) and (max-resolution: 1dppx)');
+  const small = ref(compact.matches);
+  const updateSize = () => { small.value = compact.matches; };
+  compact.addEventListener('change', updateSize);
+  onUnmounted(() => compact.removeEventListener('change', updateSize));
+  const desired = computed(() => {
+    const src = override.value || night.value || pool.value[index.value] || theme.value?.image;
+    return src === '/hill.png' ? (small.value ? smallHill : hill) : src;
+  });
   imageSource.value = desired.value;
   const previousImage = ref<string>();
   const accent = ref<string>();

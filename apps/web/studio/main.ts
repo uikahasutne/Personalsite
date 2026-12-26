@@ -1,6 +1,10 @@
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import Studio from './Studio.vue';
+import { loadSite } from './site';
+import './studio.css';
+import { read } from './edition';
 async function start() {
   const url = new URL(location.href);
   const legacy = url.pathname.replace(/\/$/, '');
@@ -21,11 +25,16 @@ async function start() {
   url.searchParams.delete('mode');
   if (url.searchParams.get('scene') === 'classic') url.searchParams.delete('scene');
   history.replaceState(history.state, '', url);
-  const [{ default: Studio }] = await Promise.all([
-    import('./Studio.vue'),
-    import('./site').then(module=>module.loadSite()),
-  ]);
-  await import('./studio.css');
+  if (import.meta.env.MODE === 'static-preview') {
+    // Start the requested reader alongside site settings, before the wallpaper competes for bandwidth.
+    const note = url.pathname === '/d/notes' && url.searchParams.get('note');
+    const article = url.pathname === '/d/articles' && url.searchParams.get('post');
+    if (note || article) {
+      void read('demo', note || article || '', false).catch(() => {});
+      void (note ? import('./NotePage.vue') : import('./EssayPage.vue')).catch(() => {});
+    }
+  }
+  await loadSite();
   const router = createRouter({
     history: createWebHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: Studio }],

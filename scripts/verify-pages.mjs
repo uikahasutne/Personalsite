@@ -7,7 +7,8 @@ const origin='https://metalpoison.loc.cc'
 const entryPattern=/<script\b[^>]*\bsrc="(\/assets\/[\w.-]+\.js)"/
 
 export async function verifyPages(dir, base=origin) {
-  const entry=(await readFile(join(dir,'index.html'),'utf8')).match(entryPattern)?.[1]
+  const index=await readFile(join(dir,'index.html'),'utf8')
+  const entry=index.match(entryPattern)?.[1]
   if (!entry) throw Error('未找到本地入口脚本')
   const signal=AbortSignal.timeout(15000)
   const get=async path=>{
@@ -19,6 +20,11 @@ export async function verifyPages(dir, base=origin) {
   if(!html.includes('src="'+entry+'"')) throw Error('首页仍指向旧版本')
   const source=await readFile(join(dir,entry),'utf8')
   const paths=new Set([entry,'/site-settings.json'])
+  for(const match of index.matchAll(/href="(\/assets\/[\w.-]+\.css)"/g)) {
+    if(!html.includes(match[0])) throw Error('首页样式仍指向旧版本')
+    paths.add(match[1])
+  }
+  for(const match of source.matchAll(/\.\.\/(content\/[\w-]+\.js)/g)) paths.add('/'+match[1])
   // Vite lists lazy entry dependencies in its preload table and in relative imports.
   for(const match of source.matchAll(/["'`](?:\.?\/|\/?assets\/)([\w.-]+\.(?:js|css))["'`]/g)) {
     paths.add('/assets/'+match[1])

@@ -12,14 +12,14 @@ import ArticleMenu from './ArticleMenu.vue';
 import WelcomePage from './WelcomePage.vue';
 import './panorama.css';
 import './writing.css';
-import ArticleShelf from './ArticleShelf.vue';
 import NoteLibrary from './NoteLibrary.vue';
-import LifeHub from './LifeHub.vue';
-import StudioDirectory from './StudioDirectory.vue';
 import SearchDesk from './SearchDesk.vue';
 import MobileNav from './MobileNav.vue';
 import { useReadingHeader } from './readingHeader';
 import FocusDesk from './FocusDesk.vue';
+const ArticleShelf = defineAsyncComponent(() => import('./ArticleShelf.vue'));
+const LifeHub = defineAsyncComponent(() => import('./LifeHub.vue'));
+const StudioDirectory = defineAsyncComponent(() => import('./StudioDirectory.vue'));
 const EssayPage = defineAsyncComponent(() => import('./EssayPage.vue'));
 const breeze = ref<InstanceType<typeof SeaBreeze>>();
 const welcomePage = ref<InstanceType<typeof WelcomePage>>();
@@ -63,7 +63,7 @@ const backgroundStyle = computed(() => {
   const t = appearance.value;
   if (!t) return;
   return {
-    backgroundImage: `url("${imageSource.value === '/hill.png' ? '/hill.webp' : imageSource.value}")`,
+    backgroundImage: `url("${imageSource.value}")`,
     '--focus-x': t.x+'%', '--focus-y': t.y+'%', '--mobile-x': t.mobileX+'%', '--mobile-y': t.mobileY+'%',
     '--night': `rgb(0 18 38 / ${Math.min(95,t.shade+(dark.value?35:0))}%)`,
   };
@@ -318,7 +318,7 @@ watchEffect(() => {
   const note = route.query.note && rows.value.find(p=>p.slug===route.query.note);
   document.title = (slug.value ? current.value?.title ?? '文章' : note ? note.title : labels.coast[page.value] ?? '首页') + ' · ' + title;
   document.querySelector<HTMLMetaElement>('meta[name=description]')!.content = saved?.seo.description || saved?.signature || author.intro;
-  document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = saved?.logo || '/mark.svg';
+  if (!publishedPostsOnly) document.querySelector<HTMLLinkElement>('link[rel=icon]')!.href = saved?.logo || '/mark.svg';
   if (saved) player.applySettings(saved.player);
 });
 const siteStyle = computed(() => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { publishedPostsOnly } from './edition';
+import { coverImage } from './site';
 import { computed, ref, watch } from 'vue';
 import PostTags from './PostTags.vue';
 import StudioMarkdown from './StudioMarkdown.vue';
@@ -66,7 +67,7 @@ function printPage() { window.print(); }
 <template>
   <main class="essay" :class="{focused:focus}" :data-paper="paper" :data-font="font" :style="{'--paper-alpha':opacity+'%', '--measure':measure+'px','--size':size+'px','--leading':leading}">
     <div class="mast" :class="{plain:!cover||failed,banner:cover&&!failed&&art.layout==='wide'}">
-      <img v-if="cover&&!failed" :src="cover" :style="{objectPosition:crop(art)}" alt="" referrerpolicy="no-referrer" @error="failed=true" />
+      <img v-if="cover&&!failed" :src="coverImage(cover)" :style="{objectPosition:crop(art)}" alt="" referrerpolicy="no-referrer" @error="failed=true" />
       <div>
         <h1>{{ post.title }}</h1>
         <p>{{ [post.category,post.date,'约 '+time+' 分钟'].filter(Boolean).join('  ·  ') }}</p>

@@ -20,7 +20,12 @@ export const headers = [
   '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
   "  Content-Security-Policy: frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
   "  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:",
-  '  Cache-Control: no-store',
+  // Pages combines overlapping values. Keep the versioned bundle rule disjoint.
+  ...['/', '/index.html', '/404.html', '/d', '/d/*', '/articles/*', '/content/*',
+    '/site-media/*', '/*.json', '/articles', '/notes', '/moments', '/music', '/albums',
+    '/games', '/projects', '/about'].flatMap(path => [path, '  Cache-Control: no-store']),
+  '/assets/*',
+  '  Cache-Control: public, max-age=31536000, immutable',
   '',
 ].join('\n');
 
@@ -41,11 +46,12 @@ export async function checkOutput(dir) {
   for (const file of await readdir(dir, {recursive:true,withFileTypes:true})) {
     const path = join(file.parentPath, file.name);
     const name = relative(dir, path).replaceAll('\\','/');
-    if (file.isDirectory() && ['assets','site-media'].includes(name)) continue;
+    if (file.isDirectory() && ['assets','site-media','content'].includes(name)) continue;
     const ext = extname(file.name);
-    const asset = /^assets\/[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(?:js|css|png|jpg|svg|woff2?|ttf)$/i.test(name);
-    const media = /^site-media\/[a-f0-9]{32}\.(?:png|jpg)$/.test(name);
-    if (!file.isFile() || !(allowed.has(name) || asset || media)) {
+    const asset = /^assets\/[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\.(?:js|css|png|jpg|webp|svg|woff2?|ttf)$/i.test(name);
+    const post = /^content\/(?:[a-f0-9]{64}\.json|r[a-z0-9]+-posts-[\w-]+\.js)$/.test(name);
+    const media = /^site-media\/[a-f0-9]{32}(?:\.(?:png|jpg)|-(?:icon|avatar|cover)\.webp)$/.test(name);
+    if (!file.isFile() || !(allowed.has(name) || asset || post || media)) {
       throw Error('部署目录存在非公开文件或链接，已停止上传：' + file.name);
     }
     if (['.html','.js','.css','.json','.svg','.txt'].includes(ext)) checkText(await readFile(path,'utf8'),file.name);

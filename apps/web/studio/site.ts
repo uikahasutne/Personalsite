@@ -3,20 +3,37 @@ import { sanitizeSiteSettings, type SiteSettings } from '../src/lib/settings';
 import { getSettings } from '../src/api/settings';
 
 export const site = shallowRef<SiteSettings>();
+export const imageSizes = new Map<string,[number,number]>();
+const coverImages = new Map<string,string>();
+export function coverImage(url:string) {
+  return coverImages.get(url) ?? url;
+}
 export const preview = import.meta.env.DEV && window.parent !== window &&
   new URLSearchParams(location.search).has('settingsPreview');
 
 async function snapshot() {
   const response = await fetch('/site-settings.json',{signal:AbortSignal.timeout(5000)});
   if (!response.ok) throw Error('站点设置暂不可用');
-  const {settings,media}=await response.json();
+  const {settings,media,thumbnails,dimensions,covers}=await response.json();
+  for (const [original,url] of Object.entries(covers ?? {})) {
+    if (typeof url==='string' && /^\/site-media\/[0-9a-f]{32}-cover\.webp$/.test(url)) coverImages.set(original,url);
+  }
+  for (const [url,size] of Object.entries(dimensions ?? {})) {
+    if (Array.isArray(size) && size.length === 2 && size.every(x => Number.isSafeInteger(x) && x > 0)) {
+      imageSizes.set(url,[size[0],size[1]]);
+    }
+  }
   const config=sanitizeSiteSettings(settings);
   function image(path:string) {
     const url=media[path];
     return typeof url==='string' && /^\/site-media\/[0-9a-f]{32}\.(jpg|png)$/.test(url) ? url : '';
   }
-  config.logo=image(config.logo);
-  config.avatar=image(config.avatar);
+  function smallImage(path:string) {
+    const url=thumbnails?.[path];
+    return typeof url==='string' && /^\/site-media\/[0-9a-f]{32}-avatar\.webp$/.test(url) ? url : image(path);
+  }
+  config.logo=smallImage(config.logo);
+  config.avatar=smallImage(config.avatar);
   config.backgrounds=Object.fromEntries(Object.entries(config.backgrounds).map(([key,path])=>[key,image(path)]));
   return config;
 }

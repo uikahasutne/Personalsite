@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import {onMounted,ref,watch} from 'vue';
-import {site} from './site';
+import {imageSizes,site} from './site';
 import {MarkdownReader} from '@blog/markdown';
 const props=defineProps<{source:string;title?:string;preview?:boolean}>();
 defineEmits<{toc:[items:{id:string;text:string;level:number}[]]}>();
@@ -19,6 +19,10 @@ function button(text:string,click:()=>void) {
 function enhance(){
   const host=root.value?.querySelector('.md-content');
   if(!host)return;
+  for(const img of host.querySelectorAll<HTMLImageElement>('img.md-image')){
+    const size=imageSizes.get(img.getAttribute('src') ?? '');
+    if(size) [img.width,img.height]=size;
+  }
   for(const p of host.querySelectorAll('blockquote > p:first-child')){
     const marker=p.firstChild;
     if(!marker||marker.nodeType!==Node.TEXT_NODE)continue;

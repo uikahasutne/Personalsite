@@ -9,6 +9,49 @@ const article = 'd/articles?post=' + slug;
 
 test('reading memory across visits', async t => {
   const { browser, url } = await pagesBrowser(t);
+  await t.test('the shelf stays light, direct reading fetches one body and both searches find body text', async () => {
+    const page = await browser.newPage();
+    const requests = [];
+    page.on('request', req => {
+      if (/\/content\/[a-f0-9]{64}\.json$/.test(req.url())) requests.push(req.url());
+    });
+    await page.goto(url + 'd/notes');
+    const search = page.getByRole('searchbox', {name:'搜索笔记'});
+    await search.waitFor();
+    assert.equal(requests.length, 0);
+    await page.goto(url + note);
+    const prose = page.locator('#prose .md-content');
+    await prose.waitFor();
+    assert.equal(requests.length, 1);
+    const term = await prose.evaluate(el => [...el.querySelectorAll('p')].map(p => p.textContent.match(/[\u4e00-\u9fa5]{6}/)?.[0]).find(Boolean));
+    assert.ok(term);
+    await page.goto(url + 'd/notes');
+    await search.fill(term);
+    await page.locator('[data-note]').filter({hasText:term}).first().waitFor();
+    await page.getByRole('button',{name:'站内搜索',exact:true}).click();
+    await page.getByRole('combobox',{name:'搜索内容'}).fill(term);
+    await page.getByRole('option').first().waitFor();
+    await page.close();
+  });
+  await t.test('a transient body failure is retried once and offscreen diagrams wait for scrolling', async () => {
+    const page = await browser.newPage();
+    let attempts = 0;
+    await page.route('**/content/*.json', route => {
+      if (++attempts === 1) return route.fulfill({status:503});
+      // Only the remote document is simulated. Use the production reader and renderers.
+      const fixture = '# Fixture\n\n$$\nx^2\n$$\n\n' + 'Paragraph\n\n'.repeat(160) +
+        '\n```mermaid\nflowchart LR\nA --> B\n```';
+      return route.fulfill({json:fixture});
+    });
+    await page.goto(url + note);
+    await page.locator('#prose .katex').waitFor();
+    assert.equal(attempts, 2);
+    const figure = page.locator('#prose [data-md-mermaid]');
+    assert.notEqual(await figure.getAttribute('data-md-mermaid-state'), 'ready');
+    await figure.scrollIntoViewIfNeeded();
+    await figure.locator('iframe').waitFor();
+    await page.close();
+  });
   await t.test('legacy progress is automatic and an explicit chapter overrides it', async () => {
     const page = await browser.newPage({reducedMotion: 'reduce'});
     await page.goto(url);

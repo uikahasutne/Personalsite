@@ -59,6 +59,7 @@ export const labels = {
 };
 export type Post = Omit<(typeof posts)[number], 'cover'> & {
   cover: string;
+  bodyUrl?: string;
   categoryCover?: string;
   tags?: string[];
   contentType?: 'ARTICLE' | 'NOTE';
@@ -66,6 +67,34 @@ export type Post = Omit<(typeof posts)[number], 'cover'> & {
   previous?: {slug:string;title:string} | null;
   next?: {slug:string;title:string} | null;
 };
+// Share in-flight loads with the reader and full-text search, only for this page.
+const bodies = new Map<string, Promise<string>>();
+async function fetchBody(url: string) {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, {signal: AbortSignal.timeout(12000)}).catch(() => null);
+    if (response?.ok) {
+      const text: unknown = await response.json();
+      if (typeof text !== 'string') throw Error('Invalid Markdown');
+      return text;
+    }
+    if (attempt || (response && response.status < 500)) throw Error('Markdown unavailable');
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+}
+export async function bodyOf(post: Post): Promise<string> {
+  const url = post.bodyUrl;
+  if (!url) return post.markdown;
+  if (!/^\/content\/[a-f0-9]{64}\.json$/.test(url)) throw Error('Invalid content path');
+  let pending = bodies.get(url);
+  if (!pending) {
+    pending = fetchBody(url).catch(error => {
+      bodies.delete(url);
+      throw error;
+    });
+    bodies.set(url, pending);
+  }
+  return pending;
+}
 const convert = (p: Summary): Post => ({
   slug: p.slug,
   title: p.title,
@@ -104,7 +133,9 @@ export async function read(mode: string, slug: string, retry: boolean): Promise<
           title: p.title + ' · ' + '阅读与旅行'.repeat(15) + 'VeryLongTitle'.repeat(6),
         }))
       : posts;
-  return slug ? rows.filter((p) => p.slug === slug) : rows;
+  if (!slug) return rows;
+  const post = rows.find(p => p.slug === slug);
+  return post ? [{...post, markdown: await bodyOf(post)}] : [];
 }
 
 export function section(p: Post, mode: string) {

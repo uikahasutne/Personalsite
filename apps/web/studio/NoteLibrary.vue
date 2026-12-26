@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { site } from './site';
-import { publishedPostsOnly } from './edition';
+import { coverImage, site } from './site';
+import { bodyOf, publishedPostsOnly } from './edition';
 import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { groupNotes } from './notebooks';
@@ -34,6 +34,22 @@ watch([slug,loaded,()=>props.phase,retry],async ([id,items,phase],_,cleanup)=>{
   }catch{if(active)lookup.value='error'}
 },{immediate:true});
 const query = ref('');
+const searching = ref(false);
+const searchFailed = ref(false);
+const fullText = ref(new Map<string,string>());
+const needsText = computed(() => publishedPostsOnly && !!query.value.trim());
+watch([needsText,notes,retry], async ([needed,items],_,cleanup) => {
+  searchFailed.value = false;
+  searching.value = needed;
+  if (!needed) return;
+  let active = true;
+  cleanup(() => {active = false;});
+  try {
+    const texts = await Promise.all(items.map(async p => [p.slug, await bodyOf(p)] as const));
+    if (active) fullText.value = new Map(texts);
+  } catch { if (active) searchFailed.value = true; }
+  finally { if (active) searching.value = false; }
+});
 const selected = computed(() => typeof route.query.book === 'string' ? route.query.book : '');
 const activeBook = computed(() => books.value.find(b => b.name === selected.value));
 watch(selected, () => { query.value = ''; });
@@ -48,7 +64,7 @@ const shown = computed(() => {
 function snippet(post: Post) {
   const term = query.value.trim();
   if (!term) return;
-  for (const text of [post.title, post.markdown, post.excerpt]) {
+  for (const text of [post.title, fullText.value.get(post.slug) ?? post.markdown, post.excerpt]) {
     const index = text.toLowerCase().indexOf(term.toLowerCase());
     if (index < 0) continue;
     const end = index + term.length;
@@ -101,11 +117,13 @@ watch([current,selected], ([post,category]) => {
             <input v-model="query" type="search" aria-label="搜索笔记" :placeholder="mode==='api'?'搜索标题和摘要':'搜索笔记本、标题或正文'" />
           </label>
         </div>
-        <div v-if="!shown.length" role="status">没有匹配的笔记。<button @click="query=''">清除筛选</button></div>
+        <div v-if="searchFailed" role="alert">笔记读取失败。<button @click="retry++">重试</button></div>
+        <div v-else-if="searching" role="status">正在搜索…</div>
+        <div v-else-if="!shown.length" role="status">没有匹配的笔记。<button @click="query=''">清除筛选</button></div>
         <div v-if="selected" class="note-list">
           <RouterLink v-for="item in shown[0]?.items" :key="item.slug" :to="target(item.slug)" class="note-card" :data-note="item.slug">
             <div class="thumbnail" aria-hidden="true">
-              <img v-if="item.cover || activeBook?.cover" :src="item.cover || activeBook?.cover" loading="lazy" alt="" />
+              <img v-if="item.cover || activeBook?.cover" :src="coverImage(item.cover || activeBook?.cover || '')" loading="lazy" alt="" />
               <span v-else>{{ item.title.match(/^[A-Za-z]{2,8}/)?.[0] || item.title.slice(0, 2) }}</span>
             </div>
             <div>
@@ -119,7 +137,7 @@ watch([current,selected], ([post,category]) => {
           <div v-for="book in shown" :key="book.name" class="volume">
             <RouterLink aria-current-value="false" :to="{path:'/d/notes', query:{...route.query,book:book.name,note:undefined}}" class="book" :style="{'--cloth':book.color}">
               <div class="binding">
-                <img v-if="book.cover" :src="book.cover" alt="" />
+                <img v-if="book.cover" :src="coverImage(book.cover)" loading="lazy" alt="" />
               </div>
               <div class="index">
                 <h2>{{ book.name }}</h2>

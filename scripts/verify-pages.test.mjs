@@ -9,13 +9,15 @@ import { verifyPages } from './verify-pages.mjs'
 test('verify actual startup resources, including a cached HTML response with status 200', async t=>{
   const dir=await mkdtemp(join(tmpdir(),'pages-live-'))
   const files={
-    '/index.html':'<script type="module" src="/assets/start.js"></script>',
-    '/assets/start.js':'const deps=["assets/player.js","assets/site.css"]',
+    '/index.html':'<link href="/assets/site.css"><script type="module" src="/assets/start.js"></script>',
+    '/assets/start.js':'const deps=["assets/player.js"];import("../content/catalog.js")',
+    '/content/catalog.js':'export const posts=[]',
     '/assets/site.css':'body { color: black }',
     '/assets/player.js':'export default 1',
     '/site-settings.json':'{}',
   }
   await mkdir(join(dir,'assets'))
+  await mkdir(join(dir,'content'))
   for(const [path,body] of Object.entries(files)) await writeFile(join(dir,path),body)
   let broken=false
   const server=createServer((req,res)=>{
@@ -26,7 +28,7 @@ test('verify actual startup resources, including a cached HTML response with sta
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   t.after(async()=>{server.close();await rm(dir,{recursive:true})})
   const url='http://127.0.0.1:'+server.address().port
-  assert.equal(await verifyPages(dir,url),4)
+  assert.equal(await verifyPages(dir,url),5)
   broken=true
   await assert.rejects(verifyPages(dir,url),/player\.js 资源类型不符/)
   broken=false

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { MarkdownLocale, MarkdownReaderEmits, MarkdownReaderProps, TocEntry } from '../types';
 import { getMessages, resolveLocale } from '../i18n/messages';
-import { renderMarkdown, type ParsedMarkdown } from '../core/markdown';
+import { renderMarkdown, type MermaidRecord, type ParsedMarkdown } from '../core/markdown';
 import { highlightCode } from '../core/highlight';
 import { MathRenderError, renderMathToString } from '../core/math';
 import {
@@ -66,6 +66,7 @@ watch(
 const rootRef = ref<HTMLElement | null>(null);
 let parseToken = 0;
 let mermaidRun = 0;
+let diagramObserver: IntersectionObserver | undefined;
 let mermaidSequence = 0;
 const timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -164,16 +165,15 @@ function mermaidErrorText(error: unknown): string {
   return copy.mermaidFailed;
 }
 
-async function hydrateMermaids(state: ParsedMarkdown, token: number): Promise<void> {
+function hydrateMermaids(state: ParsedMarkdown, token: number): void {
+  diagramObserver?.disconnect();
   const run = ++mermaidRun;
   const root = rootRef.value;
   if (!root || state.mermaids.size === 0) return;
   const activeTheme = theme.value;
 
-  for (const record of state.mermaids.values()) {
+  async function draw(record: MermaidRecord, figure: HTMLElement) {
     if (run !== mermaidRun || token !== parseToken || !mounted) return;
-    const figure = root.querySelector<HTMLElement>(`[data-md-mermaid="${record.id}"]`);
-    if (!figure) continue;
     const stage = figure.querySelector<HTMLElement>('[data-md-mermaid-stage]');
     const status = figure.querySelector<HTMLElement>('[data-md-mermaid-status]');
     const sourceDetails = figure.querySelector<HTMLDetailsElement>('[data-md-mermaid-source]');
@@ -212,6 +212,26 @@ async function hydrateMermaids(state: ParsedMarkdown, token: number): Promise<vo
       }
       if (sourceDetails) sourceDetails.open = true;
     }
+  }
+
+  // Keep the renderer serial, including when several diagrams enter view together.
+  let pending = Promise.resolve();
+  function enqueue(figure: HTMLElement) {
+    const record = state.mermaids.get(figure.dataset.mdMermaid ?? '');
+    if (record) pending = pending.then(() => draw(record, figure));
+  }
+  diagramObserver = !props.preview && typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        enqueue(entry.target as HTMLElement);
+      }
+    }, {rootMargin: '800px 0px'})
+    : undefined;
+  for (const figure of root.querySelectorAll<HTMLElement>('[data-md-mermaid]')) {
+    if (diagramObserver) diagramObserver.observe(figure);
+    else enqueue(figure);
   }
 }
 
@@ -515,6 +535,7 @@ onBeforeUnmount(() => {
   mounted = false;
   parseToken += 1;
   mermaidRun += 1;
+  diagramObserver?.disconnect();
   closeLightbox(false);
   themeCleanup?.();
   themeCleanup = null;

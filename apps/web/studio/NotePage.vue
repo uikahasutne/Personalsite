@@ -5,12 +5,13 @@ import PostTags from './PostTags.vue';
 import StudioMarkdown from './StudioMarkdown.vue';
 import '@blog/markdown/style.css';
 import { getArticle } from '../src/api/articles';
-import type { Post } from './edition';
+import { bodyOf, type Post } from './edition';
 import { groupNotes, readingThemes, loadNoteTheme, notebookText, type NoteTheme } from './notebooks';
 import ChapterOutline from './ChapterOutline.vue';
 import ReadingTools from './ReadingTools.vue';
 import ReadingSettings from './ReadingSettings.vue';
 import { useReadingPreferences } from './readingPreferences';
+import { coverImage, imageSizes } from './site';
 
 const props = defineProps<{post:Post;notes:Post[];live:boolean;still:boolean}>();
 const route = useRoute();
@@ -34,7 +35,7 @@ const { size, leading, measure } = useReadingPreferences();
 async function load() {
   failed.value = false;
   try {
-    source.value = (await getArticle(props.post.slug)).markdown;
+    source.value = props.post.bodyUrl ? await bodyOf(props.post) : (await getArticle(props.post.slug)).markdown;
     if (!source.value) failed.value = true;
   } catch { failed.value = true; }
 }
@@ -66,7 +67,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         </div>
         <small v-if="themeTemporary" role="status">{{ notebookText.temporary }}</small>
         <h1>{{ post.title }}</h1>
-        <img v-if="post.cover" class="note-cover" :src="post.cover" alt="" />
+        <img v-if="post.cover" class="note-cover" :src="coverImage(post.cover)" :width="imageSizes.get(post.cover)?.[0]" :height="imageSizes.get(post.cover)?.[1]" alt="" />
         <PostTags :tags="post.tags" />
         <p v-if="failed" role="alert">正文加载失败。<button @click="load">重试</button></p>
         <p v-else-if="!source" role="status">正在加载正文…</p>
@@ -154,5 +155,5 @@ aside {position:sticky;top:22px;max-height:calc(100svh - 44px);overflow:auto}
 }
 .tree h2 a {border:0;margin:0;padding:0;font:inherit;color:inherit}
 .tree h2 a:hover {color:var(--accent)}
-.note-cover {width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-bottom:16px}
+.note-cover {width:100%;height:auto;max-height:320px;object-fit:cover;border-radius:8px;margin-bottom:16px}
 </style>

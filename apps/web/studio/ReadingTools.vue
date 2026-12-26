@@ -142,9 +142,16 @@ function measure(save = false) {
     selectedY = undefined;
     let current = '';
     const threshold = inset() + 10;
-    for (const item of props.toc) {
-      const heading = document.getElementById(item.id);
-      if (heading && heading.getBoundingClientRect().top <= threshold) current = item.id;
+    // The TOC follows document order. Avoid measuring every heading on every frame.
+    let low = 0;
+    let high = props.toc.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      const heading = document.getElementById(props.toc[middle]!.id);
+      if (heading && heading.getBoundingClientRect().top <= threshold) {
+        current = heading.id;
+        low = middle + 1;
+      } else high = middle;
     }
     activeHeading.value = scrollPosition() + (surface?.clientHeight ?? viewportHeight) >= (surface ?? document.documentElement).scrollHeight - 1 && rect.top < 0
       ? props.toc.at(-1)?.id ?? current : current;

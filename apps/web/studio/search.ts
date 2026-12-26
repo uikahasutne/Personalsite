@@ -1,6 +1,6 @@
 import { listArticles } from '../src/api/articles';
 import { listMoments, listProjects } from '../src/api/content';
-import { publishedPostsOnly, read, section } from './edition';
+import { bodyOf, publishedPostsOnly, read, section } from './edition';
 import { projectSamples } from './projectSamples';
 
 export const scopes=['全部','文章','笔记','生活','项目'] as const;
@@ -42,10 +42,11 @@ export async function lookup(mode:string,term:string,retry:boolean,signal:AbortS
     }else missing.push('项目');
   }else if(mode!=='empty'){
     const posts=await read(mode,'',retry);
-    for(const p of posts){
+    const texts = await Promise.all(posts.map(bodyOf));
+    for(const [index,p] of posts.entries()){
       const i=section(p,mode);
       hits.push({scope:i===0?'文章':i===1?'笔记':'生活',title:p.title,date:p.date,
-        text:[p.excerpt,p.category,p.markdown].find(part=>part.toLowerCase().includes(term.toLowerCase()))
+        text:[p.excerpt,p.category,texts[index]!].find(part=>part.toLowerCase().includes(term.toLowerCase()))
           ?.replace(/\s+/g,' ') || p.excerpt,
         path:i===0?'/d/articles':i===1?'/d/notes':'/d/life',
         query:{[i===0?'post':i===1?'note':'entry']:p.slug}});
