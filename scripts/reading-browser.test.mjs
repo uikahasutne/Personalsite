@@ -38,6 +38,30 @@ test('reading memory across visits', async t => {
     await page.getByText(/无法保存阅读位置/).waitFor({timeout: 3000});
     await page.close();
   });
+  await t.test('a late layout change preserves the section until the user scrolls', async () => {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.goto(url + note);
+    const heading = page.locator('#prose :is(h1,h2,h3)[id]').nth(4);
+    await heading.evaluate(el => el.scrollIntoView());
+    await page.getByRole('button', {name: '返回顶部'}).waitFor();
+    const y = () => heading.evaluate(el => el.getBoundingClientRect().top);
+    const original = await y();
+    await page.reload();
+    await heading.waitFor();
+    // Simulate a block above the section gaining height after the old 1.2s cutoff.
+    await page.waitForTimeout(1500);
+    await page.locator('#prose .md-content').evaluate(el => el.style.paddingTop = '380px');
+    await page.waitForFunction(({id, top}) => Math.abs(document.getElementById(id).getBoundingClientRect().top - top) < 5,
+      {id: await heading.getAttribute('id'), top: original}, {timeout: 3000});
+    await page.locator('.reading-surface').evaluate(el => new Promise(resolve => {
+      el.addEventListener('scroll', () => resolve(), {once: true});
+      el.scrollBy({top: 500, behavior: 'instant'});
+    }));
+    await page.locator('#prose .md-content').evaluate(el => el.style.paddingTop = '450px');
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    assert.ok(await y() < original - 350);
+    await page.close();
+  });
   for (const width of [1280, 390]) {
     await t.test('close, reopen, update and reset at width ' + width, async () => {
       const context = await browser.newContext({viewport: {width, height: 800}, reducedMotion: 'reduce'});

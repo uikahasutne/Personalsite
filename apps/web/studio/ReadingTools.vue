@@ -90,7 +90,6 @@ type Bookmark = { top: number; heading?: string; headingOffset?: number };
 let frame = 0;
 let saveTimer = 0;
 let restoreFrame = 0;
-let restoreTimer = 0;
 let resizeObserver: ResizeObserver | undefined;
 let restoring: Bookmark | undefined;
 let lastTop = 0;
@@ -188,7 +187,6 @@ function measureOnScroll() {
 
 function stopRestoring() {
   if (!restoring) return;
-  clearTimeout(restoreTimer);
   document.documentElement.classList.remove('restoring-reading');
   cancelAnimationFrame(restoreFrame);
   restoring = undefined;
@@ -221,7 +219,8 @@ function reset() {
     if (restoring) {
       // Avoid a second browser scroll adjustment when the header collapses.
       document.documentElement.classList.add('restoring-reading');
-      restoreTimer = window.setTimeout(stopRestoring, 1200);
+      // Slow code highlighting and media can reflow well after first paint.
+      // Keep the bookmark anchored until the reader scrolls or navigates.
       restorePosition();
       // Vue Router may reset document scrolling after mounting the reader.
       restoreFrame = requestAnimationFrame(() => {
