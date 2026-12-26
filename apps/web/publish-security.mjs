@@ -36,7 +36,7 @@ export function checkText(text, label) {
   }
 }
 export async function checkOutput(dir) {
-  const allowed = new Set(['index.html','404.html','_headers','_redirects','robots.txt','mark.svg','hill.png','desk.png','train.png','coast.wav',
+  const allowed = new Set(['index.html','404.html','_headers','_redirects','robots.txt','mark.svg','hill.png','hill.webp','desk.png','train.png','coast.wav',
     'site-settings.json','profile.json','moments.json','projects.json','games.json','music.json','albums.json','photos.json']);
   for (const file of await readdir(dir, {recursive:true,withFileTypes:true})) {
     const path = join(file.parentPath, file.name);

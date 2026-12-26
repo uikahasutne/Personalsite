@@ -92,7 +92,7 @@ for (const [name,items] of Object.entries(collections)) {
   await writeFile(join(outDir,name+'.json'),JSON.stringify(items));
 }
 await writeFile(join(outDir,'site-settings.json'),JSON.stringify({settings,media}));
-for (const name of ['mark.svg', 'hill.png', 'desk.png', 'train.png', 'coast.wav']) {
+for (const name of ['mark.svg', 'hill.png', 'hill.webp', 'desk.png', 'train.png', 'coast.wav']) {
   await copyFile(join(root, name), join(outDir, name));
 }
 if (pages) {
