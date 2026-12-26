@@ -7,6 +7,7 @@ function open() {
     request.onupgradeneeded = () => request.result.createObjectStore('focus');
     request.onsuccess = () => {
       if (blocked) { request.result.close(); return; }
+      request.result.onclose = () => { database = undefined; };
       request.result.onversionchange = () => { request.result.close(); database = undefined; };
       resolve(request.result);
     };
@@ -35,6 +36,6 @@ export async function updateFocus(change?: (state: FocusState, now: number) => v
     };
     transaction.oncomplete = () => resolve(state);
     transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('storage'));
-    transaction.onerror = () => reject(transaction.error);
+    // Wait for abort so the browser can report the final error, including quota failures.
   });
 }

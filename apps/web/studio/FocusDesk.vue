@@ -12,7 +12,9 @@ const state = ref<FocusState>(emptyFocusState());
 const now = ref(Date.now());
 const loaded = ref(false);
 const busy = ref(false);
-const error = ref('');
+const readError = ref('');
+const actionError = ref('');
+const error = computed(() => readError.value || actionError.value);
 const title = ref('');
 const minutes = ref(25);
 const adjustment = ref(5);
@@ -52,7 +54,6 @@ const notice = computed(() => state.value.notice === 'study' ? text.studyDone : 
 async function command(change?: (data: FocusState, time: number) => void) {
   if (busy.value) return;
   busy.value = true;
-  error.value = '';
   const expectedId = current.value?.id;
   try {
     const result = await updateFocus(change ? (data, time) => {
@@ -60,17 +61,22 @@ async function command(change?: (data: FocusState, time: number) => void) {
       change(data, time);
     } : undefined);
     if (disposed) return;
+    readError.value = '';
+    if (change) actionError.value = '';
     state.value = result;
     now.value = Date.now();
     loaded.value = true;
     if (change) channel?.postMessage('changed');
   } catch (reason) {
-    error.value = reason instanceof Error && reason.message === 'active' ? text.conflict : text.error;
+    if (!change) readError.value = text.error;
+    else if (reason instanceof Error && reason.message === 'active') actionError.value = text.conflict;
+    else actionError.value = reason instanceof DOMException && reason.name === 'QuotaExceededError' ? text.full : text.writeError;
+    if (change) panel.value?.scrollTo(0, 0);
   } finally { busy.value = false; }
 }
 function start(kind: 'study' | 'break' = 'study') {
   if (kind === 'study' && (!title.value.trim() || title.value.trim().length > 200 || !Number.isInteger(minutes.value) || minutes.value < 1 || minutes.value > 180)) {
-    error.value = text.validation; return;
+    actionError.value = text.validation; return;
   }
   void command((data, time) => startFocus(data, kind === 'break' ? text.resting : title.value, kind === 'break' ? 5 : minutes.value, kind, time, crypto.randomUUID()));
 }
@@ -93,11 +99,12 @@ async function exportRecords() {
   try {
     const data = await updateFocus();
     state.value = data;
+    if (actionError.value === text.exportError) actionError.value = '';
     const url = URL.createObjectURL(new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), ...data }, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url; link.download = `study-${localDay(Date.now())}.json`; link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } catch { error.value = text.exportError; }
+  } catch { actionError.value = text.exportError; }
 }
 onMounted(() => {
   if ('BroadcastChannel' in window) { channel = new BroadcastChannel('blog-study'); channel.onmessage = refresh; }
@@ -125,7 +132,7 @@ onUnmounted(() => {
     <section v-if="opened" id="focus-panel" ref="panel" class="focus-panel" tabindex="-1" :aria-label="text.name" @keydown.esc.stop="close()">
       <header class="focus-heading"><h2>{{ text.name }}</h2><button type="button" :aria-label="text.close" @click="close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg></button></header>
       <p v-if="!loaded && !error" role="status">{{ text.loading }}</p>
-      <div v-if="error" class="focus-error" role="alert">{{ error }} <button type="button" :disabled="busy" @click="command()">{{ text.retry }}</button></div>
+      <div v-if="error" class="focus-error" role="alert">{{ error }} <button v-if="readError" type="button" :disabled="busy" @click="command()">{{ text.retry }}</button><button v-else type="button" @click="actionError = ''">{{ text.dismiss }}</button></div>
       <template v-if="loaded">
         <div v-if="notice" class="focus-notice" role="status"><p>{{ notice }}</p><button type="button" :disabled="busy" @click="command(data => { data.notice = null; })">{{ text.dismiss }}</button></div>
         <div class="focus-clock">
@@ -177,7 +184,7 @@ onUnmounted(() => {
 .focus-launcher.active,.focus-launcher.finished{color:var(--accent)}
 .focus-launcher strong{font-variant-numeric:tabular-nums;font-size:16px}
 .notice-dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-.focus-panel{position:fixed;right:18px;bottom:184px;width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 208px);overflow:auto;overscroll-behavior:contain;padding:20px 22px;border:1px solid var(--edge);border-radius:12px;background:color-mix(in srgb,var(--paper) 97%,transparent);box-shadow:0 12px 45px #07182626}
+.focus-panel{position:fixed;right:18px;bottom:184px;width:360px;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--reading-header-height) - 196px);overflow:auto;overscroll-behavior:contain;padding:20px 22px;border:1px solid var(--edge);border-radius:12px;background:color-mix(in srgb,var(--paper) 97%,transparent);box-shadow:0 12px 45px #07182626}
 .focus-heading,.focus-history-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .focus-heading h2{font-size:21px}.focus-heading button{display:grid;place-items:center;min-width:36px;min-height:36px}
 .focus-clock{padding:18px 0 16px;display:grid;gap:8px}.focus-clock>span{color:var(--muted);font-size:13px}.focus-clock output{font:500 48px/1.15 'Segoe UI',sans-serif;letter-spacing:1px;font-variant-numeric:tabular-nums}.focus-clock>strong{font-size:24px;font-weight:500}.focus-clock progress{width:100%;height:4px;accent-color:var(--accent)}
@@ -189,7 +196,11 @@ onUnmounted(() => {
 .focus-history{border-top:1px solid var(--edge);margin-top:22px;padding-top:16px}.focus-history h3{font-size:16px}.focus-history-heading button{font-size:12px;color:var(--accent);min-height:36px}.focus-date{display:flex;align-items:center;gap:12px;margin-top:8px;font-size:13px;white-space:nowrap}.focus-date input{flex:1}.focus-summary{margin-top:10px;font-size:12px}.focus-empty{padding:16px 0;font-size:13px}
 .focus-records{list-style:none;padding:0;margin:8px 0 0}.focus-records li{padding:12px 0;border-bottom:1px solid var(--edge)}.focus-records li>div,.focus-records li>p{display:flex;justify-content:space-between;gap:12px}.focus-records strong{font-size:14px;font-weight:500;overflow-wrap:anywhere;min-width:0}.focus-records li>div>span{flex-shrink:0;font-size:12px}.focus-records li>p{font-size:12px;margin-top:4px}
 .focus-privacy{font-size:11px;line-height:1.8;margin-top:18px}.focus-error,.focus-notice{padding:10px 12px;margin-top:10px;border-left:3px solid var(--accent);background:var(--paper);font-size:13px}.focus-error button,.focus-notice button{color:var(--accent);min-height:32px}.focus-reminder{position:absolute;right:0;bottom:calc(100% + 8px);width:260px;background:var(--paper);color:var(--ink);padding:12px;border:1px solid var(--edge);border-radius:8px;box-shadow:0 3px 14px #07182619}.focus-desk button:disabled{opacity:.5;cursor:wait}
-@media(max-width:700px){.focus-desk{right:12px;bottom:calc(144px + env(safe-area-inset-bottom))}.focus-launcher{padding:6px 10px;font-size:12px}.focus-panel{right:12px;top:auto;bottom:calc(200px + env(safe-area-inset-bottom));max-height:calc(100dvh - 224px - env(safe-area-inset-bottom));padding:16px 18px}.focus-clock output{font-size:40px}}
+@media(max-width:700px){.focus-desk{right:12px;bottom:calc(144px + env(safe-area-inset-bottom))}.focus-launcher{padding:6px 10px;font-size:12px}.focus-panel{right:12px;top:auto;bottom:calc(200px + env(safe-area-inset-bottom));max-height:calc(100dvh - var(--reading-header-height) - 212px - env(safe-area-inset-bottom));padding:16px 18px}.focus-clock output{font-size:40px}}
+@media(max-height:500px){
+  .focus-desk{bottom:12px}
+  .focus-panel{bottom:68px;max-height:calc(100dvh - var(--reading-header-height) - 80px)}
+}
 @media print{.focus-desk{display:none}}
 </style>
 

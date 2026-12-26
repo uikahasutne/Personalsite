@@ -97,9 +97,15 @@ function showProfile() {
   profile.value?.showModal();
 }
 const systemTheme = matchMedia('(prefers-color-scheme: dark)');
-const preference = ref((!preview && localStorage.studioTheme) || site.value?.studio.theme || 'system');
+function readPreference(key: string) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function savePreference(key: string, value: string) {
+  try { localStorage.setItem(key, value); } catch { /* Keep the selection for this page. */ }
+}
+const preference = ref((!preview && readPreference('studioTheme')) || site.value?.studio.theme || 'system');
 watch(() => site.value?.studio.theme, value => {
-  if (value && (preview || !localStorage.studioTheme)) { preference.value=value; syncTheme(); }
+  if (value && (preview || !readPreference('studioTheme'))) { preference.value=value; syncTheme(); }
 });
 function night(){
   const hour=new Date().getHours();
@@ -121,7 +127,7 @@ watchEffect(() => {
 });
 function chooseTheme(value:string){
   preference.value=value;
-  if (!preview) localStorage.studioTheme=value;
+  if (!preview) savePreference('studioTheme', value);
   syncTheme();
 }
 function toggle(event:MouseEvent) {
@@ -142,7 +148,7 @@ function toggle(event:MouseEvent) {
 }
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const systemStill = ref(reduced.matches);
-const paused = ref(localStorage.studioMotion === 'off');
+const paused = ref(readPreference('studioMotion') === 'off');
 const still = computed(() => systemStill.value || paused.value || site.value?.motion === false);
 const { imageSource, previousImage, accent } = useScenery(appearance,dark,landing,still,wallpaperUrl);
 const season = computed(() => appearance.value?.season === 'auto'
@@ -222,7 +228,7 @@ function syncMotion() {
 }
 function syncMotionPreference(event: StorageEvent) {
   if (event.storageArea === localStorage && (event.key === 'studioMotion' || event.key === null)) {
-    paused.value = localStorage.studioMotion === 'off';
+    paused.value = readPreference('studioMotion') === 'off';
   }
 }
 reduced.addEventListener('change', syncMotion);
@@ -233,7 +239,7 @@ onUnmounted(() => {
 });
 function toggleMotion() {
   paused.value = !paused.value;
-  localStorage.studioMotion = paused.value ? 'off' : 'on';
+  savePreference('studioMotion', paused.value ? 'off' : 'on');
 }
 const open = ref(false);
 const idle = ref(false);
