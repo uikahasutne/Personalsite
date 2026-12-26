@@ -101,7 +101,7 @@ function printPage() { window.print(); }
         <RouterLink aria-current-value="false" class="back-link" :to="back">← 继续翻阅</RouterLink>
       </article>
     </div>
-    <ReadingTools :slug="post.slug" :toc="toc" :still="still">
+    <ReadingTools kind="article" :slug="post.slug" :toc="toc" :still="still">
       <ReadingSettings v-model:size="size" v-model:leading="leading" v-model:measure="measure" />
       <div class="paper-tools">
         <label>阅读纸张<select v-model.number="paper"><option v-for="(label,i) in papers" :key="label" :value="i">{{ label }}</option></select></label>

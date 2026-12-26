@@ -78,7 +78,7 @@ onMounted(()=>{if (props.live && !source.value) void load();});
         <ChapterOutline :toc="toc" :active="active" :visible="!focused" label="本篇目录" @jump="tools?.jump($event)" />
       </aside>
     </div>
-    <ReadingTools v-if="source && !failed" ref="tools" :slug="post.slug" :toc="toc" :still="still" @section="active=$event">
+    <ReadingTools v-if="source && !failed" ref="tools" kind="note" :slug="post.slug" :toc="toc" :still="still" @section="active=$event">
       <ReadingSettings v-model:size="size" v-model:leading="leading" v-model:measure="measure" />
     </ReadingTools>
   </main>

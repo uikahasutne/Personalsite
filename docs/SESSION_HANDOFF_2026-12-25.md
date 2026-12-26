@@ -109,3 +109,9 @@ IndexedDB 数据库 blog-study，仓库 focus，键 state，包含 current、rec
 ## 2026-12-26 接续记录
 
 已处理上轮深色切换遮挡及存储失败提示，详见 [学习专注验证](FOCUS.md#2026-12-26-本地修复与验收)。新增 scripts/focus-browser.test.mjs，需要先构建本地 Pages 文件。未推送或部署，公网版本仍以部署记录为准。开发模式 Pinia 对完全禁用本地存储的兼容性、依赖告警及大分块提示仍待处理。
+
+## 2026-12-26 阅读记忆
+
+文章和笔记详情打开后自动恢复阅读位置，返回顶部后下次从头读。有效正文锚点优先。ReadingTools.vue 按内容类型和 slug 分开保存，键为 studio:reading:v2:<kind>:<slug>，兼容旧版正文偏移。滚动时每 200 毫秒最多写一次，切到后台、关闭或离开详情时补存。仅当前站点和浏览器有效。
+
+本地 Pages 构建后运行 node --test scripts/reading-browser.test.mjs scripts/focus-browser.test.mjs。测试使用已发布长笔记 network，可用 READING_TEST_SLUG 指定其他长笔记。当前本地公开稿均为笔记，文章详情用同一正文验证。Chrome 1280 和 390 宽度验证关页重开、刷新、更新进度、回到顶部、两类内容独立保存，另测旧进度与明确章节链接。Computer Use 手动验收计算机网络笔记关页重开回到物理层，文章刷新后保持阅读位置。未发布。

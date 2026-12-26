@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { site } from './site';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { preview, site } from './site';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import ChapterOutline from './ChapterOutline.vue';
 
 const props = defineProps<{
+  kind: 'article' | 'note';
   slug: string;
   toc: { text: string; id: string; level: number }[];
   still: boolean;
@@ -15,7 +16,6 @@ const showTop = ref(false);
 const activeHeading = ref('');
 const emit = defineEmits<{ section: [id: string] }>();
 watch(activeHeading, id => emit('section', id));
-const resumePosition = ref(0);
 const launcher = ref<HTMLButtonElement>();
 const panelOpen = ref(false);
 const pinned = ref(false);
@@ -54,6 +54,7 @@ function togglePanel() {
 }
 
 function returnToTop() {
+  stopRestoring();
   cancelJump();
   scrollTarget().scrollTo({ top: 0, behavior: props.still ? 'instant' : 'smooth' });
 }
@@ -76,19 +77,32 @@ async function toggleFullscreen() {
   }
 }
 const directoryOpen = ref(false);
-const storageKey = computed(() => `studio:reading:${props.slug}`);
-
+// Both reader pages are keyed by slug. Keep the key bound to this instance during navigation.
+const legacyKey = `studio:reading:${props.slug}`;
+const storageKey = `studio:reading:v2:${props.kind}:${props.slug}`;
+type Bookmark = { top: number; heading?: string; headingOffset?: number };
 let frame = 0;
-let lastStoredPosition = 0;
+let saveTimer = 0;
+let restoreFrame = 0;
+let restoreTimer = 0;
 let resizeObserver: ResizeObserver | undefined;
+let restoring: Bookmark | undefined;
+let lastTop = 0;
 
-function readPosition() {
+function readPosition(prose: HTMLElement): Bookmark | undefined {
+  if (preview) return;
   try {
-    const position = Number(localStorage.getItem(storageKey.value));
-    return Number.isFinite(position) && position >= 160 ? position : 0;
-  } catch {
-    return 0;
-  }
+    const raw = localStorage.getItem(storageKey);
+    if (raw !== null) {
+      const saved = JSON.parse(raw);
+      return Number.isFinite(saved?.top) && saved.top > 0 ? saved : undefined;
+    }
+    // The previous reader stored a distance from the start of the prose.
+    const offset = Number(localStorage.getItem(legacyKey));
+    if (Number.isFinite(offset) && offset > 0) {
+      return { top: scrollPosition() + prose.getBoundingClientRect().top - inset() + offset };
+    }
+  } catch { /* Invalid or unavailable storage should not interrupt reading. */ }
 }
 
 let surface: HTMLElement | null = null;
@@ -131,46 +145,85 @@ function measure(save = false) {
       ? props.toc.at(-1)?.id ?? current : current;
   }
 
-  const position = Math.round(Math.min(scrollDistance, rect.height));
-  if (!save || position < 160 || lastStoredPosition === position) return;
-  try {
-    localStorage.setItem(storageKey.value, String(position));
-    lastStoredPosition = position;
-  } catch {
-    // Reading controls are still available when storage is blocked.
+  if (save && !restoring && !saveTimer) saveTimer = window.setTimeout(savePosition, 200);
+}
+
+function savePosition() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  const top = Math.max(0, Math.round(scrollPosition()));
+  if (preview || top === lastTop) return;
+  if (restoring) stopRestoring();
+  const prose = document.getElementById('prose');
+  if (!prose) return;
+  const data: Bookmark = { top };
+  const heading = activeHeading.value && document.getElementById(activeHeading.value);
+  if (top && heading && prose.contains(heading)) {
+    data.heading = heading.id;
+    data.headingOffset = heading.getBoundingClientRect().top - prose.getBoundingClientRect().top;
   }
+  try {
+    // An explicit zero also supersedes a legacy bookmark after returning to the top.
+    localStorage.setItem(storageKey, JSON.stringify(data));
+    lastTop = top;
+  } catch { /* Reading remains available when storage is blocked. */ }
+}
+
+function flushPosition() {
+  if (document.visibilityState === 'hidden') savePosition();
 }
 
 function measureOnScroll() {
+  if (restoring && Math.abs(scrollPosition() - lastTop) > 1) stopRestoring();
   cancelAnimationFrame(frame);
   frame = requestAnimationFrame(() => measure(true));
 }
 
-function reset() {
-  bindReader();
-  if (surface) surface.scrollTop = 0;
-  cancelJump();
-  cancelAnimationFrame(frame);
-  resumePosition.value = readPosition();
-  lastStoredPosition = resumePosition.value;
-  closePanel();
-  resizeObserver?.disconnect();
+function stopRestoring() {
+  if (!restoring) return;
+  clearTimeout(restoreTimer);
+  document.documentElement.classList.remove('restoring-reading');
+  cancelAnimationFrame(restoreFrame);
+  restoring = undefined;
+}
+
+function restorePosition() {
   const prose = document.getElementById('prose');
-  if (prose) resizeObserver?.observe(prose);
+  if (!restoring || !prose) return;
+  const { top, heading, headingOffset } = restoring;
+  const anchor = heading && document.getElementById(heading);
+  // Compensate for reflow above the current section as images and code blocks load.
+  const shift = anchor && prose.contains(anchor) && typeof headingOffset === 'number'
+    ? anchor.getBoundingClientRect().top - prose.getBoundingClientRect().top - headingOffset : 0;
+  scrollTarget().scrollTo({ top: Math.max(0, top + shift), behavior: 'instant' });
+  lastTop = Math.round(scrollPosition());
   measure();
 }
 
-async function resumeReading() {
+function reset() {
+  bindReader();
   const prose = document.getElementById('prose');
   if (!prose) return;
-
-  const savedPosition = resumePosition.value;
-  resumePosition.value = 0;
-  launcher.value?.focus({ preventScroll: true });
-  await nextTick();
-  const rect = prose.getBoundingClientRect();
-  const offset = Math.min(savedPosition, Math.max(0, rect.height - viewBottom() + inset()));
-  scrollTarget().scrollTo({ top: scrollPosition() + rect.top + offset - inset(), behavior: 'instant' });
+  let target: HTMLElement | null = null;
+  try { if (location.hash) target = document.getElementById(decodeURIComponent(location.hash.slice(1))); }
+  catch { /* Ignore malformed fragments. */ }
+  if (target && prose.contains(target)) {
+    jump(target.id);
+  } else {
+    restoring = readPosition(prose);
+    if (restoring) {
+      // Avoid a second browser scroll adjustment when the header collapses.
+      document.documentElement.classList.add('restoring-reading');
+      restoreTimer = window.setTimeout(stopRestoring, 1200);
+      restorePosition();
+      // Vue Router may reset document scrolling after mounting the reader.
+      restoreFrame = requestAnimationFrame(() => {
+        if (scrollPosition() === 0 || Math.abs(scrollPosition() - lastTop) <= 1) restorePosition();
+      });
+    } else if (surface) surface.scrollTop = 0;
+  }
+  resizeObserver?.observe(prose);
+  measure();
 }
 
 let jumpFrame = 0;
@@ -182,6 +235,7 @@ function cancelJump() {
 }
 
 function jump(id: string) {
+  stopRestoring();
   const heading = document.getElementById(id);
   if (!heading) return;
 
@@ -219,19 +273,27 @@ function measureOnResize() {
   measure();
 }
 
-watch(() => props.slug, reset, { flush: 'post' });
 watch(() => props.toc, () => measure(), { flush: 'post' });
 
 onMounted(() => {
-  resizeObserver = new ResizeObserver(() => measure());
+  resizeObserver = new ResizeObserver(() => {
+    if (restoring && Math.abs(scrollPosition() - lastTop) <= 1) restorePosition();
+    else measure();
+  });
   syncFullscreen();
   reset();
 
+  window.addEventListener('pagehide', savePosition);
+  document.addEventListener('visibilitychange', flushPosition);
   window.addEventListener('resize', measureOnResize);
   document.addEventListener('fullscreenchange', syncFullscreen);
 });
 
 onBeforeUnmount(() => {
+  savePosition();
+  stopRestoring();
+  window.removeEventListener('pagehide', savePosition);
+  document.removeEventListener('visibilitychange', flushPosition);
   cancelJump();
   scrollTarget().removeEventListener('scroll', measureOnScroll);
   window.removeEventListener('resize', measureOnResize);
@@ -282,7 +344,6 @@ onBeforeUnmount(() => {
           目录
         </button>
         <button type="button" @click="toggleFullscreen">{{ fullscreen ? '退出全屏' : '全屏' }}</button>
-        <button v-if="resumePosition" type="button" @click="resumeReading">继续上次阅读</button>
       </div>
       <p v-if="fullscreenFailed" role="status">当前浏览器未能切换全屏。</p>
       <div v-show="settingsOpen" id="reading-settings"><slot /></div>
@@ -295,6 +356,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+:global(html.restoring-reading),:global(html.restoring-reading .reading-surface) {overflow-anchor:none}
 .back-top {
   position:fixed;z-index:5;right:clamp(16px,4vw,60px);bottom:18px;
   display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
