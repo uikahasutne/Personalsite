@@ -27,6 +27,17 @@ test('reading memory across visits', async t => {
     }, id, {timeout: 3500});
     await page.close();
   });
+  await t.test('blocked storage keeps the text readable and explains why progress is unavailable', async () => {
+    const page = await browser.newPage();
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('blocked', 'SecurityError'); },
+    }));
+    await page.goto(url + note);
+    await page.locator('#prose .md-content').waitFor({timeout: 6000});
+    await page.getByRole('button', {name: '阅读工具', exact: true}).click();
+    await page.getByText(/无法保存阅读位置/).waitFor({timeout: 3000});
+    await page.close();
+  });
   for (const width of [1280, 390]) {
     await t.test('close, reopen, update and reset at width ' + width, async () => {
       const context = await browser.newContext({viewport: {width, height: 800}, reducedMotion: 'reduce'});

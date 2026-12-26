@@ -29,7 +29,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm --dir apps/web exec vue-tsc --noEmit -p studio/tsconfig.json
-      - run: node --test apps/web/publish-security.test.mjs scripts/admin-release.test.mjs scripts/verify-pages.test.mjs
+      - run: node --test scripts/focus-model.test.mjs apps/web/publish-security.test.mjs scripts/admin-release.test.mjs scripts/verify-pages.test.mjs
       - run: pnpm --dir apps/admin build
       - run: pnpm --dir apps/web build
   backend:

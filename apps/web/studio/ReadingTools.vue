@@ -11,6 +11,12 @@ const props = defineProps<{
   still: boolean;
 }>();
 
+const storageWarning = ref(false);
+const storageMessages = {
+  zh: '浏览器存储不可用，无法保存阅读位置。',
+  en: 'Browser storage unavailable. Reading position cannot be saved.',
+  ja: 'ブラウザーのストレージが利用できないため、読書位置を保存できません。',
+};
 const progress = ref(0);
 const showTop = ref(false);
 const activeHeading = ref('');
@@ -102,7 +108,7 @@ function readPosition(prose: HTMLElement): Bookmark | undefined {
     if (Number.isFinite(offset) && offset > 0) {
       return { top: scrollPosition() + prose.getBoundingClientRect().top - inset() + offset };
     }
-  } catch { /* Invalid or unavailable storage should not interrupt reading. */ }
+  } catch { storageWarning.value = true; }
 }
 
 let surface: HTMLElement | null = null;
@@ -166,7 +172,8 @@ function savePosition() {
     // An explicit zero also supersedes a legacy bookmark after returning to the top.
     localStorage.setItem(storageKey, JSON.stringify(data));
     lastTop = top;
-  } catch { /* Reading remains available when storage is blocked. */ }
+    storageWarning.value = false;
+  } catch { storageWarning.value = true; }
 }
 
 function flushPosition() {
@@ -331,6 +338,7 @@ onBeforeUnmount(() => {
       阅读工具
     </button>
     <div v-show="panelOpen" id="reading-tool-panel" class="tool-panel">
+      <p v-if="storageWarning" role="status">{{ storageMessages.zh }}</p>
       <label class="progress-label">
         <span>阅读进度</span>
         <span aria-hidden="true">{{ progress }}%</span>

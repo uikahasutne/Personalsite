@@ -41,7 +41,7 @@ function save(last) {
   renameSync(stateFile+'.tmp',stateFile)
 }
 
-export function createReleaseHandler({auth=authenticate, content=publicContent, execute=run, record=save, port=5174}={}) {
+export function createReleaseHandler({auth=authenticate, content=publicContent, execute=run, record=save, now=Date.now, port=5174}={}) {
   let last=null
   if(record===save) {
     try { last=JSON.parse(readFileSync(stateFile,'utf8')) } catch { /* No release recorded yet. */ }
@@ -69,12 +69,12 @@ export function createReleaseHandler({auth=authenticate, content=publicContent, 
         const summary=describe(await content())
         const ticket=randomUUID()
         if(confirmations.size>=16) confirmations.delete(confirmations.keys().next().value)
-        confirmations.set(ticket,{revision:summary.revision, expires:Date.now()+300000})
+        confirmations.set(ticket,{revision:summary.revision, expires:now()+300000})
         return send(200,{...summary,ticket,last})
       }
       if(req.url!=='/start' || !['check','publish'].includes(body?.mode)) return send(400)
       const approval=confirmations.get(body.ticket)
-      if(!approval || Date.now()>approval.expires) return send(409)
+      if(!approval || now()>=approval.expires) return send(409)
       confirmations.clear()
       const current={id:randomUUID(),active:true,mode:body.mode,stage:'checking',revision:approval.revision}
       job=current
