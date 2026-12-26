@@ -151,12 +151,12 @@ public class MediaService {
         return new PageResponse<>(items, page, size, total);
     }
 
-    public StoredMedia loadPublic(String key) {
+    public StoredMedia load(String key, boolean admin) {
         if (key == null || !KEY_PATTERN.matcher(key).matches()) {
             throw ApiException.mediaNotFound();
         }
         MediaAsset asset = mediaMapper.selectMediaByStorageKey(key);
-        if (asset == null) {
+        if (asset == null || (!admin && mediaMapper.requiresPrivateAccess(mediaUrl(key)))) {
             throw ApiException.mediaNotFound();
         }
         byte[] bytes;

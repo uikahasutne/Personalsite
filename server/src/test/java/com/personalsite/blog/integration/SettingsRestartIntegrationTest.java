@@ -82,9 +82,9 @@ class SettingsRestartIntegrationTest {
                 assertEquals(1, count(jdbc,
                         "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '4' AND success = 1"),
                         "V4 recorded exactly once on first boot");
-                assertEquals(5, count(jdbc,
+                assertEquals(13, count(jdbc,
                         "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
-                        "V1-V5 successful migrations");
+                        "V1-V13 successful migrations");
                 original = jdbc.queryForObject(SELECT_SETTINGS,
                         (rs, rowNum) -> new Object[]{
                                 rs.getLong("revision"), rs.getString("name"), rs.getString("logo"),
@@ -124,9 +124,9 @@ class SettingsRestartIntegrationTest {
                 assertEquals(1, count(jdbc,
                         "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '4' AND success = 1"),
                         "V4 not reapplied after restart");
-                assertEquals(5, count(jdbc,
+                assertEquals(13, count(jdbc,
                         "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
-                        "still exactly V1-V5 after restart");
+                        "still exactly V1-V13 after restart");
 
                 HttpResponse<byte[]> persistedResponse = get(port, "/api/v1/settings");
                 assertEquals(200, persistedResponse.statusCode(), "public settings after restart");

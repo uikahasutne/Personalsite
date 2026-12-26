@@ -54,11 +54,13 @@ public class JwtService {
     }
 
     public ParsedToken parse(String token) {
-        if (token == null || token.isBlank()) {
+        if (token == null || token.length() > 4096 || token.chars().filter(ch -> ch == '.').count() != 2) {
             throw new InvalidTokenException();
         }
         try {
             Jws<Claims> jws = Jwts.parser()
+                    // This application only issues uncompressed, signed access tokens.
+                    .zip().clear().and()
                     .verifyWith(key)
                     .requireIssuer(issuer)
                     .clockSkewSeconds(0)

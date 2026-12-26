@@ -68,6 +68,30 @@ class MediaIntegrationTest extends MediaIntegrationSupport {
     }
 
     @Test
+    void privateMediaRequiresLiveAdminUntilPublished() {
+        String url = uploadPng(uniqueName("private.png"), 4, 4).getBody().path("url").asText();
+        String slug = slug("private");
+        String content = "![image](" + url + ")";
+        String category = term("private");
+        JsonNode article = createArticleOk(slug, "private", content, null, category, List.of(), "PRIVATE");
+        assertEquals(404, getMediaBytes(url).getStatusCode().value());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth(adminToken);
+        var request = new org.springframework.http.HttpEntity<>(headers);
+        var preview = rest.exchange(url, org.springframework.http.HttpMethod.GET, request, byte[].class);
+        assertEquals(200, preview.getStatusCode().value());
+        assertTrue(preview.getHeaders().getCacheControl().contains("no-store"));
+        assertEquals(204, postJson("/api/v1/admin/auth/logout", Map.of(), adminToken).getStatusCode().value());
+        assertEquals(404, rest.exchange(url, org.springframework.http.HttpMethod.GET, request, byte[].class)
+                .getStatusCode().value());
+        adminToken = loginAdmin();
+        updateArticleOk(article.path("id").asText(), slug, "private", "updated", null, category, List.of(), "PRIVATE");
+        assertEquals(404, getMediaBytes(url).getStatusCode().value());
+        updateArticleOk(article.path("id").asText(), slug, "public", content, null, category, List.of(), "PUBLISHED");
+        assertEquals(200, getMediaBytes(url).getStatusCode().value());
+    }
+
+    @Test
     void uploadPngNormalizesStripsMetadataAndIsImmediatelyPublic() throws Exception {
         String originalName = uniqueName("验收配图.png");
         byte[] original = MediaFixtures.pngWithTextChunk(3, 2, "T07M-PNG-META-MARKER");
@@ -103,7 +127,7 @@ class MediaIntegrationTest extends MediaIntegrationSupport {
         assertNotNull(decoded, "served bytes decode as image");
         assertEquals(3, decoded.getWidth());
         assertEquals(2, decoded.getHeight());
-        assertTrue(binary.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL).contains("immutable"), "immutable cache");
+        assertTrue(binary.getHeaders().getFirst(HttpHeaders.CACHE_CONTROL).contains("no-store"), "permissions can change");
         assertEquals("nosniff", binary.getHeaders().getFirst("X-Content-Type-Options"), "nosniff header");
         assertFalse(binary.getHeaders().toString().contains(STORAGE_DIR.toString()), "no storage path in headers");
 

@@ -25,6 +25,7 @@ import './styles/main.css'
 
 import App from './App.vue'
 import router from './router'
+import { installMediaPreview } from './privateMedia'
 import { setUnauthorizedHandler } from './api/http'
 import { useAuthStore } from './stores/auth'
 import { useThemeStore } from './stores/theme'
@@ -59,6 +60,7 @@ for (const plugin of [
 app.use(router)
 
 const auth = useAuthStore(pinia)
+installMediaPreview(auth)
 setUnauthorizedHandler((token) => {
   if (token === auth.token) auth.lockSession('expired')
 })

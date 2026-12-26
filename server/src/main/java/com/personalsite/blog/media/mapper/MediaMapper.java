@@ -12,6 +12,31 @@ import java.util.List;
 
 @Mapper
 public interface MediaMapper {
+    // A private revision remains protected after editing or deleting its parent.
+    @Select("""
+            SELECT (EXISTS(SELECT 1 FROM article WHERE status='PRIVATE'
+                     AND (INSTR(markdown, #{url}) OR cover_url=#{url} OR INSTR(excerpt, #{url}) OR INSTR(title, #{url})))
+                 OR EXISTS(SELECT 1 FROM article_revision WHERE snapshot->>'$.status'='PRIVATE'
+                     AND INSTR(CAST(snapshot AS CHAR), #{url})))
+              AND NOT EXISTS(SELECT 1 FROM article WHERE status='PUBLISHED'
+                     AND (INSTR(markdown, #{url}) OR cover_url=#{url}))
+              AND NOT EXISTS(SELECT 1 FROM category c JOIN article a ON a.category_id=c.id
+                             WHERE a.status='PUBLISHED' AND c.cover_url=#{url})
+              AND NOT EXISTS(SELECT 1 FROM music WHERE published AND cover=#{url})
+              AND NOT EXISTS(SELECT 1 FROM game WHERE published AND (cover=#{url}
+                             OR INSTR(description, #{url}) OR INSTR(review, #{url})))
+              AND NOT EXISTS(SELECT 1 FROM project WHERE published AND (cover=#{url} OR INSTR(description, #{url})))
+              AND NOT EXISTS(SELECT 1 FROM album WHERE published AND (cover=#{url} OR INSTR(description, #{url})))
+              AND NOT EXISTS(SELECT 1 FROM album_photo p JOIN album a ON a.id=p.album_id
+                             WHERE a.published AND p.published AND p.image=#{url})
+              AND NOT EXISTS(SELECT 1 FROM moment WHERE published AND
+                             (JSON_CONTAINS(images, JSON_QUOTE(#{url})) OR INSTR(text, #{url})))
+              AND NOT EXISTS(SELECT 1 FROM profile WHERE avatar=#{url} OR photo=#{url} OR INSTR(intro, #{url}))
+              AND NOT EXISTS(SELECT 1 FROM site_setting WHERE logo=#{url} OR avatar=#{url}
+                             OR JSON_SEARCH(backgrounds, 'one', #{url}) IS NOT NULL)
+            """)
+    boolean requiresPrivateAccess(@Param("url") String url);
+
     @org.apache.ibatis.annotations.Update("UPDATE media SET folder = #{folder} WHERE id = #{id}")
     int move(@Param("id") Long id, @Param("folder") String folder);
 

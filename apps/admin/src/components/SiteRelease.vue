@@ -12,8 +12,8 @@ const text = computed(() => ({
     title:'更新站点', saved:'已保存到本地', later:'暂不更新', review:'检查并更新', confirm:'确认更新公网', check:'仅试构建',
     info:'将以本机当前保存的全部公开内容更新站点，包括撤稿、个人简介、站点设置和引用的图片。草稿、私密内容及未保存的编辑不会上传。',
     counts:['文章','笔记','动态','其他条目'],last:'后台上次发布',same:'公开数据与上次后台发布一致。',loading:'正在核对公开内容…',
-    checking:'核对版本',backup:'备份数据和图片',build:'构建与安全检查',upload:'上传至 Cloudflare Pages',verify:'正在核验公网资源',unverified:'文件已上传，公网资源校验未通过。请先检查站点与缓存。',
-    success:'公网更新成功',checked:'试构建通过，未上传。',failed:'操作未完成，请检查本地服务、备份和 Cloudflare 登录状态。',changed:'内容已变化或确认已过期，请重新检查。', retry:'重新检查', close:'关闭', unavailable:'暂时无法读取公开内容，请检查本地服务并确保至少发布了一篇稿件。',active:'更新中',
+    checking:'核对版本',backup:'备份数据和图片',build:'构建与安全检查',upload:'上传至 Cloudflare Pages',verify:'正在核验公网资源',unverified:'文件已上传，公网校验未通过。请先刷新站点并核对资源，避免重复上传。',
+    success:'公网更新成功',checked:'试构建通过，未上传。',failed:'操作未完成，请检查本地服务、备份和 Cloudflare 登录状态，再重新检查。',changed:'内容已变化或确认已过期，请重新检查。', retry:'重新检查', close:'关闭', unavailable:'暂时无法读取公开内容，请检查本地服务并确保至少发布了一篇稿件。',active:'更新中',
   },
   'en-US': {
     title:'Update site',saved:'Saved locally',later:'Later',review:'Review changes',confirm:'Deploy to production',check:'Build only',

@@ -88,7 +88,8 @@ class MigrationRestartIntegrationTest {
     }
 
     private static void assertDatabaseState(JdbcTemplate jdbc) {
-        assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM admin_user"), "exactly one admin user");
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM admin_user WHERE username=?",
+                Integer.class, LocalTestEnvironment.required("ADMIN_USERNAME")), "exactly one configured admin");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1' AND success = 1"),
                 "V1 migration recorded exactly once");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '2' AND success = 1"),
@@ -99,13 +100,15 @@ class MigrationRestartIntegrationTest {
                 "V4 settings migration recorded exactly once");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '5' AND success = 1"),
                 "V5 feature modules migration recorded exactly once");
-        assertEquals(5, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"),
-                "only V1, V2, V3, V4 and V5 are recorded as successful migrations");
+        assertEquals(13, count(jdbc, "SELECT COUNT(DISTINCT version) FROM flyway_schema_history "
+                + "WHERE CAST(version AS UNSIGNED) BETWEEN 1 AND 13 AND success = 1"), "all required migrations");
+        assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM (SELECT version FROM flyway_schema_history "
+                + "WHERE success = 1 GROUP BY version HAVING COUNT(*) > 1) repeated"), "no repeated migrations");
         assertEquals(0, count(jdbc, "SELECT COUNT(*) FROM flyway_schema_history WHERE success = 0"),
                 "no failed migrations");
         for (String table : List.of("admin_user", "article", "category", "tag", "article_tag", "media",
                 "site_setting", "media_cleanup_task", "moment", "music", "game", "album", "album_photo",
-                "project", "profile")) {
+                "project", "profile", "article_revision")) {
             assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.tables "
                             + "WHERE table_schema = DATABASE() AND table_name = '" + table + "'"),
                     "table exists: " + table);
@@ -144,9 +147,9 @@ class MigrationRestartIntegrationTest {
                         + "AND index_name = 'PRIMARY' AND column_name = 'tag_id' AND seq_in_index = 2"),
                 "article_tag composite primary key ends with tag_id");
 
-        assertEquals(8, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
+        assertEquals(9, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name = 'media'"),
-                "media table has the eight contract columns");
+                "media table has the contract columns including folder");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name = 'media' "
                         + "AND column_name = 'storage_key' AND column_type = 'char(32)' AND is_nullable = 'NO'"),
@@ -167,7 +170,7 @@ class MigrationRestartIntegrationTest {
                         + "WHERE table_schema = DATABASE() AND table_name = 'media' AND constraint_type = 'CHECK'"),
                 "media size/dimension/key/mime check constraints exist");
 
-        assertEquals(21, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
+        assertEquals(22, count(jdbc, "SELECT COUNT(*) FROM information_schema.columns "
                         + "WHERE table_schema = DATABASE() AND table_name = 'site_setting'"),
                 "site_setting table has the contract columns");
         assertEquals(1, count(jdbc, "SELECT COUNT(*) FROM site_setting"),

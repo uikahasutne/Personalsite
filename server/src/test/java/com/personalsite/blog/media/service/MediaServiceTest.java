@@ -236,21 +236,21 @@ class MediaServiceTest {
         when(storage.get(KEY)).thenReturn(bytes);
         MediaService service = new MediaService(mapper, storage, List.of(checker), cleanupService);
 
-        MediaService.StoredMedia stored = service.loadPublic(KEY);
+        MediaService.StoredMedia stored = service.load(KEY, false);
         assertEquals("image/png", stored.mimeType());
         assertEquals("bytes", new String(stored.bytes(), StandardCharsets.UTF_8));
 
         for (String badKey : new String[]{null, "", "abc", KEY.toUpperCase(),
                 "0123456789abcdef0123456789abcde"}) {
-            ApiException error = assertThrows(ApiException.class, () -> service.loadPublic(badKey));
+            ApiException error = assertThrows(ApiException.class, () -> service.load(badKey, false));
             assertEquals("MEDIA_NOT_FOUND", error.getCode());
         }
         when(mapper.selectMediaByStorageKey("ffffffffffffffffffffffffffffffff")).thenReturn(null);
         ApiException missingRow = assertThrows(ApiException.class,
-                () -> service.loadPublic("ffffffffffffffffffffffffffffffff"));
+                () -> service.load("ffffffffffffffffffffffffffffffff", false));
         assertEquals("MEDIA_NOT_FOUND", missingRow.getCode());
         when(storage.get(KEY)).thenReturn(null);
-        ApiException missingPayload = assertThrows(ApiException.class, () -> service.loadPublic(KEY));
+        ApiException missingPayload = assertThrows(ApiException.class, () -> service.load(KEY, false));
         assertEquals("MEDIA_NOT_FOUND", missingPayload.getCode());
     }
 

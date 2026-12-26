@@ -415,8 +415,8 @@ class TaxonomyAdminIntegrationTest extends MediaIntegrationSupport {
         JsonNode adminTags = getJson(ADMIN_TAGS + "?q=" + query(tagName), adminToken).getBody();
         assertEquals(0, adminTags.path("items").get(0).path("articleCount").asLong(), "tag kept with zero count");
 
-        // Media is not cascaded either: still public and stored; now unreferenced, deletion succeeds.
-        assertEquals(200, getMediaBytes(mediaUrl).getStatusCode().value(), "media survives draft delete");
+        // The retained snapshot is private. The underlying media still exists until explicitly deleted.
+        assertEquals(404, getMediaBytes(mediaUrl).getStatusCode().value(), "snapshot-only media is private");
         assertNotNull(storageService.get(mediaKey), "stored object survives draft delete");
         assertEquals(204, deleteJson(ADMIN_MEDIA + "/" + mediaId, adminToken).getStatusCode().value(),
                 "unreferenced media deletable after draft removal");

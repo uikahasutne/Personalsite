@@ -61,6 +61,10 @@ class JwtServiceTest {
                 .signWith(key, Jwts.SIG.HS384).compact();
         assertThrows(InvalidTokenException.class, () -> service.parse(wrongAlgorithm), "non HS256 algorithm");
 
+        String compressed = Jwts.builder().issuer(ISSUER).subject("admin-test")
+                .claim("role", "ADMIN").claim("ver", 0).expiration(Date.from(now.plusSeconds(600)))
+                .compressWith(Jwts.ZIP.DEF).signWith(key, Jwts.SIG.HS256).compact();
+        assertThrows(InvalidTokenException.class, () -> service.parse(compressed));
         String valid = service.issue(admin(0)).token();
         String tampered = valid.substring(0, valid.length() - 2) + (valid.endsWith("a") ? "bb" : "aa");
         assertThrows(InvalidTokenException.class, () -> service.parse(tampered), "tampered signature");
